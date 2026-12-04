@@ -524,6 +524,13 @@
         /* ===== Budget Section ===== */
         .budget-section { margin-bottom: 3rem; }
 
+        .budget-note {
+            margin: 0.5rem 0 1rem;
+            color: var(--gray-600);
+            font-size: 0.875rem;
+            line-height: 1.6;
+        }
+
         .budget-grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -1297,27 +1304,28 @@
             <div class="section-header">
                 <h2 class="section-title">💰 按预算找城市</h2>
             </div>
+            <p class="budget-note">历史租金区间仅用于探索筛选，来源、口径与采样时间尚未核实；结果中的租金统一显示“租金待核实”，不代表已证实的城市平均房租，请按地段与房源自行复核。</p>
 
             <div class="budget-grid" id="budgetGrid">
                 <div class="budget-card" data-budget="0-500">
                     <div class="budget-icon">💸</div>
                     <div class="budget-label">¥500以下</div>
-                    <div class="budget-count">超低成本</div>
+                    <div class="budget-count">历史区间·待核实</div>
                 </div>
                 <div class="budget-card" data-budget="500-1000">
                     <div class="budget-icon">💵</div>
                     <div class="budget-label">¥500-1000</div>
-                    <div class="budget-count">经济实惠</div>
+                    <div class="budget-count">历史区间·待核实</div>
                 </div>
                 <div class="budget-card" data-budget="1000-2000">
                     <div class="budget-icon">💴</div>
                     <div class="budget-label">¥1000-2000</div>
-                    <div class="budget-count">性价比高</div>
+                    <div class="budget-count">历史区间·待核实</div>
                 </div>
                 <div class="budget-card" data-budget="2000+">
                     <div class="budget-icon">💰</div>
                     <div class="budget-label">¥2000+</div>
-                    <div class="budget-count">品质生活</div>
+                    <div class="budget-count">历史区间·待核实</div>
                 </div>
             </div>
         </section>
