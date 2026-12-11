@@ -86,6 +86,7 @@
         </tbody>
     </table>
     </div>
+    <p style="font-size:.87rem;color:var(--muted);">字段归属待核实：<code>avg_price</code>、<code>avg_rent</code>、<code>aqi</code>、<code>hospital_count</code>、<code>university_count</code> 目前只出现在历史导入数据文件 <code>server/crawlers/data_crawlers/filtered_data/city_data.json</code>，城市详情接口当前并不返回。上表列出它们是作为待核实的口径要求，不表示已确认字段归属或已在前台生效。</p>
 
     <h2>采集与记录要求</h2>
     <p>每条进入官方事实集的数据必须同时记录并可追溯：</p>
@@ -104,7 +105,7 @@
         <li>城市详情页、对比页展示指标时，口径不同必须给出「不同统计口径不直接横向比较」提示。</li>
         <li>缺少数据不代表城市差；GDP 与收入不是生活成本，也不是本站宜居评分。</li>
         <li>未经核实的字段显示「待核实」，禁止以区间、占位值或历史值冒充当前值。</li>
-        <li>核心字段缺失率 &gt; 30% 或无有效实景图的新页面，不得纳入 Sitemap，必要时设置 <code>noindex</code>。</li>
+        <li>核心字段缺失率 &gt; 30% 或无有效实景图的<strong>城市内容页</strong>，不得纳入 Sitemap，必要时设置 <code>noindex</code>。规范/方法论页不含城市指标，豁免该条；本字典页暂不纳入 Sitemap，待下轮评估。</li>
     </ul>
 
     <h2>图片口径</h2>
@@ -113,6 +114,7 @@
         <li>图片须转存自有图床，禁止第三方防盗链直链。</li>
         <li>CC BY / CC BY-SA 等需署名协议，<strong>必须在前台页面正文实际渲染署名与协议信息</strong>，不得只写入 <code>alt</code> 属性或运营日志。</li>
         <li>当前已知缺口：部分历史授权图仍为外链直链，转存工作列为待办，本页不宣称已完成。</li>
+        <li>来源 URL 缺口：图片表目前没有 <code>source_url</code> 字段，前台只能呈现已审核 <code>alt_text</code> 中的来源文字，无法渲染具体作品页 URL；补齐前标为待办。</li>
     </ul>
 
     <h2>已知缺口（诚实声明）</h2>

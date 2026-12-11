@@ -837,17 +837,31 @@
             return String(value == null ? '' : value).replace(/[&<>"']/g, ch =>
                 ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
         }
+        function safeImageUrl(value) {
+            const raw = String(value == null ? '' : value).trim();
+            return /^https?:\/\/\S+$/i.test(raw) ? raw : '';
+        }
         function licensedCredit(image) {
             const alt = String(image.alt_text || '');
-            if (!/摄影[：:]/.test(alt) || !/CC BY(?:-SA)?/i.test(alt)) return '';
+            if (!/摄影[：:]/.test(alt)) return '';
             let tags = [];
-            try { tags = JSON.parse(image.tags || '[]'); } catch (_) { tags = []; }
+            try {
+                const parsed = JSON.parse(image.tags || '[]');
+                if (Array.isArray(parsed)) tags = parsed;
+            } catch (_) { tags = []; }
             const found = tags.map(t => String(t).match(/^cc-by(-sa)?-(\d+\.\d+)$/)).find(Boolean);
+            // Cross-check the license declared in the reviewed alt text before emitting a URL.
+            const declared = alt.match(/CC BY(-SA)?\s*(\d+\.\d+)/i);
             let licenseLink = '';
-            if (found) {
-                const name = 'CC BY' + (found[1] ? '-SA' : '') + ' ' + found[2];
-                const url = 'https://creativecommons.org/licenses/' + (found[1] ? 'by-sa' : 'by') + '/' + found[2] + '/';
-                licenseLink = ' · <a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + name + ' 授权条款</a>';
+            if (found && declared) {
+                const tagSa = !!found[1], altSa = !!declared[1];
+                const consistent = tagSa === altSa && found[2] === declared[2];
+                const name = 'CC BY' + (tagSa ? '-SA' : '') + ' ' + found[2];
+                const url = 'https://creativecommons.org/licenses/' + (tagSa ? 'by-sa' : 'by') + '/' + found[2] + '/';
+                licenseLink = ' · <a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' +
+                    name + ' 授权条款</a>' + (consistent ? '' : '（协议标注不一致，待人工复核）');
+            } else {
+                licenseLink = ' · 协议信息待核实';
             }
             return escapeHtml(alt.slice(alt.search(/摄影[：:]/)).trim()) + licenseLink;
         }
@@ -869,8 +883,8 @@
 
             if (cityData.images && cityData.images.length > 0) {
                 gallery.innerHTML = cityData.images.map(image => `
-                    <div class="gallery-item" data-full="${escapeHtml(image.image_url || image.thumbnail_url || '')}">
-                        <img src="${escapeHtml(image.thumbnail_url || image.image_url || '')}" alt="${escapeHtml(image.alt_text || cityData.name || '城市实景')}" loading="lazy">
+                    <div class="gallery-item" data-full="${escapeHtml(safeImageUrl(image.image_url || image.thumbnail_url))}">
+                        <img src="${escapeHtml(safeImageUrl(image.thumbnail_url || image.image_url))}" alt="${escapeHtml(image.alt_text || cityData.name || '城市实景')}" loading="lazy">
                     </div>
                 `).join('');
                 gallery.onclick = function (event) {

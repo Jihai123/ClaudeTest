@@ -30,6 +30,18 @@ test('budget preference no longer ranks cities by unverified avg_rent',()=>{
  const index=read('index.html');
  assert.match(index,/return \{value: '租金待核实', suffix: ''\}/);
 });
+test('budget filter discloses that historical rent ranges are unverified exploration only',()=>{
+ const index=read('index.html');
+ assert.match(index,/budget-note/);
+ const note=index.match(/<p class="budget-note">([\s\S]*?)<\/p>/);
+ assert.ok(note,' budget section must carry an explicit provenance note');
+ assert.match(note[1],/历史租金区间仅用于探索筛选/);
+ assert.match(note[1],/尚未核实/);
+ assert.match(note[1],/租金待核实/);
+ // Tier headlines must not claim a verified citywide price level.
+ assert.doesNotMatch(index,/<div class="budget-count">超低成本<\/div>/);
+ assert.doesNotMatch(index,/<div class="budget-count">经济实惠<\/div>/);
+});
 test('hidden legacy rent protection does not touch database, official facts or approval paths',()=>{
  const compare=read('city-compare.html');
  const detail=read('city-detail.html');

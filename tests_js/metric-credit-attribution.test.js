@@ -24,7 +24,7 @@ const source = sliceFunction('escapeHtml', 'function licensedCredit') +
   '\n' + sliceFunction('licensedCredit', '// 渲染图片墙');
 const ctx = {};
 vm.createContext(ctx);
-vm.runInContext(source + '\n;this.escapeHtml = escapeHtml; this.licensedCredit = licensedCredit;', ctx);
+vm.runInContext(source + '\n;this.escapeHtml = escapeHtml; this.safeImageUrl = safeImageUrl; this.licensedCredit = licensedCredit;', ctx);
 
 const reviewedWikimedia = {
   image_url: 'https://upload.wikimedia.org/wikipedia/commons/9/96/20240607_Quzhou_Zhonglou.jpg',
@@ -66,12 +66,21 @@ test('credit text is HTML-escaped, so DB content cannot inject markup', () => {
   assert.equal(ctx.escapeHtml('a&b"c\'<script>'), 'a&amp;b&quot;c&#39;&lt;script&gt;');
 });
 
+test('license helpers degrade safely on missing or inconsistent metadata', () => {
+  assert.match(ctx.licensedCredit({ alt_text: '某城；摄影：作者甲，CC BY 4.0', tags: 'not-an-array' }), /协议信息待核实/);
+  assert.match(ctx.licensedCredit({ alt_text: '某城；摄影：作者乙，CC BY-SA 4.0', tags: '["cc-by-3.0"]' }), /协议标注不一致，待人工复核/);
+  assert.equal(ctx.safeImageUrl('javascript:alert(1)'), '');
+  assert.equal(ctx.safeImageUrl('data:text/html,x'), '');
+  assert.equal(ctx.safeImageUrl('https://example.com/a.jpg'), 'https://example.com/a.jpg');
+});
+
 test('gallery renders credits into page text instead of alt-only', () => {
   assert.match(detail, /\.gallery-credits/);
   assert.match(detail, /gallery\.insertAdjacentElement\('afterend', note\)/);
   assert.match(detail, /\.map\(licensedCredit\)\.filter\(Boolean\)/);
   assert.ok(!detail.includes('onclick="openLightbox'), 'inline onclick must be replaced by data-full delegation');
   assert.match(detail, /item\.dataset\.full/);
+  assert.match(detail, /safeImageUrl\(image\.image_url/);
 });
 
 test('city detail links to the metric dictionary with a comparison warning', () => {
