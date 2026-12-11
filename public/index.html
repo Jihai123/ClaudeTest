@@ -317,6 +317,15 @@
             background: var(--white);
             color: var(--primary);
         }
+        .quick-tag-note {
+            max-width: 560px;
+            margin: 0.9rem auto 0;
+            font-size: 0.78rem;
+            line-height: 1.5;
+            color: rgba(255, 255, 255, 0.88);
+            text-align: center;
+        }
+
 
         /* ===== Main Content ===== */
         .main-content {
@@ -1258,32 +1267,12 @@
                 <button class="quick-tag" data-filter="airQuality">🌿 空气好</button>
                 <button class="quick-tag" data-filter="coastal">🌊 沿海</button>
             </div>
-            <a href="#evidenceExplorer" class="evidence-hero-link">先看2025年有来源的城市资料 ↓</a>
+            <p class="quick-tag-note">快捷筛选依据历史标签与未完成核实的租金区间，仅用于探索；结果中的租金统一显示“租金待核实”，请按地段与房源自行复核。</p>
         </div>
     </section>
 
     <!-- Main Content -->
     <main class="main-content">
-        <!-- Real first-visit decision content: source-linked and never confused with old scores -->
-        <section class="evidence-explorer" id="evidenceExplorer" aria-labelledby="evidenceExplorerTitle">
-            <p class="evidence-eyebrow">城市决策 · 2025年度原始统计资料</p>
-            <h2 id="evidenceExplorerTitle" class="section-title">先看有依据的数据，再决定去哪座城市</h2>
-            <p class="evidence-intro">按你关心的问题查看不同城市的公开指标、统计口径和原始出处。缺少数据不代表城市差；GDP和收入也不是生活成本或本站宜居评分。点☆关注城市，下次打开仍能找到。</p>
-            <div class="evidence-controls">
-                <div class="evidence-tab-list" role="group" aria-label="选择城市关注维度">
-                    <button type="button" class="evidence-tab active" data-evidence-group="all" aria-pressed="true">📚 全部有源城市</button>
-                    <button type="button" class="evidence-tab" data-evidence-group="income" aria-pressed="false">💰 收入与消费</button>
-                    <button type="button" class="evidence-tab" data-evidence-group="care" aria-pressed="false">🏥 医疗与养老</button>
-                    <button type="button" class="evidence-tab" data-evidence-group="environment" aria-pressed="false">🌿 气候与环境</button>\n                    <button type="button" class="evidence-tab" data-evidence-group="mobility" aria-pressed="false">🚆 交通与出行</button>
-                </div>
-                <label class="evidence-saved-only"><input id="evidenceExplorerSavedOnly" type="checkbox"> 只看我的关注</label>
-            </div>
-            <div class="evidence-search-wrap"><label for="evidenceExplorerSearch">查找有源城市</label><input id="evidenceExplorerSearch" type="search" maxlength="40" autocomplete="off" placeholder="输入城市名或省份，如张掖、甘肃" aria-describedby="evidenceExplorerCounter"></div>
-            <p id="evidenceExplorerCounter" class="evidence-summary" aria-live="polite">正在加载城市原始资料...</p>
-            <div id="evidenceExplorerCards" class="evidence-cards"><p class="evidence-empty">正在读取2025年统计来源...</p></div>
-            <button type="button" id="evidenceExplorerMore" class="evidence-more" hidden>再看6座城市</button>
-        </section>
-
         <!-- Featured Carousel -->
         <section class="featured-section">
             <div class="section-header">
@@ -2144,6 +2133,6 @@
 
         document.addEventListener('DOMContentLoaded', init);
     </script>
-    <script src="city-evidence-explorer.js?v=20261121-d14" defer></script>
+    <script src="city-evidence-explorer.js?v=20261202-1800" defer></script>
 </body>
 </html>

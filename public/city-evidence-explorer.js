@@ -2,7 +2,6 @@
 (() => {
   'use strict';
   const root = document.getElementById('evidenceExplorer');
-  if (!root) return;
   // D10: rotate the already loaded featured city cards without inventing new rankings.
   // Keep unverified editorial holds out of the visitor-facing carousel even when
   // the production /hot endpoint is temporarily behind the release gate.
@@ -55,6 +54,7 @@
     action.textContent = '📖 想换城市生活？先对比4座城市的真实数据 →';
     hero.appendChild(action);
   }
+  if (!root) return;
   // Give users a practical, navigable decision task instead of another list.
   const intro = root.querySelector('.evidence-intro');
   if (intro) {

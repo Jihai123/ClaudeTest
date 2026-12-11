@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>核心指标口径字典 - 易居城市</title>
+    <meta name="description" content="易居城市全站核心指标口径字典：人口、GDP、房价、租金、空气、医疗等字段的统计口径、来源层级、年份要求与跨城比较规则，明确哪些数据不能直接横向比较。">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://yiju.zhibeimao.com/metric-dictionary.html">
+    <style>
+        :root { --ink:#24384a; --muted:#5a6c7d; --line:#dce5ee; --accent:#205c96; --bg:#f6f9fc; }
+        * { box-sizing:border-box; }
+        body { margin:0; background:#fff; color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; line-height:1.75; }
+        .wrap { max-width:920px; margin:0 auto; padding:28px 20px 60px; }
+        header { border-bottom:2px solid var(--accent); padding-bottom:18px; margin-bottom:26px; }
+        .eyebrow { font-size:.8rem; letter-spacing:.08em; color:var(--accent); margin:0 0 6px; }
+        h1 { font-size:1.8rem; margin:0 0 8px; line-height:1.35; }
+        .lead { color:var(--muted); margin:0; font-size:.95rem; }
+        nav a { color:var(--accent); text-decoration:none; margin-right:16px; font-size:.88rem; }
+        nav a:hover { text-decoration:underline; }
+        h2 { font-size:1.2rem; margin:34px 0 12px; padding-left:10px; border-left:4px solid var(--accent); }
+        h3 { font-size:1.02rem; margin:22px 0 8px; }
+        p, li { font-size:.93rem; }
+        .callout { background:var(--bg); border-left:3px solid var(--accent); padding:12px 16px; border-radius:6px; margin:16px 0; }
+        .warn { background:#fff8ec; border-left:3px solid #b8791b; }
+        table { width:100%; border-collapse:collapse; margin:14px 0; font-size:.87rem; }
+        th, td { border:1px solid var(--line); padding:9px 10px; text-align:left; vertical-align:top; }
+        th { background:var(--bg); font-weight:600; }
+        .scroll { overflow-x:auto; }
+        code { background:var(--bg); padding:1px 5px; border-radius:3px; font-size:.85em; word-break:break-all; }
+        footer { margin-top:40px; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:.84rem; }
+        @media (max-width:600px) { .wrap { padding:20px 14px 40px; } h1 { font-size:1.5rem; } table { font-size:.8rem; } }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <header>
+        <p class="eyebrow">易居城市 · 数据透明度</p>
+        <h1>核心指标口径字典</h1>
+        <p class="lead">v1.0 · 生效日期 2026-12-11 · 权威源：<code>docs/metrics-dictionary.md</code></p>
+    </header>
+
+    <nav>
+        <a href="/">首页</a>
+        <a href="/city-compare.html">城市对比</a>
+        <a href="/city-living-checklist.html">六项核查清单</a>
+        <a href="/2025-city-evidence-atlas.html">2025 有源城市资料</a>
+    </nav>
+
+    <div class="callout">
+        <strong>总原则：</strong>本资料为独立来源事实集，按站内城市 ID 精确绑定；不覆盖原城市数据库、评分、排行、房租、房价及图片审核。<strong>不同统计口径不直接横向比较。</strong>
+    </div>
+
+    <h2>为什么需要口径字典</h2>
+    <p>站内城市数据来自不同年份、不同行政层级、不同统计口径的历史导入与后续核验。把「全市常住人口」和「市辖区常住人口」放在同一张榜上比较，得出的结论是失真的。本字典规定每个核心指标在采集、存储、展示和对比时必须携带的口径信息，以及什么情况下禁止比较。</p>
+
+    <h2>两类数据来源，必须分开标注</h2>
+    <div class="scroll">
+    <table>
+        <thead><tr><th>类别</th><th>范围</th><th>元数据</th><th>用途</th></tr></thead>
+        <tbody>
+            <tr><td><strong>A. 2025 官方事实集</strong><br><code>city-official-facts-2025.json</code></td><td>41 座城市，<code>statistical_year=2025</code>，<code>updated_at=2026-11-23</code></td><td>每条事实带 <code>key / label / value / unit / category / source / note</code>；每城 <code>sources[]</code> 带标题、发布日期与原始 URL</td><td>可展示原始出处、年份与口径说明</td></tr>
+            <tr><td><strong>B. 城市基础库</strong><br>生产 <code>database.sqlite</code></td><td>561 城，口径未逐城统一</td><td>历史导入字段，未附来源 URL 与采集时间</td><td>探索性展示；未核验字段不得用于评分或宣称结论</td></tr>
+        </tbody>
+    </table>
+    </div>
+    <div class="callout warn"><strong>硬规则：</strong>A 类事实不覆盖 B 类的评分、排行、房租、房价与图片审核状态；B 类中未核验的租金在前台统一显示「租金待核实」，不得用推测值填充。</div>
+
+    <h2>字段级口径</h2>
+    <div class="scroll">
+    <table>
+        <thead><tr><th>指标</th><th>站内字段</th><th>单位</th><th>必须记录的口径维度</th><th>能否直接跨城比较</th></tr></thead>
+        <tbody>
+            <tr><td>常住人口</td><td><code>population</code></td><td>万人</td><td>全市 / 市辖区 / 城区；常住人口 ≠ 户籍人口；统计年份</td><td>否（口径未统一）</td></tr>
+            <tr><td>地区生产总值</td><td><code>gdp</code>、<code>gdp_2025_billion_cny</code></td><td>亿元</td><td>全市域 / 市辖区；当年价 / 可比价；统计年份</td><td>否</td></tr>
+            <tr><td>行政面积</td><td><code>area</code></td><td>km²</td><td>全市域 / 市辖区；是否含代管县</td><td>否</td></tr>
+            <tr><td>居民收入</td><td><code>urban_disposable_income_2025_cny</code><br><code>rural_disposable_income_2025_cny</code></td><td>元/年</td><td>城镇 / 农村；居民人均可支配收入 ≠ 工资；统计年份</td><td>仅同口径同年份</td></tr>
+            <tr><td>房价</td><td><code>avg_price</code></td><td>元/m²</td><td>挂牌均价 / 成交均价；全市 / 主城区；采样时点</td><td>否；未核验须标「待核实」</td></tr>
+            <tr><td>租金</td><td><code>avg_rent</code></td><td>元/月</td><td>挂牌 / 成交；户型；时段（淡旺季）；地段</td><td>否；站内统一显示「租金待核实」</td></tr>
+            <tr><td>空气质量</td><td><code>aqi</code></td><td>AQI</td><td>年度均值 / 实时值；监测站点范围；统计年份</td><td>否</td></tr>
+            <tr><td>医疗资源</td><td><code>hospital_count</code></td><td>家</td><td>医院 / 卫生院；等级；全市 / 市辖区；统计年份</td><td>否</td></tr>
+            <tr><td>高校数量</td><td><code>university_count</code></td><td>所</td><td>本科 / 专科；是否含校区；统计年份</td><td>否</td></tr>
+            <tr><td>气候</td><td><code>climate</code>、<code>climate_type</code></td><td>—</td><td>长期分类，不是当年实测；不参与年度对比</td><td>不适用</td></tr>
+            <tr><td>海拔 / 距海 / 湖泊</td><td><code>altitude</code>、<code>distance_to_sea</code>、<code>has_lake</code></td><td>m / km / 布尔</td><td>是否为市政府驻地测点；口径来源</td><td>不适用</td></tr>
+            <tr><td>评分</td><td><code>overall_score</code>、<code>world_score</code>、<code>layflat_score</code></td><td>分</td><td><strong>本字典不定义、不修改评分规则</strong></td><td>由既有规则决定</td></tr>
+        </tbody>
+    </table>
+    </div>
+
+    <h2>采集与记录要求</h2>
+    <p>每条进入官方事实集的数据必须同时记录并可追溯：</p>
+    <ol>
+        <li><strong>原始来源 URL</strong>——政府统计公报、政府工作报告等官方公开资料优先；</li>
+        <li><strong>来源发布日期</strong>（<code>sources[].date</code>）；</li>
+        <li><strong>数据年份</strong>（当前 <code>statistical_year=2025</code>）；</li>
+        <li><strong>采集时间</strong>（数据集 <code>updated_at=2026-11-23</code>；逐城采集时间记录于运营日志）；</li>
+        <li><strong>统计口径说明</strong>（<code>facts[].note</code>，例如「2025 年大理市市域口径，不是大理州」）；</li>
+        <li><strong>单位与类别</strong>（<code>unit</code> / <code>category</code>）。</li>
+    </ol>
+    <p>无法补齐上述信息的字段不得升级为「已核验」，也不得据此写入生产数据库的新结论。</p>
+
+    <h2>展示与对比规则</h2>
+    <ul>
+        <li>城市详情页、对比页展示指标时，口径不同必须给出「不同统计口径不直接横向比较」提示。</li>
+        <li>缺少数据不代表城市差；GDP 与收入不是生活成本，也不是本站宜居评分。</li>
+        <li>未经核实的字段显示「待核实」，禁止以区间、占位值或历史值冒充当前值。</li>
+        <li>核心字段缺失率 &gt; 30% 或无有效实景图的新页面，不得纳入 Sitemap，必要时设置 <code>noindex</code>。</li>
+    </ul>
+
+    <h2>图片口径</h2>
+    <ul>
+        <li>授权图片必须记录来源 URL、作者、授权协议、授权范围与必要署名；无法确认授权的图片不得使用。</li>
+        <li>图片须转存自有图床，禁止第三方防盗链直链。</li>
+        <li>CC BY / CC BY-SA 等需署名协议，<strong>必须在前台页面正文实际渲染署名与协议信息</strong>，不得只写入 <code>alt</code> 属性或运营日志。</li>
+        <li>当前已知缺口：部分历史授权图仍为外链直链，转存工作列为待办，本页不宣称已完成。</li>
+    </ul>
+
+    <h2>已知缺口（诚实声明）</h2>
+    <div class="callout warn">
+        <ul style="margin:0;">
+            <li>城市基础库 561 城的口径尚未逐城核验，本字典不声明其已统一。</li>
+            <li>官方事实集当前仅覆盖 41 城，且明确不覆盖评分、排行、房租、房价。</li>
+            <li>搜索平台只读数据权限尚未接入，流量与收录效果均标 UNKNOWN。</li>
+            <li>本字典为 v1.0 基线；后续新增指标须先登记口径，再进入前台展示。</li>
+        </ul>
+    </div>
+
+    <footer>
+        易居城市 · 城市生活与旅居决策平台 · 口径字典 v1.0 · 2026-12-11<br>
+        本页只描述已发布数据的口径与记录规范，不新增任何未经核实的城市数据或评分结论。
+    </footer>
+</div>
+</body>
+</html>

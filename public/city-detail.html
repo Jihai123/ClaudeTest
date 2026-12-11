@@ -223,6 +223,28 @@
             object-fit: cover;
         }
 
+        /* V2.1: CC BY / CC BY-SA attribution must be visible in page text, not only in alt. */
+        .gallery-credits {
+            margin-top: 16px;
+            padding: 12px 16px;
+            background: #f6f9fc;
+            border-left: 3px solid #205c96;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            line-height: 1.7;
+            color: #43596e;
+        }
+        .gallery-credits h4 { margin: 0 0 6px; font-size: 0.86rem; color: #205c96; }
+        .gallery-credits ul { margin: 0; padding-left: 20px; }
+        .gallery-credits a { color: #205c96; text-decoration: underline; }
+        .metric-dictionary-note {
+            margin-top: 14px;
+            font-size: 0.8rem;
+            color: #5a6c7d;
+            line-height: 1.6;
+        }
+        .metric-dictionary-note a { color: #205c96; text-decoration: underline; }
+
         .image-placeholder {
             width: 100%;
             height: 100%;
@@ -596,6 +618,7 @@
                 </div>
                 <div id="imageGallery" class="image-gallery"></div>
                 <div id="licensedPhotoFallback" style="display:none"></div>
+                <p class="metric-dictionary-note">页面指标的统计口径、来源层级与年份说明见 <a href="/metric-dictionary.html">《核心指标口径字典》</a>；不同统计口径的数据不直接横向比较。</p>
                 <div id="uploadPrompt" class="upload-prompt" style="display: none;">
                     <div class="empty-state-icon">📷</div>
                     <h3>暂无图片</h3>
@@ -808,12 +831,34 @@
             }
         }
 
+        // V2.1: attribution helpers. Every value comes from already reviewed DB fields;
+        // no author, license or source URL is invented here.
+        function escapeHtml(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, ch =>
+                ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        }
+        function licensedCredit(image) {
+            const alt = String(image.alt_text || '');
+            if (!/摄影[：:]/.test(alt) || !/CC BY(?:-SA)?/i.test(alt)) return '';
+            let tags = [];
+            try { tags = JSON.parse(image.tags || '[]'); } catch (_) { tags = []; }
+            const found = tags.map(t => String(t).match(/^cc-by(-sa)?-(\d+\.\d+)$/)).find(Boolean);
+            let licenseLink = '';
+            if (found) {
+                const name = 'CC BY' + (found[1] ? '-SA' : '') + ' ' + found[2];
+                const url = 'https://creativecommons.org/licenses/' + (found[1] ? 'by-sa' : 'by') + '/' + found[2] + '/';
+                licenseLink = ' · <a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + name + ' 授权条款</a>';
+            }
+            return escapeHtml(alt.slice(alt.search(/摄影[：:]/)).trim()) + licenseLink;
+        }
+
         // 渲染图片墙
         function renderImageGallery() {
             const gallery = document.getElementById('imageGallery');
             const uploadPrompt = document.getElementById('uploadPrompt');
             const uploadLinkWithImages = document.getElementById('uploadLinkWithImages');
             const photoHost = document.getElementById('licensedPhotoFallback');
+            document.querySelectorAll('.gallery-credits').forEach(node => node.remove());
             photoHost.replaceChildren();
             photoHost.style.display = 'none';
             uploadPrompt.style.display = 'none';
@@ -824,10 +869,23 @@
 
             if (cityData.images && cityData.images.length > 0) {
                 gallery.innerHTML = cityData.images.map(image => `
-                    <div class="gallery-item" onclick="openLightbox('${image.image_url}')">
-                        <img src="${image.thumbnail_url || image.image_url}" alt="${image.alt_text || cityData.name}">
+                    <div class="gallery-item" data-full="${escapeHtml(image.image_url || image.thumbnail_url || '')}">
+                        <img src="${escapeHtml(image.thumbnail_url || image.image_url || '')}" alt="${escapeHtml(image.alt_text || cityData.name || '城市实景')}" loading="lazy">
                     </div>
                 `).join('');
+                gallery.onclick = function (event) {
+                    const item = event.target.closest('.gallery-item');
+                    if (item && item.dataset.full) openLightbox(item.dataset.full);
+                };
+                // V2.1: render CC BY / CC BY-SA attribution in visible page text.
+                const credits = cityData.images.map(licensedCredit).filter(Boolean);
+                if (credits.length) {
+                    const note = document.createElement('div');
+                    note.className = 'gallery-credits';
+                    note.innerHTML = '<h4>图片署名与授权</h4><ul>' +
+                        credits.map(text => '<li>' + text + '</li>').join('') + '</ul>';
+                    gallery.insertAdjacentElement('afterend', note);
+                }
                 // 有图片时，显示顶部的上传按钮
                 uploadLinkWithImages.style.display = 'inline-block';
                 uploadLinkWithImages.href = uploadUrl;
