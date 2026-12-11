@@ -66,16 +66,16 @@ function apiFixture() {
   return { get, queries };
 }
 
-test('2025 city evidence explorer has real data entry, category controls and local shortlist', () => {
+test('2025 city evidence assets stay deployable while the homepage uses the approved compact layout', () => {
   const html = source('public/index.html');
   const js = source('public/city-evidence-explorer.js');
   const css = source('public/city-evidence-explorer.css');
-  assert.match(html, /id="evidenceExplorer"/);
-  assert.match(html, /id="evidenceExplorerCards"/);
-  assert.match(html, /data-evidence-group="income"/);
-  assert.match(html, /data-evidence-group="care"/);
-  assert.match(html, /data-evidence-group="environment"/);
-  assert.match(html, /city-evidence-explorer\.js/);
+  // 12-02 approved production hotfix removed the explorer section from the
+  // homepage. Keep guarding the honest-label layout and the deployed JS build.
+  assert.doesNotMatch(html, /id="evidenceExplorer"/);
+  assert.match(html, /quick-tag-note/);
+  assert.match(html, /budget-note/);
+  assert.match(html, /city-evidence-explorer\.js\?v=20261202-1800/);
   assert.match(js, /city-official-facts-2025\.json/);
   assert.match(js, /city\.city_ids\[0\]/);
   assert.match(js, /sourceFor\(city, fact\)/);

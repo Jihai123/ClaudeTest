@@ -109,12 +109,15 @@ test('sourced fact card links to a per-city checklist without mixing saved progr
 });
 
 
-test('D14 homepage uses the new source explorer version and preserves checklist links',()=>{
+test('D14 homepage pins the deployed explorer build and preserves checklist links',()=>{
  const page=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
  const source=fs.readFileSync(path.join(__dirname,'../public/city-evidence-explorer.js'),'utf8');
  const probe=fs.readFileSync(path.join(__dirname,'../scripts/ops/yiju_public_api_probe.mjs'),'utf8');
- assert.match(page,/<script src="city-evidence-explorer\.js\?v=20261121-d14" defer><\/script>/);
+ // 12-02 approved production layout: the explorer section was removed, so the
+ // homepage pins the matching JS build instead of the retired D14 build.
+ assert.match(page,/<script src="city-evidence-explorer\.js\?v=20261202-1800" defer><\/script>/);
  assert.match(source,/city-living-checklist\.html\?city=/);
+ assert.match(source,/rotateFeaturedCities/);
  assert.match(probe,/homepage-js-fresh/);
  assert.match(probe,/hasChecklistDeepLink/);
  assert.match(probe,/hasFreshScriptVersion/);

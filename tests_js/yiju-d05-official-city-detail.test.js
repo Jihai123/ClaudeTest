@@ -186,14 +186,20 @@ test('D13 Zhangye government 2025 livelihood additions are exact, sourced, and c
   assert.equal(getOfficialFacts(1490), null, 'avoid unreviewed alias');
 });
 
-test('D13 source explorer lets visitors search city and province within existing filters', () => {
+test('D13 homepage pins the deployed explorer build and the JS stays safe without a source explorer', () => {
   const homepage = read('public/index.html');
   const js = read('public/city-evidence-explorer.js');
-  assert.match(homepage, /id="evidenceExplorerSearch"/);
-  assert.match(homepage, /city-evidence-explorer.js\?v=20261121-d14/);
+  // The 12-02 production layout removed the explorer section; the deployed JS
+  // still carries the reviewed search logic but must not depend on that section.
+  assert.doesNotMatch(homepage, /id="evidenceExplorerSearch"/);
+  assert.match(homepage, /city-evidence-explorer\.js\?v=20261202-1800/);
   assert.match(js, /search\.value\.trim\(\)/);
   assert.match(js, /city\.name \+ ' ' \+ city\.province/);
   assert.match(js, /search\.addEventListener\('input'/);
+  const guardAt = js.indexOf('if (!root) return;');
+  const rotateAt = js.indexOf('rotateFeaturedCities');
+  assert.ok(rotateAt >= 0 && guardAt > rotateAt,
+    'the no-root guard must come after the carousel rotation setup');
 });
 
 

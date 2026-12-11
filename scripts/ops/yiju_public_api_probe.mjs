@@ -16,7 +16,7 @@ const checks = [
   ['d14-zhangye-detail', '/api/cities/951'],
   ['facts', '/city-official-facts-2025.json'],
   ['homepage-js', '/city-evidence-explorer.js'],
-  ['homepage-js-fresh', '/city-evidence-explorer.js?v=20261121-d14'],
+  ['homepage-js-fresh', '/city-evidence-explorer.js?v=20261202-1800'],
   ['homepage-html', '/'],
   ['robots', '/robots.txt'],
   ['sitemap', '/sitemap.xml'],
@@ -182,7 +182,7 @@ async function inspect([label, path]) {
       hasMobilityFilter: body.includes('mobility: ['),
       bytes: body.length };
     if (label === 'homepage-html') return { label, http: response.status,
-      hasFreshScriptVersion: body.includes('city-evidence-explorer.js?v=20261121-d14'),
+      hasFreshScriptVersion: body.includes('city-evidence-explorer.js?v=20261202-1800'),
       hasEvidenceSearchInput: body.includes('id="evidenceExplorerSearch"'),
       hasMobilityTab: body.includes('data-evidence-group="mobility"'),
       bytes: body.length };
