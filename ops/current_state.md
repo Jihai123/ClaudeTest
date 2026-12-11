@@ -103,4 +103,4 @@
 - 本轮无生产数据/代码变更 → 无需数据修改前快照，未执行任何回滚。
 - 本地原始证据目录：`artifacts/2026-12-11/`：`prod_audit_raw.json`、`browser_audit_raw.json`（v1，含 `_cb` canonical 原始记录）、`browser_audit_v2_raw.json`、`seo_audit_raw.json`、`browser_detail_focus_raw.json`、`focus2_raw.json`、`data_consistency.txt`、`api_ua_probe.txt`、`dictionary_probe.txt`、`competitor_research_raw.md`；线上原始结论同步于总账当日评论。
 - 未触碰高风险量化红线：无批量数据更新、无 schema/auth/scoring/robots.txt/部署配置改动、无已收录 URL 删除或变更。
-- 17:16 溯源原始证据 `prod_forensics_1716.txt`（237 行）：线上/源站 robots 全文、部署器目录与 `status.json`/`cron.log` 尾部、DB 五份清单与城市数、crontab、进程、近 30 小时变更数。16:57 只读核查（命令与回显见总账 §11）证据仍有效：
+- 17:16 溯源原始证据落盘 `artifacts/2026-12-11/prod_forensics_1716.txt`（237 行，本地留存）：线上/源站 robots 全文、部署器目录与 `status.json`/`cron.log` 尾部、五份 `database.sqlite` 清单与城市数、crontab、进程、近 30 小时变更数；结论摘要同步于总账 §12。16:57 只读核查（SSH 认证、进程 cwd、生产 HEAD/dirty=84、线上 robots.txt、`.env` 键名与 `IMAGE_UPLOAD_METHOD=r2`、响应头 `server: cloudflare`、GitHub 连接器 `get_me=Jihai123`）命令与回显见总账 §11，证据仍有效；两次核查均未写生产、未导出任何凭据值。
