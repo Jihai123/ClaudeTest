@@ -3,6 +3,7 @@
 > 权威总账：GitHub Issue #112 https://github.com/Jihai123/ClaudeTest/issues/112
 > 本文件 ≤200 行，只维护未关闭项、观察项、近期索引与口径字典索引；完整日志/原始证据在总账评论。
 > 最近更新：2026-12-11（北京时间，V2.1 长期自主经营首轮初始化 + 独立只读复核后修订）
+> 16:57 补记：负责人授权代行人工审批；只读复核更正 5 项（总账当日评论 §11），生产通道可用但现场基线待确认。
 > 分支：`claude/livable-cities-ranking-0112UFYCzLLMXat6n8Tjc83c`（仓库默认分支）
 > 初始化基准 commit SHA：`d2e353adb2fd30a120a9134296d0d3c54dc7401b`；初始化提交 `b72a7d656bf17e4469b612a3c8ca74c64ece7ad1`
 
@@ -11,23 +12,24 @@
 - 冲突：#112 正文标题写「30天经营期 2026-11-11—12-10」，当日 14:16 评论 `7612073425` 据经营期结束做「收官只读审计」。V2.1 为负责人最新明确授权，优先恢复经营；但恢复经营不等于绕过红线或允许无凭据写入生产。
 - 当日主线（聚焦 2 个）：① SEO 增长专项（技术缺陷审计与立项）；② 竞争力研究落地。顺延：城市内容与图片建设、产品体验改进（原因见 §6）。
 - 幂等：同一北京日期只维护一条运营评论；12-11 已存在 `7612073425`，本轮**编辑同一条**，不新增第二条。
+- 审批授权（2026-12-11 16:57 CST）：负责人明确「我授权你代替我进行审批」。高风险红线中的人工审批环节由本运营负责人代行，前提仍是快照、可执行回滚、测试与证据齐备；**不解除**绝对禁止项（浏览器会话令牌、scoring/schema/auth、删除已收录 URL 无 301、虚构数据）。
 
 ## 1. 未关闭 P0 / P1
 
 | ID | 级别 | 问题 | 首次发现 | 状态 | 证据 | 下一步最小动作 |
 |---|---|---|---|---|---|---|
 | P0 | — | 今日巡检未发现线上故障、核心接口不可用或大面积数据错误 | 2026-12-11 | 无 P0 | prod_audit_raw.json | 继续每日巡检 |
-| P1-01 | P1 | `/api/health` HTTP200 但 `release_sha=null`；仓库默认分支已到 `d2e353a`，生产基线仍不可证 | 历史遗留 | BLOCKED | prod_audit_raw.json | 取得受控发布通道，独立公网精确 SHA 回读 |
+| P1-01 | P1 | `/api/health` HTTP200 但 `release_sha=null`；生产 HEAD `2c34c3f`(11-11) 与仓库 `253fe78` 分叉，工作区 84 个未提交改动，线上版本不可由单一 commit 复现 | 历史遗留 | BLOCKED（生产基线待负责人确认） | prod_audit_raw.json、16:57 生产只读核查（总账 §11） | 全量快照 → 确认 84 项处置与权威 DB → 建立可复现基线并公网回读 SHA |
 | P1-02 | P1 | CC BY-SA / CC BY 图片署名**仅存于 `<img alt>`**，前台正文不可见：4 城 `visible_attribution` 六项全 false；1003 详情页 `figcaption_count=0`、无 img title。违反 V2.1 第四节 | 2026-12-11 新发现 | BLOCKED | browser_detail_focus_raw.json、focus2_raw.json | 生产前端渲染可见署名+协议，带回滚 |
 | P1-03 | P1 | 历史授权图仍用 `upload.wikimedia.org` 第三方直链，未转存自有图床，违反 V2.1 图片防失效要求 | 2026-12-11 新发现 | BLOCKED | focus2_raw.json | 转存自有图床 + HTTP200/分辨率校验 |
 | P1-04 | P1 | 561 个城市详情页静态 HTML 共用 Title「城市详情 - 宜居城市指南」、无 meta description、canonical `href=""`；运行时 JS 才改写为城市专属 Title 与自指 canonical。不执行 JS 的爬虫只会看到重复 Title 与空 canonical | 2026-12-11 新发现 | BLOCKED | seo_audit_raw.json、browser_audit_v2_raw.json | 静态化 Title/Description/Canonical；属全站模板改动，需测试+审查+独立环境验证+生产发布 |
 | P1-05 | P1 | `/api/cities/1003` evaluation「浙商之源就在衡州」，衡州为衡阳古称，与浙江衢州不符 | 2026-12-06 | BLOCKED | prod_audit_raw.json、browser_audit_v2_raw.json | 走字段审批提案（CAS/两独立来源），禁止直改生产 SQLite |
-| P1-06 | P1 | `robots.txt` 中 `Baiduspider: Disallow: /`（#113）；源站文本改动不能单独解决，需 Cloudflare Zone 权限 | 历史遗留 | BLOCKED（人工审批） | seo_audit_raw.json | 申请 Zone 权限；修改 robots.txt 触发 V2.1 高风险红线 |
+| ~~P1-06~~ | — | ~~robots.txt Baiduspider 全站封禁~~ **已撤回：误报**。线上 robots 为 `Allow: /` + 本站 Sitemap，`Disallow: /api/` 被字符串包含判断误判；仓库旧版指向 tangping.com 但未部署 | 2026-12-11 | WITHDRAWN（误报） | 16:57 线上 robots.txt 只读核查（总账 §11） | 无需处理；日后改 robots 仍属高风险红线 |
 | P1-07 | P1 | 全站《核心指标口径字典》尚未建立（除本文件外仓库无独立字典文件；线上 3 个候选 URL 均 404） | 2026-12-11 新发现 | PENDING | §8、dictionary_probe.txt | 建立字段级口径定义后再新增跨城可比指标 |
-| P1-08 | P1 | sitemap 的 561 个城市详情页含 #147 待核 ID 1023/1087；薄内容准入门槛未逐页核验 | 2026-12-11 新发现 | BLOCKED（人工审批） | seo_audit_raw.json、data_consistency.txt | 逐页核验完整度；删除/变更已收录 URL 属红线 |
+| P1-08 | P1 | sitemap 的 561 个城市详情页含 #147 待核 ID 1023/1087；薄内容准入门槛未逐页核验 | 2026-12-11 新发现 | BLOCKED（生产基线待确认） | seo_audit_raw.json、data_consistency.txt | 人工审批已由负责人授权代行；仍需逐页核验完整度、快照与可执行回滚 |
 
 ## 2. 历史未完成 / 阻塞项（继承，未虚构为成果）
-- `release_sha=null`、生产 git 工作树落后仓库、生产 `public/index.html` 为服务器独立维护版本（PR 合并不等于生产生效）。
+- 生产 git 与仓库分叉：运行目录 `/www/wwwroot/yijucity/ClaudeTest`（pid 25255 监听 3007），HEAD `2c34c3f`(11-11)、**84 个未提交改动**（含 12-06 前手工热修与多份 .bak），同目录另有 4 个副本各带独立 `database.sqlite`。`release_sha=null` 源于 `getDeployedSha()` 在分叉现场取不到可信 SHA，**不是「未部署」**；PR 合并不等于生产生效，但生产一直靠手工直改更新（16:57 只读核查，总账 §11）。
 - GSC / OpenSEO 连接器不可得：曝光、点击、关键词、页面收录、转化均 **UNKNOWN**，不虚构数值。
 - 2026-12-07—12-10 公开评论流无新增运营评论，原因未查，不推断为成功执行。
 - 11-29 误重复评论 `7250295293` 仍在（历史遗留，删除受并发会话失效阻断）。
@@ -60,9 +62,10 @@
 - 纠正的误报（不计故障、不计成果）：① 详情页 `broken=1` 实为灯箱占位 `<img id="lightboxImage" src="">`，非破损图片（`focus2_raw.json`）；② 一次独立一致性探测因未带 User-Agent 得到 `HTTP 403`，带 UA 后 `HTTP 200`（`api_ua_probe.txt`）——巡检脚本本身始终带 UA，14/14 巡检结果不受影响；③ 带 `_cb` 调试参数时运行时 canonical 会带入该参数，裸 URL 复验 canonical 自指正确（`browser_audit_raw.json` 与 `browser_audit_v2_raw.json`）；④ 详情页探测出现 `favicon.ico` 404 与 `id=999999` 的 API 4xx（`browser_audit_v2_raw.json` details），非首页资源、未计入 P0，软 404 已列 P1-04 关联项。
 - 独立复核修订记录：复核员指出 S1（竞品研究无落盘证据）、S2（提前宣称评论已更新为 VERIFIED）、S3（403 描述未落盘）、S4（桌面/移动图片数混写）、S5（sitemap 总 URL 写成 561）、S6（0 个 4xx 以偏概全）、S7—S12（证据目录/回滚 SHA/figcaption 覆盖/证据引用/措辞）。已补 `competitor_research_raw.md`、`api_ua_probe.txt`、`dictionary_probe.txt`，逐条修正本文件；S2 改为不自指 VERIFIED。复核判定安全边界（B）与流量数据诚实性（D）无误。
 - BLOCKED / 顺延：见 §1、§6。本轮**未**写生产数据、图片、代码，**未**提交 IndexNow，**未**改 robots/sitemap/canonical，**未**触碰评分/权限/字段/付费服务。
+- 16:57 复核更正（撤回，不计成果）：P1-06 百度全站封禁为字符串匹配误报；「无生产发布通道」为误判，实际通道可用但基线待确认。详见总账 §11，本文件 §0/§1/§2/§6/§7/§9 已同步。
 
 ## 6. 数据缺口、边界与今日顺延
-- 生产写入通道：本环境仅有仓库 SSH 推送；生产服务器 `/www/wwwroot/yijucity/ClaudeTest` 的受控部署需服务器本机桥接，且 `release_sha=null` 长期未解除。V2.1 禁止读取/导出浏览器会话令牌，故本轮**不提取 adminToken**，不绕过认证。所有生产改动因此 BLOCKED。
+- 生产写入通道（16:57 更正，撤回上一轮判断）：`aeos-prod` SSH 认证成功（EXIT=0），运行目录可访问；上一轮「无发布通道」判断错误。**真实阻塞是现场基线不可复现**：84 个未提交改动 + 多副本数据库 + 无精确 SHA，直接同步可能覆盖人工热修。需负责人确认三项（84 项处置 / 权威 DB / 是否有人并行维护），全量快照后建立基线。仍禁止读取浏览器会话令牌、未提取 adminToken。
 - 流量数据：GSC/OpenSEO 不可得，曝光/点击/CTR/关键词/收录/转化 UNKNOWN；Bing `site:` 历史基线未见本站，提交不等于收录。
 - 今日顺延｜城市内容与图片建设：无合规生产写入通道，且新发现历史图片需先整改署名可见性与图床转存（P1-02/03），在此之前新增图片会放大合规缺口。
 - 今日顺延｜产品体验改进：巡检未发现新的转化阻塞或真实数据异常，按克制原则不立项、不做无意义视觉微调。
@@ -74,12 +77,12 @@
 
 | 编号 | 优先级 | 候选优化项 | 依据 | 前置条件 / 红线 | 状态 |
 |---|---|---|---|---|---|
-| C1 | P1 | 详情页静态渲染「数据年份 + 来源层级 + 统计口径 + 采集时间」，复用现有 facts 字段，不新增未经核实数据 | 竞品透明度实践 | 生产发布通道；若改 Title/核心内容须登记 14 天冷却期 | BLOCKED(发布通道) |
+| C1 | P1 | 详情页静态渲染「数据年份 + 来源层级 + 统计口径 + 采集时间」，复用现有 facts 字段，不新增未经核实数据 | 竞品透明度实践 | 生产基线快照与确认；若改 Title/核心内容须登记 14 天冷却期 | BLOCKED(生产基线待确认) |
 | C2 | P1 | 建立《核心指标口径字典》页面与仓库文档，定义人口（全市/市辖区）、收入、医疗、气候、房价、交通口径与年份 | V2.1 硬性要求，当前缺失 | 口径定义需人工审定，禁止推测 | PENDING |
 | C3 | P2 | 城市卡片增加「适合人群 / 场景标签」+ 已核验事实摘要，对标 17you 信息密度 | 竞品对照 | 须先完成 C2 口径对齐；禁止低成本噱头 | PENDING |
 | C4 | P2 | 增加「数据方法论 / 评分说明」公开页，对标栖居罗盘与 CostLiving | 竞品对照 | 只做说明，不改评分规则 | PENDING |
-| C5 | P2 | 前台可见图片署名与许可渲染 + 自有图床转存 | P1-02 / P1-03，V2.1 合规要求 | 生产发布通道 + 图片快照 | BLOCKED(发布通道) |
-| C6 | P3 | sitemap 薄内容准入治理 + 1023/1087 复核 | P1-08 | 变更已收录 URL 属红线，须人工审批 | BLOCKED(人工审批) |
+| C5 | P2 | 前台可见图片署名与许可渲染 + 自有图床转存（生产 `IMAGE_UPLOAD_METHOD=r2`、R2 bucket/domain 已配置，不需新增凭据） | P1-02 / P1-03，V2.1 合规要求 | 生产基线快照与确认 + 图片快照；经 Cloudflare 代理，生效需缓存刷新 | BLOCKED(生产基线待确认) |
+| C6 | P3 | sitemap 薄内容准入治理 + 1023/1087 复核 | P1-08 | 变更已收录 URL 属红线，审批已授权代行，仍须快照/回滚与 Cloudflare 缓存刷新 | PENDING(待生产基线) |
 
 ## 8. 全站《核心指标口径字典》索引
 - 状态：**尚未建立**。除本状态文件自身外，仓库无独立「口径字典 / 核心指标口径」文件；线上 `/metric-dictionary.html`、`/data-caliber.html`、`/core-metrics-dictionary.html` 均 HTTP404，`/verified-city-facts.html` HTTP200 但为事实核查页、非字典（`dictionary_probe.txt`，另经独立只读复核外部复验）。
@@ -93,3 +96,4 @@
 - 本轮无生产数据/代码变更 → 无需数据修改前快照，未执行任何回滚。
 - 本地原始证据目录：`artifacts/2026-12-11/`：`prod_audit_raw.json`、`browser_audit_raw.json`（v1，含 `_cb` canonical 原始记录）、`browser_audit_v2_raw.json`、`seo_audit_raw.json`、`browser_detail_focus_raw.json`、`focus2_raw.json`、`data_consistency.txt`、`api_ua_probe.txt`、`dictionary_probe.txt`、`competitor_research_raw.md`；线上原始结论同步于总账当日评论。
 - 未触碰高风险量化红线：无批量数据更新、无 schema/auth/scoring/robots.txt/部署配置改动、无已收录 URL 删除或变更。
+- 16:57 只读核查（命令与回显见总账 §11，未落盘为独立文件）：SSH 认证、进程 cwd、生产 HEAD/dirty=84、线上 robots.txt、`.env` 键名与 `IMAGE_UPLOAD_METHOD=r2`、响应头 `server: cloudflare`、GitHub 连接器 `get_me=Jihai123`。未写生产、未导出任何凭据值。
