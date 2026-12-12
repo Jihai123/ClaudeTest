@@ -3,7 +3,7 @@
 > 权威总账：GitHub Issue #112 https://github.com/Jihai123/ClaudeTest/issues/112
 > 本文件 ≤200 行，只维护未关闭项、观察项、近期索引与口径字典索引；完整日志/原始证据在总账评论与本地 `artifacts/<日期>/`。
 > 最近更新：2026-12-12（北京时间，V2.1 长期自主经营第 2 轮）
-> 12-12 补记：主线「城市内容与图片建设」；4 张授权图转存自有图床；修复 `release_sha=null` 回归并恢复精确 SHA 公网回读。
+> 12-12 补记：主线「城市内容与图片建设」；4 张授权图转存自有图床；修复 `release_sha=null` 回归并恢复精确 SHA 公网回读；独立复核后又加固指纹校验（`f7b2ee5`）。
 > 分支：`claude/livable-cities-ranking-0112UFYCzLLMXat6n8Tjc83c`（仓库默认分支）
 > 初始化基准 `d2e353adb2fd30a120a9134296d0d3c54dc7401b`；初始化提交 `b72a7d656bf17e4469b612a3c8ca74c64ece7ad1`
 
@@ -52,7 +52,7 @@
 
 ## 5. 本轮（2026-12-12）成果状态
 - VERIFIED｜每日质量巡检：17/17 HTTP200（852—2298ms）；桌面/移动真实 Chrome 换批、搜索、诚实标注、0 控制台错误、0 4xx；精选 9 城无 1023/1087；facts 41 城；sitemap 568/561。证据 `prod_audit_raw.json`、`browser_audit_raw.json`、`daily_quality_check.txt`。
-- VERIFIED｜P1 发布指纹回归修复：`7beb884` 上线，release gate CI `48916389961` success，本地 20 步全量预跑 `TOTAL_FAILED_STEPS=0`，公网 `/api/health release_sha=7beb884…` 三次无缓存回读一致。新布局兼容分支另以真实 `rollback.tar.gz` 归档做参数化只读验证（返回正确 SHA），**线上恢复由代码修复与部署器重建旧布局备份共同达成，不单独归因于代码**。
+- VERIFIED｜P1 发布指纹回归修复：`7beb884` 上线，release gate CI `48916389961` success，本地 20 步全量预跑 `TOTAL_FAILED_STEPS=0`，公网 `/api/health release_sha=7beb884…` 三次无缓存回读一致。**线上恢复由代码修复与部署器重建旧布局备份共同达成，不单独归因于代码**。独立只读复核挑出 17 项（2 项代码真问题：gzip 校验只认 2 字节 magic 且测试夹具非法、symlink 备份目录可逃逸），已用 `f7b2ee5` 修复（真实 gzip 前缀解压 + tar 头含 `database.sqlite` + `lstat` 拒绝 symlink），测试夹具改为真实 gzip、新增损坏流与 symlink 用例；`48917897953` success、20 步预跑 0 失败；加固版对 12-11 真实 `rollback.tar.gz` 归档参数化验证返回正确 SHA。最终公网 `release_sha=f7b2ee5747f7814b73345b814e0ac0a576c43f1c`。
 - VERIFIED｜城市图片建设：4 张 Commons 授权图（4 城）经 Commons API 逐张核验作者/协议后，取官方 1920px 缩略版转存 `cityimg.zhibeimao.com`；4/4 HTTP200、字节 SHA256 与已核验缩略图一致、短边 ≥1079px；DB 事务更新 4 条记录且 `alt_text`/`tags`/`status` 未变。证据 `image_license_verify_raw.json`、`r2_http_verify_raw.json`、`db_write_raw.txt`、`prod_image_transfer_verify_raw.json`。
 - 剔除项（不计成果）：候选 1730（衢州全景）官方缩略图短边 274px，未过清晰度门槛，未转存。
 - 本轮**未**新增城市数据/事实、**未**改评分/字段/权限/robots/sitemap/canonical、**未**提交 IndexNow、**未**做产品体验或 SEO 改动、**未**读取会话令牌或导出凭据值。
@@ -81,7 +81,7 @@
 - 硬约束：不得新增跨城市可比对指标，不得混用「市辖区」与「全市」口径，不得写入未经核实或推测生成的数据。
 
 ## 9. 回滚与证据凭证
-- 代码：基准 `bf0a6b27ba2d5aa20e745772e0c463998f373a9d` → 发布 `7beb884bbff8862e4a3630406843dafcaebb6110`；回滚 `git revert 7beb884bbff8862e4a3630406843dafcaebb6110`（回滚提交同样需过 release gate）。部署器备份 `/root/yiju-autodeploy/backup-20261212020746`。未触发回滚。
+- 代码：基准 `bf0a6b27ba2d5aa20e745772e0c463998f373a9d` → `7beb884`（指纹兼容）→ `a34c7bd`（状态同步）→ `f7b2ee5747f7814b73345b814e0ac0a576c43f1c`（复核加固，当前线上）。逐层回滚 `git revert f7b2ee5747f7814b73345b814e0ac0a576c43f1c`（回滚提交同样需过 release gate 才生效）。部署器最新备份 `/root/yiju-autodeploy/backup-20261212021549`；`status.json=DEPLOYED f7b2ee5…`，公网与源站 `/api/health` 回读一致，17/17 核心 URL HTTP200，CDN `cdnPendingPaths=[]`。未触发回滚。
 - 数据：`/root/yiju-ops-snapshots/2026-12-12/city_images_before_20261212.json`（4 条完整记录，SHA256 `3b5e7299…`）+ `rollback_20261212.sql`（`BEGIN IMMEDIATE` + 4 条 `UPDATE` + `COMMIT`）；本机 `artifacts/2026-12-12/` 有副本。写入脚本 `apply_image_transfer.py` 带逐字段前置比对与事务断言。未触发回滚。
 - 红线核对（12-12）：4 条记录 / 4 城 < 10 城 / 50 条；未改 schema/migrations/auth/scoring/robots.txt 或部署配置；未删除或变更已收录 URL；未读取会话令牌、未导出凭据值。
-- 原始证据目录：`artifacts/2026-12-12/`：巡检 `prod_audit_raw.json`、`browser_audit_raw.json`、`daily_quality_check.txt`；测试 `ci_local_dryrun_raw.json`、`ci_local_dryrun.txt`；授权 `image_license_verify_raw.json`、`wikimedia_images_snapshot.json`；图床 `r2_upload_raw.txt`、`r2_http_verify_raw.json`；写入 `db_snapshot_raw.txt`、`db_write_raw.txt`、`city_images_before_20261212.json`、`rollback_20261212.sql`；线上 `prod_image_transfer_verify_raw.json`、`fingerprint_layout_verify.txt`、`deployer_once_raw.txt`；评论草稿与回读凭证 `daily_comment_draft.md`、`issue_comment_verify_1212.json`。
+- 原始证据目录：`artifacts/2026-12-12/`：巡检 `prod_audit_raw.json`、`browser_audit_raw.json`、`daily_quality_check.txt`、`prod_audit_final_raw.json`、`postdeploy_readback.txt`；测试 `ci_local_dryrun_raw.json`、`ci_runs_raw.json`；授权 `image_license_verify_raw.json`、`wikimedia_images_snapshot.json`、`artist_crosscheck.json`；图床 `r2_upload_raw.txt`、`r2_http_verify_raw.json`、`transfer_url_crosscheck.json`；写入 `db_snapshot_raw.txt`、`db_write_raw.txt`、`city_images_before_20261212.json`、`rollback_20261212.sql`、`rollback_20261212_guarded.sql`、`rollback_drill.json`；线上 `prod_image_transfer_verify_raw.json`、`lightbox_placeholder_verify_raw.json`、`featured_ids_crosscheck.txt`、`fingerprint_layout_verify.txt`、`deployer_*_raw.txt`；评论与回读凭证 `daily_comment_final.md`、`issue_comment_verify_1212.json`。
