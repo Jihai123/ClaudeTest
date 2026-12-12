@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const zlib = require('node:zlib');
+const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 const {getDeployedSha} = require('../server/utils/releaseFingerprint');
 const target = '0123456789abcdef0123456789abcdef01234567';
@@ -46,16 +48,27 @@ test('consolidated rollback archive attests the exact SHA and still fails closed
     const archive = path.join(backup, 'rollback.tar.gz');
     const write = (status, sha = target, folder = backup) => fs.writeFileSync(state,
       JSON.stringify({status, sha, backup: folder, at: new Date().toISOString()}));
-    const gzip = () => Buffer.concat([Buffer.from([0x1f, 0x8b]), Buffer.alloc(1024 * 1024)]);
+    // Real gzip stream whose inflated tar header names the SQLite rollback copy.
+    const realGzip = () => {
+      const tarHead = Buffer.alloc(512);
+      Buffer.from('./database.sqlite').copy(tarHead, 0);
+      return zlib.gzipSync(Buffer.concat([tarHead, crypto.randomBytes(1200000)]));
+    };
     write('DEPLOYED');
     assert.equal(getDeployedSha(state), null, 'missing archive cannot attest success');
-    fs.writeFileSync(archive, gzip());
+    fs.writeFileSync(archive, realGzip());
     assert.equal(getDeployedSha(state), target);
     fs.writeFileSync(archive, Buffer.alloc(1024 * 1024 + 2));
     assert.equal(getDeployedSha(state), null, 'non-gzip archive must fail closed');
-    fs.writeFileSync(archive, Buffer.from([0x1f, 0x8b, 0x08]));
-    assert.equal(getDeployedSha(state), null, 'truncated archive must fail closed');
-    fs.writeFileSync(archive, gzip());
+    fs.writeFileSync(archive, Buffer.concat([Buffer.from([0x1f, 0x8b, 0x08]), crypto.randomBytes(2 * 1024 * 1024)]));
+    assert.equal(getDeployedSha(state), null, 'corrupt gzip payload must fail closed');
+    fs.writeFileSync(archive, realGzip());
+    // A symlinked backup directory must never be followed outside the state root.
+    const evil = path.join(dir, 'backup-evil');
+    fs.symlinkSync(backup, evil, 'dir');
+    write('DEPLOYED', target, evil);
+    assert.equal(getDeployedSha(state), null, 'symlink backup must fail closed');
+    write('DEPLOYED');
     for (const status of ['ROLLED_BACK', 'FAILED_ROLLBACK', 'BLOCKED_SHA', 'UP_TO_DATE']) {
       write(status);
       assert.equal(getDeployedSha(state), null, 'must fail closed on ' + status);
@@ -77,6 +90,7 @@ test('health maintains prior contract and resolves the real deployment state dyn
   assert.match(helper, /\/root\/yiju-autodeploy\/status\.json/);
   assert.match(helper, /hasRollbackArtifacts/);
   assert.match(helper, /rollback\.tar\.gz/);
+  assert.match(helper, /Z_SYNC_FLUSH/, 'consolidated archives need real gzip prefix inflation');
   assert.doesNotMatch(helper, /execFileSync|git.*rev-parse/);
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.match(pkg.scripts['test:city-data'], /yiju-release-fingerprint\.test\.js/,
