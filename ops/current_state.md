@@ -27,7 +27,7 @@
 | ~~发布指纹~~ | — | **已关闭（12-12 VERIFIED）**：`release_sha=null` 根因为备份布局不匹配；12-13 公网/源站三次回读 `edf033f…` 一致，无回归 | VERIFIED（已上线） | `deployer_state_final_raw.txt`、两次巡检 health | 无需后续动作 |
 
 ## 2. 历史未完成 / 阻塞项（继承，未虚构为成果）
-- 生产基线：运行目录 `/www/wwwroot/yijucity/ClaudeTest`，部署器每 10 分钟按精确 SHA 发布；`status.json=DEPLOYED edf033fa…`（12-12 发布，本轮无代码发布）；84 项生产改动全部保留，禁止 `reset/clean`；两份 `PROTECTED_DATA` 不进 Git、部署跳过。
+- 生产基线：运行目录 `/www/wwwroot/yijucity/ClaudeTest`，部署器每 10 分钟按精确 SHA 发布；12-13 开工时 `status.json=DEPLOYED edf033fa…`（12-12 发布），本轮仅有状态文档同步提交、无功能代码变更；最终线上 SHA 以当日评论与公网 `/api/health` 无缓存回读为准。84 项生产改动全部保留，禁止 `reset/clean`；两份 `PROTECTED_DATA` 不进 Git、部署跳过。
 - 搜索平台数据缺口：曝光/点击/CTR/关键词/收录/转化仍 **UNKNOWN**，不虚构数值。
 - 口径修正（不追认为成果）：12-12 状态文件写「剩余 20 张 / 16 城」，按 `wikimedia_images_snapshot_1213.json` 精确去重为 **20 张 / 17 城**；12-13 转存 5 张后为 15 张 / 12 城。
 - 2026-12-07—12-10 公开评论流无新增运营评论，原因未查，不推断为成功执行。
@@ -83,7 +83,7 @@
 - 硬约束：不得新增跨城市可比对指标，不得混用「市辖区」与「全市」口径，不得写入未经核实或推测生成的数据。
 
 ## 9. 回滚与证据凭证
-- 代码：本轮**无代码提交**，基准/线上仍为 `edf033fa19450b56b8a610012628b3429a8cced2`；状态文件同步提交另记于当日评论。回滚命令 `git revert <状态同步提交 SHA>`（回滚提交同样需通过 release gate 才生效）。部署器 `status.json=DEPLOYED edf033f…`、`cdnPendingPaths=[]`；公网与源站 `/api/health` 回读一致。**注意**：`deployer_state_final_raw.txt` 主体是 12-12 部署状态，不能作为 12-13 代码发布证据。
+- 代码：本轮**无功能代码提交**，基准 `edf033fa19450b56b8a610012628b3429a8cced2`；状态文件同步提交 `97d04a9`（release gate `49056492171` success）及随后一次状态补记仅改 `ops/current_state.md`，均由部署器按精确 SHA 发布；最终线上 SHA、CI 结论与公网 `/api/health` 回读以当日唯一运营评论 §6 为准。回滚命令 `git revert <状态同步提交 SHA>`（回滚提交同样需通过 release gate 才生效）。`cdnPendingPaths=[]`。**注意**：`deployer_state_final_raw.txt` 主体是 12-12 部署状态，不能单独作为 12-13 代码发布证据。
 - 数据：`/root/yiju-ops-snapshots/2026-12-13/city_images_before_20261213.json`（5 条完整记录，SHA256 `556d263a…`）+ `rollback_20261213_guarded.sql`（SHA256 `678272d2…`，含 `updated_at` 恢复与 `id+image_url+tags` 守卫）；本机 `artifacts/2026-12-13/` 有副本，双端哈希 `all_byte_identical=true`。演练仅内存副本、未触碰生产。未触发回滚。
 - 红线核对（12-13）：5 条记录 / 5 城 < 10 城 / 50 条；未改 schema/migrations/auth/scoring/robots.txt 或部署配置；未删除或变更已收录 URL；未读取会话令牌、未导出凭据值。`city_images.tags` 为图片元数据，仅被前台 `licensedCredit()` 消费，非评分/权限字段。
 - 独立复核：无历史上下文只读子代理挑 S1–S14；真问题 3 项已处理（S1 回滚漏 `updated_at` → 已修并重演练；S2 写入脚本未绑定 `gate_pass` → 本轮以 `transfer_url_crosscheck.json` 事后闭合、下轮用 `apply_image_transfer_hardened_TEMPLATE_NOT_EXECUTED.py` 前置断言；S3 TOCTOU 窗口 → 单写者低风险，写入模板已改为锁内复核）。证据链补强：移动端覆盖 5/5 城、补标签因果复现、派生结论可复现脚本 `evidence_repro.py`（`all_reproducible=true`）、双端哈希结论。
