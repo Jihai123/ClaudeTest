@@ -64,7 +64,7 @@
         </tbody>
     </table>
     </div>
-    <div class="callout warn"><strong>硬规则：</strong>A 类事实不覆盖 B 类的评分、排行、房租、房价与图片审核状态；B 类中未核验的租金在前台统一显示「租金待核实」，不得用推测值填充。</div>
+    <div class="callout warn"><strong>硬规则：</strong>A 类事实不覆盖 B 类的评分、排行、房租、房价与图片审核状态；B 类历史租金按站内既有值展示并标注「历史参考值」；仅有更准确且经核验的来源时，才经字段审批门禁替换；空缺城市由运营逐城补齐，不得用推测值填充。</div>
 
     <h2>字段级口径</h2>
     <div class="scroll">
@@ -75,8 +75,8 @@
             <tr><td>地区生产总值</td><td><code>gdp</code>、<code>gdp_2025_billion_cny</code></td><td>亿元</td><td>全市域 / 市辖区；当年价 / 可比价；统计年份</td><td>否</td></tr>
             <tr><td>行政面积</td><td><code>area</code></td><td>km²</td><td>全市域 / 市辖区；是否含代管县</td><td>否</td></tr>
             <tr><td>居民收入</td><td><code>urban_disposable_income_2025_cny</code><br><code>rural_disposable_income_2025_cny</code></td><td>元/年</td><td>城镇 / 农村；居民人均可支配收入 ≠ 工资；统计年份</td><td>仅同口径同年份</td></tr>
-            <tr><td>房价</td><td><code>avg_price</code></td><td>元/m²</td><td>挂牌均价 / 成交均价；全市 / 主城区；采样时点</td><td>否；未核验须标「待核实」</td></tr>
-            <tr><td>租金</td><td><code>avg_rent</code></td><td>元/月</td><td>挂牌 / 成交；户型；时段（淡旺季）；地段</td><td>否；站内统一显示「租金待核实」</td></tr>
+            <tr><td>房价</td><td><code>avg_price</code></td><td>元/m²</td><td>挂牌均价 / 成交均价；全市 / 主城区；采样时点</td><td>否；单位未核验不展示数值</td></tr>
+            <tr><td>租金</td><td><code>avg_rent</code></td><td>元/月</td><td>挂牌 / 成交；户型；时段（淡旺季）；地段</td><td>否；展示历史值并标注口径，未核验不用于横比结论</td></tr>
             <tr><td>空气质量</td><td><code>aqi</code></td><td>AQI</td><td>年度均值 / 实时值；监测站点范围；统计年份</td><td>否</td></tr>
             <tr><td>医疗资源</td><td><code>hospital_count</code></td><td>家</td><td>医院 / 卫生院；等级；全市 / 市辖区；统计年份</td><td>否</td></tr>
             <tr><td>高校数量</td><td><code>university_count</code></td><td>所</td><td>本科 / 专科；是否含校区；统计年份</td><td>否</td></tr>
@@ -86,7 +86,7 @@
         </tbody>
     </table>
     </div>
-    <p style="font-size:.87rem;color:var(--muted);">字段归属待核实：<code>avg_price</code>、<code>avg_rent</code>、<code>aqi</code>、<code>hospital_count</code>、<code>university_count</code> 目前只出现在历史导入数据文件 <code>server/crawlers/data_crawlers/filtered_data/city_data.json</code>，城市详情接口当前并不返回。上表列出它们是作为待核实的口径要求，不表示已确认字段归属或已在前台生效。</p>
+    <p style="font-size:.87rem;color:var(--muted);">字段归属待核实：<code>avg_price</code>、<code>avg_rent</code>、<code>aqi</code>、<code>hospital_count</code>、<code>university_count</code> 目前只出现在历史导入数据文件 <code>server/crawlers/data_crawlers/filtered_data/city_data.json</code>，城市详情接口虽返回部分历史字段，但不代表已完成口径核验。上表列出它们是作为待核实的口径要求，不表示已确认字段归属或已在前台生效。</p>
 
     <h2>采集与记录要求</h2>
     <p>每条进入官方事实集的数据必须同时记录并可追溯：</p>
@@ -104,7 +104,7 @@
     <ul>
         <li>城市详情页、对比页展示指标时，口径不同必须给出「不同统计口径不直接横向比较」提示。</li>
         <li>缺少数据不代表城市差；GDP 与收入不是生活成本，也不是本站宜居评分。</li>
-        <li>未经核实的字段显示「待核实」，禁止以区间、占位值或历史值冒充当前值。</li>
+        <li>历史字段按既有值展示并标注口径；空缺不填推测值，由运营按来源逐城补齐，展示前须经字段审批门禁核验。</li>
         <li>核心字段缺失率 &gt; 30% 或无有效实景图的<strong>城市内容页</strong>，不得纳入 Sitemap，必要时设置 <code>noindex</code>。规范/方法论页不含城市指标，豁免该条；本字典页暂不纳入 Sitemap，待下轮评估。</li>
     </ul>
 

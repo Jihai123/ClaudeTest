@@ -790,8 +790,9 @@
             // Historic house_price has no reliable unit (some records are yuan,
             // some may be ten-thousand yuan). Never fabricate “万元/套”.
             if (cityData.house_price) metaItems.push('🏠 房价：历史字段单位待核验，暂不展示');
-            // Historical rent field has no confirmed unit, listing sample, or observation date.
-            metaItems.push('💰 租金：暂无可核实的当地房源样本，请按地段、户型和时间单独核查');
+            // Historical rent has no confirmed unit, listing sample or observation date.
+            // Display the existing value with an explicit provenance label.
+            if (cityData.avg_rent) metaItems.push(`💰 租金: ¥${cityData.avg_rent}/月（站内历史参考值）`);
             if (cityData.climate_desc) metaItems.push(`🌡️ 气候: ${cityData.climate_desc}`);
             if (cityData.layflat_level) metaItems.push(`😌 躺平等级: ${cityData.layflat_level}`);
             if (cityData.medical) metaItems.push(`🏥 医疗: ${cityData.medical}`);
@@ -1045,7 +1046,7 @@
             const cityName = cityData.name;
             const province = cityData.province || '';
             const score = (cityData.layflat_score || cityData.overall_score || cityData.world_score || 0).toFixed(1);
-            const rent = '待核实';
+            const rent = cityData.avg_rent ? `¥${cityData.avg_rent}/月` : '以当地房源为准';
             const climate = cityData.climate_desc || '';
 
             // 动态Title
@@ -1054,7 +1055,7 @@
             document.getElementById('pageTitle').textContent = title;
 
             // 动态Description
-            const description = `${cityName}（${province}）城市资料、生活参考与2025年公开来源统计指标。${climate}。缺失数据标注为待核验，房租请按具体地段核实。`;
+            const description = `${cityName}（${province}）城市资料、生活参考与2025年公开来源统计指标。${climate}。房租为站内历史参考值，具体请以当地房源与地段为准。`;
             const metaDesc = document.getElementById('pageDescription');
             if (metaDesc) metaDesc.setAttribute('content', description);
 

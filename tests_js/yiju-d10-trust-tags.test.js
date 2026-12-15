@@ -20,5 +20,6 @@ test('homepage suppresses unverified citywide low-rent claims on all city card t
   assert.deepEqual(Array.from(visibleCityTags({tags:null}, 2)), []);
   assert.match(html, /const tags = visibleCityTags\(city, 2\)/);
   assert.match(html, /const tags = visibleCityTags\(city, 3\)/);
-  assert.match(html, /return \{value: '租金待核实', suffix: ''\}/);
+  assert.match(html, /'¥' \+ n/);
+  assert.doesNotMatch(html, /租金待核实/);
 });

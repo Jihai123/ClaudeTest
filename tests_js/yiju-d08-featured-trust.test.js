@@ -39,7 +39,8 @@ test('homepage no longer claims unverified rent is a monthly price or low cost',
   const begin=home.indexOf('function visibleRent(city)');
   const end=home.indexOf('// ===== Render Functions',begin);
   const fn=home.slice(begin,end);
-  assert.match(fn,/租金待核实/);
+  assert.match(fn,/历史参考/);
+  assert.doesNotMatch(fn,/租金待核实/);
   assert.doesNotMatch(fn,/toLocaleString/);
   assert.doesNotMatch(home,/tags\.push\('低成本'\)/);
 });
