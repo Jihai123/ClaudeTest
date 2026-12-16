@@ -74,6 +74,34 @@ test('license helpers degrade safely on missing or inconsistent metadata', () =>
   assert.equal(ctx.safeImageUrl('https://example.com/a.jpg'), 'https://example.com/a.jpg');
 });
 
+test('CC0 image renders the official public-domain dedication instead of an unknown-license notice', () => {
+  const out = ctx.licensedCredit({
+    alt_text: '德阳城市天际线实景；摄影：Brian Dell(Bdell555)，CC0 1.0，来源 Wikimedia Commons',
+    tags: '["wikimedia-commons","cc0-1.0","2026-12-16-commons-verified"]'
+  });
+  assert.match(out, /Brian Dell/);
+  assert.match(out, /CC0 1\.0 公有领域贡献/);
+  assert.match(out, /https:\/\/creativecommons\.org\/publicdomain\/zero\/1\.0\//);
+  assert.ok(!out.includes('协议信息待核实'), 'verified CC0 must not be labelled as unverified');
+  assert.ok(!out.includes('<script'), 'credit must not contain executable markup');
+});
+
+test('CC0 credit text is still HTML-escaped', () => {
+  const out = ctx.licensedCredit({
+    alt_text: '某城；摄影：<b>作者</b>，CC0 1.0 公有领域贡献',
+    tags: '["cc0-1.0"]'
+  });
+  assert.ok(!out.includes('<b>'), 'raw markup in alt must be escaped');
+  assert.match(out, /&lt;b&gt;/);
+});
+
+test('conflicting or missing CC0 metadata degrades to the honest unknown-license notice', () => {
+  assert.match(ctx.licensedCredit({ alt_text: '某城；摄影：作者甲，CC BY 3.0', tags: '["cc0-1.0"]' }), /协议信息待核实/);
+  assert.match(ctx.licensedCredit({ alt_text: '某城；摄影：作者乙，CC0 1.0', tags: '["cc-by-3.0"]' }), /协议信息待核实/);
+  assert.match(ctx.licensedCredit({ alt_text: '某城；摄影：作者丙，CC0 1.0', tags: '[]' }), /协议信息待核实/);
+  assert.match(ctx.licensedCredit({ alt_text: '某城；摄影：作者丁，CC0 1.0', tags: '["cc0-1.0","cc-by-3.0"]' }), /协议信息待核实/);
+});
+
 test('gallery renders credits into page text instead of alt-only', () => {
   assert.match(detail, /\.gallery-credits/);
   assert.match(detail, /gallery\.insertAdjacentElement\('afterend', note\)/);

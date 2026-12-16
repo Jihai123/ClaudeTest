@@ -851,10 +851,16 @@
                 if (Array.isArray(parsed)) tags = parsed;
             } catch (_) { tags = []; }
             const found = tags.map(t => String(t).match(/^cc-by(-sa)?-(\d+\.\d+)$/)).find(Boolean);
+            // CC0 is a public-domain dedication, not a cc-by license; it has its own label and URL.
+            const cc0Tag = tags.some(t => String(t) === 'cc0-1.0');
             // Cross-check the license declared in the reviewed alt text before emitting a URL.
             const declared = alt.match(/CC BY(-SA)?\s*(\d+\.\d+)/i);
+            const declaredCc0 = /CC0\s*1\.0/i.test(alt);
             let licenseLink = '';
-            if (found && declared) {
+            if (cc0Tag && declaredCc0 && !found && !declared) {
+                licenseLink = ' · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">' +
+                    'CC0 1.0 公有领域贡献</a>';
+            } else if (found && declared && !cc0Tag && !declaredCc0) {
                 const tagSa = !!found[1], altSa = !!declared[1];
                 const consistent = tagSa === altSa && found[2] === declared[2];
                 const name = 'CC BY' + (tagSa ? '-SA' : '') + ' ' + found[2];
