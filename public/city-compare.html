@@ -351,6 +351,7 @@
 
     <!-- 主内容 -->
     <div class="container">
+        <div id="compareQuickPresets"></div>
         <!-- 城市对比区 -->
         <div class="compare-section" id="compareSection">
             <div class="compare-header">
@@ -366,6 +367,7 @@
                     <p>请从<a href="/" style="color: var(--primary);">首页</a>选择2-4个城市进行对比</p>
                 </div>
             </div>
+            <div id="ultimateCompareMatrix"></div>
         </div>
 
         <!-- 雷达图对比 -->
@@ -579,6 +581,7 @@
             `;
 
             compareContent.innerHTML = html;
+            if (window.renderUltimateCompareMatrix) window.renderUltimateCompareMatrix(cities);
             const poster = document.getElementById('comparePosterBtn');
             if (poster) poster.onclick = () => window.YijuPoster.openComparePoster(cities);
         }
@@ -655,6 +658,7 @@
             loadComparison();
         });
     </script>
+<script src="/js/city-compare-dossier.js?v=20261228-v2"></script>
 <script src="/js/yiju-poster.js?v=20261228"></script>
 <script src="/js/mp-bridge.js?v=20261228"></script>
 </body>

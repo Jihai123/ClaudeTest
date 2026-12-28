@@ -112,16 +112,68 @@
       <view class="city-evaluation card">
         <view class="evaluation-label">
           <text class="label-icon">💰</text>
-          <text>真实月花销账单与气候供暖</text>
+          <text>淡旺季房租、看海选址与月花费</text>
         </view>
         <view style="font-size:24rpx;color:#334155;line-height:1.75;margin-top:10rpx;">
-          <view><text style="font-weight:700;color:#0f172a;">一居月租：</text>{{dossier.living_cost.rent_1br_mature}}</view>
-          <view><text style="font-weight:700;color:#0f172a;">两居月租：</text>{{dossier.living_cost.rent_2br_mature}}</view>
-          <view><text style="font-weight:700;color:#0f172a;">单人总预算：</text>{{dossier.living_cost.monthly_budget_single}}</view>
+          <view wx:if="{{dossier.rent_seasons}}"><text style="font-weight:700;color:#15803d;">🟢 淡季（{{dossier.rent_seasons.off_season.months}}）：</text>一居 {{dossier.rent_seasons.off_season.rent_1br}} ｜ 两居 {{dossier.rent_seasons.off_season.rent_2br}}</view>
+          <view wx:if="{{dossier.rent_seasons}}"><text style="font-weight:700;color:#c2410c;">🟠 旺季（{{dossier.rent_seasons.peak_season.months}}）：</text>一居 {{dossier.rent_seasons.peak_season.rent_1br}} ｜ 两居 {{dossier.rent_seasons.peak_season.rent_2br}}</view>
+          <view wx:if="{{dossier.sea_access}}" style="margin-top:8rpx;padding:12rpx;border-radius:10rpx;background:#ecfeff;color:#155e75;"><text style="font-weight:700;">{{dossier.sea_access.label}}：</text>{{dossier.sea_access.best_spots}}</view>
+          <view style="margin-top:8rpx;"><text style="font-weight:700;color:#0f172a;">单人月预算：</text>{{dossier.living_cost.monthly_budget_single}}</view>
           <view><text style="font-weight:700;color:#0f172a;">双人养老预算：</text>{{dossier.living_cost.monthly_budget_couple}}</view>
           <view style="margin-top:8rpx;"><text style="font-weight:700;color:#0f172a;">供暖政策：</text>{{dossier.climate.heating}}</view>
           <view><text style="font-weight:700;color:#0f172a;">冬夏均温：</text>1月 {{dossier.climate.jan_avg}} ｜ 7月 {{dossier.climate.jul_avg}}</view>
           <view><text style="font-weight:700;color:#0f172a;">海拔与湿度：</text>{{dossier.climate.altitude}}；{{dossier.climate.humidity_wind}}</view>
+        </view>
+      </view>
+
+      <view wx:if="{{dossier.recommended_compounds && dossier.recommended_compounds.length > 0}}" class="city-evaluation card">
+        <view class="evaluation-label">
+          <text class="label-icon">🏘️</text>
+          <text>推荐具体小区（点此复制去贝壳/安居客查房）</text>
+        </view>
+        <view wx:for="{{dossier.recommended_compounds}}" wx:key="name" style="margin-top:12rpx;padding:14rpx;border-radius:12rpx;background:#f8fafc;border:1rpx solid #e2e8f0;">
+          <view style="display:flex;justify-content:space-between;align-items:center;">
+            <text style="font-size:26rpx;font-weight:700;color:#0f172a;">{{item.name}}</text>
+            <text data-name="{{item.name}}" bindtap="onCopyCompoundQuery" style="font-size:22rpx;color:#fff;background:#2563eb;padding:4rpx 14rpx;border-radius:999rpx;">复制查在租</text>
+          </view>
+          <view style="font-size:22rpx;color:#64748b;margin-top:4rpx;">{{item.district}} · {{item.sea_distance}}</view>
+          <view style="font-size:23rpx;color:#334155;margin-top:6rpx;">淡季：{{item.rent_off}} ｜ 旺季：{{item.rent_peak}}</view>
+          <view style="font-size:22rpx;color:#475569;margin-top:4rpx;">菜场：{{item.nearby_market}}</view>
+          <view style="font-size:22rpx;color:#92400e;margin-top:4rpx;">⚠️ {{item.caveat}}</view>
+        </view>
+      </view>
+
+      <view wx:if="{{dossier.wet_markets}}" class="city-evaluation card">
+        <view class="evaluation-label">
+          <text class="label-icon">🥬</text>
+          <text>本地菜市场、买菜物价与省钱舍弃项</text>
+        </view>
+        <view wx:for="{{dossier.wet_markets.markets}}" wx:key="name" style="margin-top:10rpx;font-size:23rpx;color:#334155;">
+          <text style="font-weight:700;color:#0f172a;">• {{item.name}}（{{item.area}}）：</text>{{item.highlight}}
+        </view>
+        <view style="margin-top:12rpx;padding:12rpx;border-radius:10rpx;background:#f8fafc;">
+          <view wx:for="{{dossier.wet_markets.price_examples}}" wx:key="item" style="display:flex;justify-content:space-between;font-size:22rpx;color:#334155;padding:4rpx 0;">
+            <text>{{item.item}}</text>
+            <text style="font-weight:700;color:#0f172a;">{{item.price}}</text>
+          </view>
+        </view>
+        <view wx:if="{{dossier.cost_simulator && dossier.cost_simulator.cost_cuts}}" style="margin-top:12rpx;padding:12rpx;border-radius:10rpx;background:#f0fdf4;">
+          <view style="font-size:24rpx;font-weight:700;color:#166534;margin-bottom:6rpx;">✂️ 舍弃这些可压缩月花费</view>
+          <view wx:for="{{dossier.cost_simulator.cost_cuts}}" wx:key="id" style="font-size:22rpx;color:#334155;margin-bottom:6rpx;">
+            • {{item.sacrifice}}（<text style="color:#15803d;font-weight:700;">省 ¥{{item.saving_monthly}}/月</text>）
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{dossier.resident_voices && dossier.resident_voices.length > 0}}" class="city-evaluation card">
+        <view class="evaluation-label">
+          <text class="label-icon">💬</text>
+          <text>过来人真实旅居反馈精选</text>
+        </view>
+        <view wx:for="{{dossier.resident_voices}}" wx:key="author" style="margin-top:12rpx;padding:14rpx;border-radius:10rpx;background:#f8fafc;">
+          <view style="font-size:24rpx;font-weight:700;color:#0f172a;">👤 {{item.author}}（{{item.actual_rent}}）</view>
+          <view style="font-size:22rpx;color:#15803d;margin-top:6rpx;">👍 {{item.likes}}</view>
+          <view style="font-size:22rpx;color:#be123c;margin-top:6rpx;">🧊 {{item.gripes}}</view>
         </view>
       </view>
 

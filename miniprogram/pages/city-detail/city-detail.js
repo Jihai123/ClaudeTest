@@ -237,6 +237,16 @@ Page({
     wx.navigateTo({ url: `/pages/city-detail/city-detail?id=${id}` })
   },
 
+  onCopyCompoundQuery(e) {
+    const name = e.currentTarget.dataset.name || ''
+    const cityName = (this.data.dossier && this.data.dossier.name) || (this.data.city && this.data.city.name) || ''
+    const query = `${cityName} ${name}`.trim()
+    wx.setClipboardData({
+      data: query,
+      success: () => util.showToast('已复制，打开贝壳/安居客粘贴查在租', 'none')
+    })
+  },
+
   // 加载评价列表
   async loadReviews() {
     try {
