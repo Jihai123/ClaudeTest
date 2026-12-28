@@ -18,7 +18,9 @@ Page({
     reviewImages: [],    // 评价图片列表
     submitting: false,   // 提交状态
     cityImages: [],      // 城市印象图片列表
-    cityImageUrls: []    // 城市图片URL数组（用于预览）
+    cityImageUrls: [],   // 城市图片URL数组（用于预览）
+    officialFacts: [],   // 2025官方核验事实
+    officialSourceNote: ''
   },
 
   onLoad(options) {
@@ -105,12 +107,26 @@ Page({
       // 处理城市标签
       const cityTags = city.tags || []
 
+      // 处理2025官方核验事实
+      const rawFacts = (city.official_facts && Array.isArray(city.official_facts.facts))
+        ? city.official_facts.facts
+        : []
+      const officialFacts = rawFacts.map(f => ({
+        key: f.key || f.label,
+        label: f.label || f.key,
+        valueText: f.value != null ? `${f.value}${f.unit || ''}` : '待核实',
+        year: f.year || '2025'
+      }))
+      const officialSourceNote = (city.official_facts && city.official_facts.source_note) || ''
+
       this.setData({
         city: processedCity,
         cityTags,
         dimensions,
         cityImages,
         cityImageUrls,
+        officialFacts,
+        officialSourceNote,
         loading: false
       })
 

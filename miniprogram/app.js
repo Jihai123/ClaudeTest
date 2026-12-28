@@ -6,8 +6,8 @@ App({
     // API地址配置
     // 本地开发: http://localhost:3000/api
     // 真机测试: http://你的电脑IP:3000/api (例如: http://192.168.1.100:3000/api)
-    // 生产环境: https://your-domain.com/api
-    apiBaseUrl: 'http://localhost:3000/api'
+    // 生产环境: https://yiju.zhibeimao.com/api
+    apiBaseUrl: 'https://yiju.zhibeimao.com/api'
   },
 
   onLaunch() {

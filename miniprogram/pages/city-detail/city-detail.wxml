@@ -42,7 +42,7 @@
         </view>
         <view wx:if="{{city.avg_rent}}" class="info-item">
           <text class="info-label">租金</text>
-          <text class="info-value highlight">¥{{city.avg_rent}}/月</text>
+          <text class="info-value highlight">¥{{city.avg_rent}}/月（参考）</text>
         </view>
         <view wx:if="{{city.house_price}}" class="info-item">
           <text class="info-label">房价</text>
@@ -64,6 +64,23 @@
           <text class="info-label">面积</text>
           <text class="info-value">{{city.area_text}}</text>
         </view>
+      </view>
+    </view>
+
+    <!-- 2025官方统计核验资料 -->
+    <view wx:if="{{officialFacts && officialFacts.length > 0}}" class="city-evaluation card">
+      <view class="evaluation-label">
+        <text class="label-icon">📊</text>
+        <text>官方统计核验资料（{{officialFacts.length}}项）</text>
+      </view>
+      <view class="basic-info" style="margin-top: 16rpx;">
+        <view wx:for="{{officialFacts}}" wx:key="key" class="info-item">
+          <text class="info-label">{{item.label}}（{{item.year}}）</text>
+          <text class="info-value">{{item.valueText}}</text>
+        </view>
+      </view>
+      <view wx:if="{{officialSourceNote}}" class="evaluation-content notes" style="margin-top: 12rpx; font-size: 22rpx; color: #64748b;">
+        来源说明：{{officialSourceNote}}
       </view>
     </view>
 
