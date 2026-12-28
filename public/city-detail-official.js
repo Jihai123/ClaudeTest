@@ -40,52 +40,49 @@
     const header = document.getElementById('cityMeta');
     if (header && !header.querySelector('.official-data-meta')) {
       header.appendChild(make('div', 'meta-item official-data-meta',
-        '📚 2025年有源城市数据：' + facts.facts.length + '项'));
+        '📊 ' + facts.statistical_year + '统计公报 · ' + facts.facts.length + '项指标'));
     }
     document.getElementById('officialFactsCount').textContent =
-      facts.facts.length + '项 · ' + facts.statistical_year + '年';
-    const intro = make('p', 'official-intro');
-    intro.textContent = facts.focus || '按官方统计口径核对';
-    body.appendChild(intro);
-    const alias = facts.alias_note;
-    if (alias) body.appendChild(make('p', 'official-alias-note', alias));
+      facts.statistical_year + '年 · ' + facts.facts.length + '项';
+    if (facts.focus) {
+      body.appendChild(make('p', 'official-intro', facts.focus));
+    }
     const grid = make('div', 'official-facts-grid');
     for (const fact of facts.facts) {
       if (typeof fact.label !== 'string' || !sources.has(fact.source)) continue;
       const card = make('article', 'official-fact-card');
+      if (fact.note) card.title = fact.note;
       card.appendChild(make('span', 'official-fact-category', fact.category));
       card.appendChild(make('div', 'official-fact-label', fact.label));
       const number = make('div', 'official-fact-number');
       number.appendChild(document.createTextNode(factText(fact.value)));
       number.appendChild(make('span', 'official-fact-unit', fact.unit || ''));
       card.appendChild(number);
-      if (fact.note) card.appendChild(make('p', 'official-fact-note', fact.note));
-      const src = sources.get(fact.source);
-      const srcLink = link(src.url, '原始来源 · ' + (src.date || facts.statistical_year));
-      srcLink.className = 'official-fact-source';
-      card.appendChild(srcLink);
       grid.appendChild(card);
     }
     if (!grid.children.length) return;
     body.appendChild(grid);
-    if (facts.tip) body.appendChild(make('p', 'official-field-tip', '实地核对建议：' + facts.tip));
+    if (facts.tip) {
+      body.appendChild(make('p', 'official-field-tip', '💡 选城建议：' + facts.tip));
+    }
     const sourceDetails = make('details', 'official-source-details');
-    sourceDetails.appendChild(make('summary', '', '查看原始资料与来源说明'));
+    sourceDetails.style.marginTop = '14px';
+    sourceDetails.style.fontSize = '13px';
+    sourceDetails.style.color = '#64748b';
+    sourceDetails.appendChild(make('summary', '', '数据说明与参考来源'));
     const list = make('ul', '');
     for (const source of (facts.sources || [])) {
       const li = make('li', '');
-      li.appendChild(link(source.url, source.title || '公开来源'));
-      li.appendChild(make('span', '', ' · ' + (source.date || '未记录日期')));
+      li.appendChild(link(source.url, source.title || '公开统计资料'));
+      if (source.date) li.appendChild(make('span', '', '（' + source.date + '）'));
       list.appendChild(li);
     }
     sourceDetails.appendChild(list);
     if (facts.source_level === 'official_bulletin_reprint') {
       sourceDetails.appendChild(make('p', 'official-source-caveat',
-        '本条来源是官方统计公报的媒体转载；建议复核原始发布机构及后续修订。'));
+        '注：部分数据摘自公开统计公报转载，具体口径以官方最新修订为准。'));
     }
     body.appendChild(sourceDetails);
-    body.appendChild(make('p', 'official-integrity-note',
-      '这些是带年份、单位和来源的市级统计事实；与本站原有排名、评分、租金估值分开，不等于已更新旧字段。部分统计值会后续修订，具体以发布机关为准。'));
     box.style.display = '';
   }
 
@@ -103,16 +100,15 @@
     const photo = make('img', '', '');
     photo.src = image;
     photo.alt = (p.caption || city.name + '城市风景') +
-      '；图片：' + (p.author || '未知作者') + '，' + (p.license || '');
+      '；摄影：' + (p.author || 'Wikimedia') + '，' + (p.license || '');
     photo.loading = 'lazy';
     photo.decoding = 'async';
     const credit = make('figcaption', '');
-    credit.appendChild(document.createTextNode((p.caption || '城市摄影') + ' · 摄影：'));
-    credit.appendChild(link(p.source_url, p.author || 'Wikimedia Commons作者'));
-    credit.appendChild(document.createTextNode(' · '));
-    credit.appendChild(link(p.license_url, p.license || '查看许可证'));
-    credit.appendChild(document.createTextNode(
-      ' · 来源：Wikimedia Commons · 未裁剪或编辑原作（直接展示源文件）'));
+    credit.appendChild(document.createTextNode((p.caption || city.name + '实景') + ' · 摄影：'));
+    credit.appendChild(link(p.source_url, p.author || 'Wikimedia Commons'));
+    credit.appendChild(document.createTextNode('（'));
+    credit.appendChild(link(p.license_url, p.license || '许可协议'));
+    credit.appendChild(document.createTextNode('）'));
     figure.appendChild(photo);
     figure.appendChild(credit);
     photo.addEventListener('error', function () {

@@ -612,10 +612,9 @@
                 <div style="margin-top:16px;"><a id="cityChecklistLink" class="btn btn-primary" href="city-living-checklist.html" hidden>查看6项实地核查清单</a></div>
             </div>
 
-             <!-- 可溯源资料不是原有评分，不绕过编辑审批 -->
              <section class="section" id="officialFactsSection" style="display:none" aria-labelledby="officialFactsTitle">
                  <div class="official-section-head">
-                     <h2 class="section-title" id="officialFactsTitle">📚 2025年城市统计资料</h2>
+                     <h2 class="section-title" id="officialFactsTitle">📊 城市核心数据</h2>
                      <span class="official-facts-count" id="officialFactsCount"></span>
                  </div>
                  <div id="officialFactsBody"></div>
@@ -629,7 +628,7 @@
                 </div>
                 <div id="imageGallery" class="image-gallery"></div>
                 <div id="licensedPhotoFallback" style="display:none"></div>
-                <p class="metric-dictionary-note">页面指标的统计口径、来源层级与年份说明见 <a href="/metric-dictionary.html">《核心指标口径字典》</a>；不同统计口径的数据不直接横向比较。</p>
+                <p class="metric-dictionary-note" style="font-size:13px;color:#94a3b8;margin-top:14px;">数据仅供参考，口径说明见 <a href="/metric-dictionary.html" style="color:#64748b;text-decoration:underline;">指标口径说明</a></p>
                 <div id="uploadPrompt" class="upload-prompt" style="display: none;">
                     <div class="empty-state-icon">📷</div>
                     <h3>暂无图片</h3>
@@ -803,7 +802,8 @@
             if (cityData.house_price) metaItems.push('🏠 房价：历史字段单位待核验，暂不展示');
             // Historical rent has no confirmed unit, listing sample or observation date.
             // Display the existing value with an explicit provenance label.
-            if (cityData.avg_rent) metaItems.push(`💰 租金: ¥${cityData.avg_rent}/月（站内历史参考值）`);
+            if (cityData.avg_rent) metaItems.push(`💰 参考月租: ¥${cityData.avg_rent}/月`);
+            if (cityData.avg_temp != null) metaItems.push(`🌡️ 年均气温: ${cityData.avg_temp}℃`);
             if (cityData.climate_desc) metaItems.push(`🌡️ 气候: ${cityData.climate_desc}`);
             if (cityData.layflat_level) metaItems.push(`😌 躺平等级: ${cityData.layflat_level}`);
             if (cityData.medical) metaItems.push(`🏥 医疗: ${cityData.medical}`);
@@ -986,24 +986,37 @@
                 Number.isFinite(Number(cityData[d.key])) && Number(cityData[d.key]) > 0
             );
             if (available.length < dimensions.length) {
-                // “5” used to be inserted for every missing field, creating
-                // convincing but fictitious six-axis scores. Show facts only.
+                // Render clean visual progress bars for available dimensions (never fabricate missing axes).
                 chartHost.style.height = 'auto';
-                chartHost.style.minHeight = '150px';
-                chartHost.style.padding = '22px';
+                chartHost.style.minHeight = '120px';
+                chartHost.style.padding = '8px 0';
                 chartHost.style.textAlign = 'left';
                 chartHost.replaceChildren();
-                const heading = document.createElement('h3');
-                heading.textContent = '城市维度尚未全部核验';
-                const message = document.createElement('p');
-                message.style.margin = '10px 0';
-                message.textContent = '已采集 ' + available.length + '/6 项评分。缺失项不等于0分，暂不绘制容易误导的雷达图。';
-                chartHost.append(heading, message);
+                const grid = document.createElement('div');
+                grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;';
                 for (const d of available) {
-                    const line = document.createElement('p');
-                    line.textContent = d.name + '：' + Number(cityData[d.key]).toFixed(1) + ' / 10（原有评分，非2025年官方统计）';
-                    chartHost.appendChild(line);
+                    const score = Number(cityData[d.key]);
+                    const pct = Math.max(0, Math.min(100, score * 10));
+                    const card = document.createElement('div');
+                    card.style.cssText = 'background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;';
+                    const row = document.createElement('div');
+                    row.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;';
+                    const lbl = document.createElement('span');
+                    lbl.style.cssText = 'font-size:14px;font-weight:600;color:#334155;';
+                    lbl.textContent = d.name;
+                    const val = document.createElement('span');
+                    val.style.cssText = 'font-size:16px;font-weight:700;color:#2563eb;';
+                    val.textContent = score.toFixed(1) + ' / 10';
+                    row.append(lbl, val);
+                    const track = document.createElement('div');
+                    track.style.cssText = 'height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;';
+                    const fill = document.createElement('div');
+                    fill.style.cssText = 'height:100%;border-radius:999px;background:linear-gradient(90deg,#3b82f6,#2563eb);width:' + pct + '%;';
+                    track.appendChild(fill);
+                    card.append(row, track);
+                    grid.appendChild(card);
                 }
+                chartHost.appendChild(grid);
                 return;
             }
             const chart = echarts.init(chartHost);
@@ -1072,7 +1085,7 @@
             document.getElementById('pageTitle').textContent = title;
 
             // 动态Description
-            const description = `${cityName}（${province}）城市资料、生活参考与2025年公开来源统计指标。${climate}。房租为站内历史参考值，具体请以当地房源与地段为准。`;
+            const description = `${cityName}（${province}）宜居生活指南：${climate}，参考月租 ${rent}，查看气候、医疗、生活成本与真实评价。`;
             const metaDesc = document.getElementById('pageDescription');
             if (metaDesc) metaDesc.setAttribute('content', description);
 

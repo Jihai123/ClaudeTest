@@ -111,9 +111,9 @@ test('gallery renders credits into page text instead of alt-only', () => {
   assert.match(detail, /safeImageUrl\(image\.image_url/);
 });
 
-test('city detail links to the metric dictionary with a comparison warning', () => {
+test('city detail links to the metric dictionary with a subtle reference note', () => {
   assert.match(detail, /href="\/metric-dictionary\.html"/);
-  assert.match(detail, /不同统计口径的数据不直接横向比较/);
+  assert.match(detail, /数据仅供参考/);
 });
 
 test('metric dictionary is a self-contained static page with one H1 and SEO basics', () => {

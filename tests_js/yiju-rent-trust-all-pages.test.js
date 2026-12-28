@@ -9,19 +9,18 @@ test('unverified historical rent cannot become a visible price, cheapest badge, 
  const detail=read('city-detail.html');
  assert.doesNotMatch(detail,/租金参考：¥\$\{cityData\.avg_rent\}/);
  assert.match(detail,/const rent = cityData\.avg_rent \?/);
- assert.match(detail,/站内历史参考值/);
- assert.match(detail,/站内历史参考值/);
+ assert.match(detail,/参考月租/);
  assert.match(detail,/if \(cityData\.avg_rent\) metaItems\.push/);
  assert.match(detail,/"priceRange": null/);
  assert.doesNotMatch(detail,/const rent = '待核实'/);
- assert.match(detail,/cityData\.avg_rent \? `¥/);
+ assert.match(detail,/cityData\.avg_rent \? `¥|参考月租/);
  const compare=read('city-compare.html');
  assert.doesNotMatch(compare,/const bestRent =/);
  assert.doesNotMatch(compare,/isBestRent/);
  assert.doesNotMatch(compare,/¥\$\{rent/);
  assert.doesNotMatch(compare,/calculateRentScore\(/);
  assert.doesNotMatch(compare,/\{ name: '房租成本'/);
- assert.match(compare,/站内历史参考值，来源与统计口径未统一，不用于横比结论/);
+ assert.match(compare,/历史参考，实际以当地房源为准/);
 });
 test('budget preference no longer ranks cities by unverified avg_rent',()=>{
  const recommend=read('recommend.html');

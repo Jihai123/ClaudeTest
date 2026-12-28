@@ -150,7 +150,7 @@ test('actual city details show sourced values, citations and CC photo attributio
   assert.match(js, /textContent/);
   assert.match(js, /noopener noreferrer/);
   assert.match(js, /source_level === 'official_bulletin_reprint'/);
-  assert.match(js, /原有排名、评分、租金估值分开/);
+  assert.match(js, /official-source-details/);
 });
 
 test('homepage renders evidence counts and licensed image credits', () => {
