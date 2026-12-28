@@ -165,18 +165,6 @@
         </view>
       </view>
 
-      <view wx:if="{{dossier.resident_voices && dossier.resident_voices.length > 0}}" class="city-evaluation card">
-        <view class="evaluation-label">
-          <text class="label-icon">💬</text>
-          <text>过来人真实旅居反馈精选</text>
-        </view>
-        <view wx:for="{{dossier.resident_voices}}" wx:key="author" style="margin-top:12rpx;padding:14rpx;border-radius:10rpx;background:#f8fafc;">
-          <view style="font-size:24rpx;font-weight:700;color:#0f172a;">👤 {{item.author}}（{{item.actual_rent}}）</view>
-          <view style="font-size:22rpx;color:#15803d;margin-top:6rpx;">👍 {{item.likes}}</view>
-          <view style="font-size:22rpx;color:#be123c;margin-top:6rpx;">🧊 {{item.gripes}}</view>
-        </view>
-      </view>
-
       <view class="city-evaluation card">
         <view class="evaluation-label">
           <text class="label-icon">🏥</text>
@@ -347,7 +335,7 @@
     <!-- 评价列表 -->
     <view class="reviews-section card">
       <view class="section-header">
-        <text class="card-title">全部评价</text>
+        <text class="card-title">💬 真实居住评价</text>
         <view class="header-actions">
           <text class="view-all-link" bindtap="onViewAllReviews">查看全部 ></text>
           <button wx:if="{{userInfo}}" class="btn-small btn-primary" bindtap="onWriteReview">
@@ -356,7 +344,7 @@
         </view>
       </view>
 
-      <view wx:if="{{reviews.length > 0}}" class="reviews-list">
+      <view wx:if="{{reviews.length > 0 || (dossier && dossier.resident_voices && dossier.resident_voices.length > 0)}}" class="reviews-list">
         <view
           wx:for="{{reviews}}"
           wx:key="id"
@@ -365,6 +353,7 @@
           <view class="review-header">
             <view class="user-info">
               <text class="username">{{item.username}}</text>
+              <text style="font-size:20rpx;color:#065f46;background:#d1fae5;padding:2rpx 10rpx;border-radius:999rpx;margin-left:8rpx;">本站实评</text>
               <text class="review-date">{{item.created_at_text}}</text>
             </view>
             <view class="review-rating">
@@ -396,6 +385,22 @@
               <text>{{item.likes || 0}}</text>
             </view>
           </view>
+        </view>
+
+        <!-- 整合后的社区过来人实住反馈 -->
+        <view
+          wx:for="{{dossier.resident_voices}}"
+          wx:key="author"
+          class="review-item"
+          style="background:#f8fafc;border-radius:12rpx;padding:16rpx;margin-top:12rpx;"
+        >
+          <view style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8rpx;">
+            <text style="font-size:25rpx;font-weight:700;color:#0f172a;">👤 {{item.author}}</text>
+            <text style="font-size:20rpx;color:#475569;background:#e2e8f0;padding:2rpx 10rpx;border-radius:999rpx;">社区实住整理</text>
+          </view>
+          <view style="font-size:21rpx;color:#1d4ed8;margin-top:6rpx;">实租参考：{{item.actual_rent}}</view>
+          <view style="font-size:23rpx;color:#15803d;margin-top:8rpx;line-height:1.6;">👍 {{item.likes}}</view>
+          <view style="font-size:23rpx;color:#be123c;margin-top:6rpx;line-height:1.6;">🧊 {{item.gripes}}</view>
         </view>
       </view>
 

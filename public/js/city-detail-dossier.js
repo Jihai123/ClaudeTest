@@ -45,116 +45,123 @@
         style.id = 'yijuDossierStyles';
         style.textContent = [
             '.dossier-verified-badge{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:#065f46;background:#d1fae5;border:1px solid #6ee7b7;padding:4px 12px;border-radius:999px;vertical-align:middle;margin-left:10px}',
-            '.dossier-wrap{margin:0 0 28px;display:flex;flex-direction:column;gap:20px}',
-            '.dossier-card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 4px 18px rgba(15,23,42,.06);border:1px solid #e2e8f0}',
-            '.dossier-card-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #f1f5f9}',
-            '.dossier-card-title{font-size:1.18rem;font-weight:800;color:#0f172a;margin:0;display:flex;align-items:center;gap:8px}',
+            '.dossier-sticky-nav{position:sticky;top:0;z-index:90;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border:1px solid #e2e8f0;border-radius:14px;padding:8px 10px;margin:0 0 18px;box-shadow:0 6px 20px rgba(15,23,42,.08);display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}',
+            '.dossier-sticky-nav::-webkit-scrollbar{display:none}',
+            '.dossier-nav-pill{flex-shrink:0;padding:7px 14px;border-radius:999px;font-size:.84rem;font-weight:700;color:#475569;text-decoration:none;background:#f8fafc;border:1px solid transparent;transition:all .15s}',
+            '.dossier-nav-pill:hover{color:#1d4ed8;background:#eff6ff;text-decoration:none}',
+            '.dossier-nav-pill.active{color:#fff;background:#2563eb;border-color:#2563eb}',
+            '.dossier-wrap{margin:0 0 28px;display:flex;flex-direction:column;gap:22px}',
+            '.dossier-card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 4px 18px rgba(15,23,42,.06);border:1px solid #e2e8f0;scroll-margin-top:68px}',
+            '.dossier-card-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #f1f5f9}',
+            '.dossier-card-title{font-size:1.2rem;font-weight:800;color:#0f172a;margin:0;display:flex;align-items:center;gap:8px}',
             '.dossier-card-sub{font-size:.82rem;color:#64748b}',
-            '.dossier-two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}',
-            '.dossier-box{border-radius:12px;padding:16px 18px;border:1px solid #e2e8f0}',
+            '.dossier-subhead{font-size:1rem;font-weight:800;color:#0f172a;margin:20px 0 12px;padding-left:10px;border-left:3.5px solid #2563eb;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}',
+            '.dossier-two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}',
+            '.dossier-box{border-radius:12px;padding:15px 17px;border:1px solid #e2e8f0}',
             '.dossier-box.good{background:#f0fdf4;border-color:#bbf7d0}',
             '.dossier-box.warn{background:#fffbeb;border-color:#fde68a}',
             '.dossier-box.bad{background:#fff1f2;border-color:#fecdd3}',
             '.dossier-box.info{background:#f8fafc;border-color:#e2e8f0}',
             '.dossier-box.sea{background:#ecfeff;border-color:#a5f3fc}',
-            '.dossier-box h3{font-size:.96rem;font-weight:700;margin:0 0 10px;color:#0f172a}',
+            '.dossier-box h3{font-size:.94rem;font-weight:800;margin:0 0 8px;color:#0f172a}',
             '.dossier-box.good h3{color:#166534}',
             '.dossier-box.warn h3{color:#92400e}',
             '.dossier-box.bad h3{color:#9f1239}',
             '.dossier-box.sea h3{color:#155e75}',
-            '.dossier-list{margin:0;padding-left:18px;font-size:.9rem;line-height:1.7;color:#334155}',
-            '.dossier-list li{margin-bottom:6px}',
+            '.dossier-list{margin:0;padding-left:18px;font-size:.88rem;line-height:1.7;color:#334155}',
+            '.dossier-list li{margin-bottom:5px}',
             '.dossier-list li:last-child{margin-bottom:0}',
-            '.dossier-cal-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.78rem;color:#64748b}',
+            '.dossier-cal-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.76rem;color:#64748b;font-weight:500}',
             '.dossier-cal-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:middle}',
-            '.dossier-cal-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:10px}',
-            '.dossier-cal-cell{border-radius:10px;padding:10px 8px;text-align:center;cursor:pointer;border:2px solid transparent;transition:transform .15s,border-color .15s}',
+            '.dossier-cal-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:8px}',
+            '.dossier-cal-cell{border-radius:10px;padding:9px 6px;text-align:center;cursor:pointer;border:2px solid transparent;transition:transform .15s,border-color .15s}',
             '.dossier-cal-cell:hover,.dossier-cal-cell.active{transform:translateY(-2px);border-color:#2563eb}',
             '.dossier-cal-cell.lvl-best{background:#dcfce7;color:#14532d}',
             '.dossier-cal-cell.lvl-good{background:#e0f2fe;color:#0c4a6e}',
             '.dossier-cal-cell.lvl-fair{background:#fef9c3;color:#713f12}',
             '.dossier-cal-cell.lvl-avoid{background:#ffe4e6;color:#881337}',
-            '.dossier-cal-m{font-weight:800;font-size:.92rem}',
-            '.dossier-cal-t{font-size:.76rem;opacity:.9;margin-top:2px}',
-            '.dossier-cal-tag{font-size:.7rem;font-weight:700;margin-top:4px;opacity:.92}',
-            '.dossier-cal-detail{margin-top:12px;padding:12px 16px;border-radius:10px;background:#f8fafc;border-left:4px solid #2563eb;font-size:.9rem;color:#1e293b}',
+            '.dossier-cal-m{font-weight:800;font-size:.9rem}',
+            '.dossier-cal-t{font-size:.74rem;opacity:.9;margin-top:2px}',
+            '.dossier-cal-tag{font-size:.69rem;font-weight:700;margin-top:3px;opacity:.92}',
+            '.dossier-cal-detail{margin-top:10px;padding:11px 15px;border-radius:10px;background:#f8fafc;border-left:4px solid #2563eb;font-size:.88rem;color:#1e293b}',
             '.dossier-season-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}',
-            '.dossier-season{border-radius:12px;padding:16px 18px;border:1px solid #e2e8f0}',
+            '.dossier-season{border-radius:12px;padding:15px 17px;border:1px solid #e2e8f0}',
             '.dossier-season.off{background:#f0fdf4;border-color:#86efac}',
             '.dossier-season.peak{background:#fff7ed;border-color:#fdba74}',
-            '.dossier-season-tag{display:inline-block;font-size:.75rem;font-weight:700;padding:2px 9px;border-radius:999px;margin-bottom:8px}',
+            '.dossier-season-tag{display:inline-block;font-size:.74rem;font-weight:700;padding:2px 9px;border-radius:999px;margin-bottom:7px}',
             '.dossier-season.off .dossier-season-tag{background:#16a34a;color:#fff}',
             '.dossier-season.peak .dossier-season-tag{background:#ea580c;color:#fff}',
-            '.dossier-season-line{font-size:.94rem;color:#0f172a;margin:4px 0;font-weight:700}',
-            '.dossier-season-tip{font-size:.83rem;color:#475569;margin-top:8px;line-height:1.55}',
-            '.dossier-compound-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}',
-            '.dossier-compound{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}',
-            '.dossier-compound-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}',
-            '.dossier-compound-name{font-size:1.05rem;font-weight:800;color:#0f172a}',
-            '.dossier-compound-dist{font-size:.78rem;color:#64748b}',
-            '.dossier-pill-row{display:flex;flex-wrap:wrap;gap:6px}',
-            '.dossier-pill{font-size:.73rem;font-weight:600;padding:2px 8px;border-radius:999px;background:#eff6ff;color:#1d4ed8}',
-            '.dossier-c-meta{font-size:.84rem;color:#334155;line-height:1.6}',
+            '.dossier-season-line{font-size:.92rem;color:#0f172a;margin:3px 0;font-weight:700}',
+            '.dossier-season-tip{font-size:.82rem;color:#475569;margin-top:7px;line-height:1.55}',
+            '.dossier-compound-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}',
+            '.dossier-compound{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:15px 17px;display:flex;flex-direction:column;gap:7px}',
+            '.dossier-compound-name{font-size:1.02rem;font-weight:800;color:#0f172a}',
+            '.dossier-compound-dist{font-size:.77rem;color:#64748b}',
+            '.dossier-pill-row{display:flex;flex-wrap:wrap;gap:5px}',
+            '.dossier-pill{font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:999px;background:#eff6ff;color:#1d4ed8}',
+            '.dossier-c-meta{font-size:.83rem;color:#334155;line-height:1.55}',
             '.dossier-c-meta strong{color:#0f172a}',
-            '.dossier-c-caveat{font-size:.8rem;color:#92400e;background:#fffbeb;padding:7px 10px;border-radius:8px;line-height:1.5}',
-            '.dossier-portal-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:8px;border-top:1px dashed #cbd5e1}',
-            '.dossier-portal-btn{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;font-weight:700;padding:6px 11px;border-radius:8px;text-decoration:none;transition:opacity .15s}',
+            '.dossier-c-caveat{font-size:.79rem;color:#92400e;background:#fffbeb;padding:7px 10px;border-radius:8px;line-height:1.5}',
+            '.dossier-portal-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto;padding-top:8px;border-top:1px dashed #cbd5e1}',
+            '.dossier-portal-btn{display:inline-flex;align-items:center;gap:4px;font-size:.77rem;font-weight:700;padding:6px 11px;border-radius:8px;text-decoration:none;transition:opacity .15s}',
             '.dossier-portal-btn:hover{opacity:.88;text-decoration:none}',
             '.dossier-portal-btn.ke{background:#2563eb;color:#fff}',
             '.dossier-portal-btn.anjuke{background:#16a34a;color:#fff}',
             '.dossier-portal-btn.amap{background:#fff;color:#334155;border:1px solid #cbd5e1}',
-            '.dossier-market-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}',
-            '.dossier-market-item{background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #f59e0b;border-radius:10px;padding:12px 14px;margin-bottom:10px}',
+            '.dossier-market-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}',
+            '.dossier-market-item{background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #f59e0b;border-radius:10px;padding:11px 13px;margin-bottom:9px}',
             '.dossier-market-item:last-child{margin-bottom:0}',
-            '.dossier-price-table{width:100%;border-collapse:collapse;font-size:.85rem;background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}',
-            '.dossier-price-table td{padding:9px 12px;border-bottom:1px solid #f1f5f9}',
+            '.dossier-price-table{width:100%;border-collapse:collapse;font-size:.84rem;background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}',
+            '.dossier-price-table td{padding:8px 11px;border-bottom:1px solid #f1f5f9}',
             '.dossier-price-table tr:last-child td{border-bottom:none}',
             '.dossier-price-table td:last-child{font-weight:700;color:#0f172a;text-align:right}',
-            '.dossier-sim-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;margin-bottom:14px}',
+            '.dossier-sim-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:13px 15px;margin-bottom:12px}',
             '.dossier-seg{display:inline-flex;background:#e2e8f0;padding:3px;border-radius:9px;gap:3px}',
             '.dossier-seg button{border:none;background:transparent;padding:6px 12px;border-radius:7px;font-size:.82rem;font-weight:700;color:#475569;cursor:pointer}',
             '.dossier-seg button.active{background:#fff;color:#1d4ed8;box-shadow:0 1px 4px rgba(15,23,42,.12)}',
             '.dossier-total-box{text-align:right}',
-            '.dossier-total-num{font-size:1.55rem;font-weight:900;color:#1d4ed8;line-height:1.15}',
-            '.dossier-total-save{font-size:.78rem;font-weight:700;color:#16a34a;margin-top:3px}',
-            '.dossier-breakdown{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:16px}',
-            '.dossier-bd-item{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px;text-align:center}',
-            '.dossier-bd-k{font-size:.75rem;color:#64748b}',
-            '.dossier-bd-v{font-size:.98rem;font-weight:800;color:#0f172a;margin-top:3px}',
+            '.dossier-total-num{font-size:1.5rem;font-weight:900;color:#1d4ed8;line-height:1.15}',
+            '.dossier-total-save{font-size:.77rem;font-weight:700;color:#16a34a;margin-top:3px}',
+            '.dossier-breakdown{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:14px}',
+            '.dossier-bd-item{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:9px;text-align:center}',
+            '.dossier-bd-k{font-size:.74rem;color:#64748b}',
+            '.dossier-bd-v{font-size:.96rem;font-weight:800;color:#0f172a;margin-top:2px}',
             '.dossier-cuts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}',
-            '.dossier-cut{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:10px;border:1.5px solid #e2e8f0;background:#fff;cursor:pointer;transition:all .15s}',
+            '.dossier-cut{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;border-radius:10px;border:1.5px solid #e2e8f0;background:#fff;cursor:pointer;transition:all .15s}',
             '.dossier-cut.checked{border-color:#16a34a;background:#f0fdf4}',
             '.dossier-cut input{margin-top:3px;width:16px;height:16px;accent-color:#16a34a;flex-shrink:0}',
-            '.dossier-cut-title{font-size:.86rem;font-weight:700;color:#0f172a;line-height:1.45}',
-            '.dossier-cut-save{display:inline-block;font-size:.75rem;font-weight:800;color:#15803d;background:#dcfce7;padding:1px 7px;border-radius:999px;margin-left:6px}',
-            '.dossier-cut-detail{font-size:.78rem;color:#475569;margin-top:4px;line-height:1.5}',
-            '.dossier-kv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}',
-            '.dossier-kv{padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #f1f5f9}',
-            '.dossier-kv-k{font-size:.78rem;font-weight:700;color:#64748b;margin-bottom:4px}',
-            '.dossier-kv-v{font-size:.9rem;color:#1e293b;line-height:1.6}',
-            '.dossier-hosp-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}',
-            '.dossier-hosp{background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #10b981;border-radius:10px;padding:13px 15px}',
-            '.dossier-hosp-name{font-weight:800;color:#0f172a;font-size:.95rem}',
-            '.dossier-hosp-area{display:inline-block;margin-top:4px;font-size:.75rem;color:#047857;background:#d1fae5;padding:2px 8px;border-radius:999px;font-weight:600}',
-            '.dossier-hosp-note{font-size:.84rem;color:#475569;margin-top:6px;line-height:1.55}',
-            '.dossier-dist-item{background:#fff;border-radius:10px;padding:12px 14px;margin-bottom:10px;border:1px solid rgba(15,23,42,.07)}',
+            '.dossier-cut-title{font-size:.85rem;font-weight:700;color:#0f172a;line-height:1.45}',
+            '.dossier-cut-save{display:inline-block;font-size:.74rem;font-weight:800;color:#15803d;background:#dcfce7;padding:1px 7px;border-radius:999px;margin-left:6px}',
+            '.dossier-cut-detail{font-size:.77rem;color:#475569;margin-top:3px;line-height:1.5}',
+            '.dossier-kv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}',
+            '.dossier-kv{padding:11px 13px;border-radius:10px;background:#f8fafc;border:1px solid #f1f5f9}',
+            '.dossier-kv-k{font-size:.77rem;font-weight:700;color:#64748b;margin-bottom:3px}',
+            '.dossier-kv-v{font-size:.88rem;color:#1e293b;line-height:1.58}',
+            '.dossier-hosp-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:11px}',
+            '.dossier-hosp{background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #10b981;border-radius:10px;padding:12px 14px}',
+            '.dossier-hosp-name{font-weight:800;color:#0f172a;font-size:.93rem}',
+            '.dossier-hosp-area{display:inline-block;margin-top:4px;font-size:.74rem;color:#047857;background:#d1fae5;padding:2px 8px;border-radius:999px;font-weight:600}',
+            '.dossier-hosp-note{font-size:.82rem;color:#475569;margin-top:5px;line-height:1.5}',
+            '.dossier-dist-item{background:#fff;border-radius:10px;padding:11px 13px;margin-bottom:9px;border:1px solid rgba(15,23,42,.07)}',
             '.dossier-dist-item:last-child{margin-bottom:0}',
-            '.dossier-dist-name{font-weight:700;color:#0f172a;font-size:.92rem;margin-bottom:4px}',
-            '.dossier-dist-why{font-size:.85rem;color:#475569;line-height:1.6}',
-            '.dossier-voice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}',
-            '.dossier-voice{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:15px 16px;display:flex;flex-direction:column;gap:8px}',
-            '.dossier-voice-head{font-weight:800;font-size:.9rem;color:#0f172a}',
-            '.dossier-voice-rent{display:inline-block;font-size:.76rem;font-weight:700;color:#1d4ed8;background:#dbeafe;padding:2px 9px;border-radius:999px;align-self:flex-start}',
-            '.dossier-voice-p{font-size:.84rem;color:#334155;line-height:1.6;margin:0}',
+            '.dossier-dist-name{font-weight:700;color:#0f172a;font-size:.9rem;margin-bottom:3px}',
+            '.dossier-dist-why{font-size:.83rem;color:#475569;line-height:1.55}',
             '.dossier-alt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}',
-            '.dossier-alt-card{display:block;padding:14px 16px;border-radius:12px;border:1px solid #bfdbfe;background:#eff6ff;color:#1e3a8a;text-decoration:none;transition:transform .15s,box-shadow .15s}',
+            '.dossier-alt-card{display:block;padding:13px 15px;border-radius:12px;border:1px solid #bfdbfe;background:#eff6ff;color:#1e3a8a;text-decoration:none;transition:transform .15s,box-shadow .15s}',
             '.dossier-alt-card:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(37,99,235,.12);text-decoration:none}',
-            '.dossier-alt-title{font-weight:800;font-size:.98rem;margin-bottom:4px}',
-            '.dossier-alt-reason{font-size:.84rem;color:#334155;line-height:1.55}',
-            '.dossier-note-bar{margin-top:12px;padding:11px 14px;border-radius:10px;background:#eff6ff;color:#1e40af;font-size:.86rem;line-height:1.65}',
-            '.dossier-sources{margin-top:10px;font-size:.82rem;color:#64748b}',
+            '.dossier-alt-title{font-weight:800;font-size:.96rem;margin-bottom:3px}',
+            '.dossier-alt-reason{font-size:.83rem;color:#334155;line-height:1.5}',
+            '.dossier-note-bar{margin-top:11px;padding:10px 14px;border-radius:10px;background:#eff6ff;color:#1e40af;font-size:.85rem;line-height:1.6}',
+            '.dossier-sources{margin-top:12px;font-size:.81rem;color:#64748b}',
             '.dossier-sources summary{cursor:pointer;font-weight:600;color:#475569}',
-            '@media(max-width:768px){.dossier-two-col,.dossier-season-grid,.dossier-kv-grid,.dossier-market-grid,.dossier-cuts-grid{grid-template-columns:1fr}.dossier-cal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.dossier-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}.dossier-card{padding:18px 15px}.dossier-total-box{text-align:left}}'
+            '.unified-voice-card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px 18px;margin-bottom:14px}',
+            '.unified-voice-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}',
+            '.unified-voice-author{font-weight:800;font-size:.94rem;color:#0f172a}',
+            '.unified-voice-badges{display:flex;flex-wrap:wrap;gap:6px}',
+            '.unified-badge-src{font-size:.73rem;font-weight:700;color:#475569;background:#e2e8f0;padding:2px 8px;border-radius:999px}',
+            '.unified-badge-rent{font-size:.73rem;font-weight:700;color:#1d4ed8;background:#dbeafe;padding:2px 9px;border-radius:999px}',
+            '.unified-voice-line{font-size:.88rem;color:#334155;line-height:1.65;margin:5px 0 0}',
+            '@media(max-width:768px){.dossier-two-col,.dossier-season-grid,.dossier-kv-grid,.dossier-market-grid,.dossier-cuts-grid{grid-template-columns:1fr}.dossier-cal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.dossier-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}.dossier-card{padding:18px 14px}.dossier-total-box{text-align:left}}'
         ].join('');
         document.head.appendChild(style);
     }
@@ -235,7 +242,6 @@
             });
         }
 
-        // Action bar next to checklist link: Add to Finalist Compare + Go Compare
         var checkLink = document.getElementById('cityChecklistLink');
         if (checkLink && !document.getElementById('dossierAddCompareBtn')) {
             var wrap = checkLink.parentNode;
@@ -285,7 +291,6 @@
             wrap.appendChild(goBtn);
         }
 
-        // Enhance bottom review textarea placeholder for structured real reviews
         var ta = document.getElementById('reviewComment');
         if (ta) {
             ta.placeholder = '欢迎分享你的真实居住体验：住了几个月、实际月租多少、最满意哪一点、最劝退哪一点？帮助后来人少踩坑…';
@@ -303,6 +308,42 @@
         });
     }
 
+    function mountUnifiedReviews(d) {
+        var host = document.getElementById('communityVoicesList');
+        if (!host || !Array.isArray(d.resident_voices) || !d.resident_voices.length) return;
+
+        host.innerHTML = d.resident_voices.map(function (v) {
+            return '<div class="unified-voice-card">'
+                + '<div class="unified-voice-top">'
+                +   '<div class="unified-voice-author">👤 ' + esc(v.author) + '</div>'
+                +   '<div class="unified-voice-badges">'
+                +     '<span class="unified-badge-rent">实租：' + esc(v.actual_rent) + '</span>'
+                +     '<span class="unified-badge-src">社区实住整理</span>'
+                +   '</div>'
+                + '</div>'
+                + '<p class="unified-voice-line"><strong style="color:#15803d;">👍 最满意：</strong>' + esc(v.likes) + '</p>'
+                + '<p class="unified-voice-line"><strong style="color:#be123c;">🧊 实话吐槽：</strong>' + esc(v.gripes) + '</p>'
+                + '</div>';
+        }).join('');
+
+        var empty = document.getElementById('emptyReviews');
+        if (empty) empty.style.display = 'none';
+
+        var badge = document.getElementById('reviewsCountBadge');
+        if (badge) {
+            var existingUserCount = document.querySelectorAll('#reviewsList .review-item').length;
+            var total = existingUserCount + d.resident_voices.length;
+            badge.textContent = total + ' 条实住反馈';
+            badge.style.display = 'inline-block';
+        }
+
+        // Collapse write-review form by default when real reviews are already visible; 1 click opens it
+        var formWrap = document.getElementById('reviewFormWrap');
+        if (formWrap && !formWrap.dataset.userToggled) {
+            formWrap.style.display = 'none';
+        }
+    }
+
     function renderDossierSection(cityData, d) {
         var host = document.getElementById('decisionDossierSection');
         if (!host) return;
@@ -318,12 +359,11 @@
         var firstCal = (d.monthly_calendar && d.monthly_calendar[0]) || { month: 1, temp: '', note: '' };
         var cityLinks = buildPortalLinks(d.rental_portals, '');
 
-        // Recommended compounds with live rental portal buttons
         var compHtml = (d.recommended_compounds || []).map(function (c) {
             var links = buildPortalLinks(d.rental_portals, c.name);
             var tags = (c.tags || []).map(function (t) { return '<span class="dossier-pill">' + esc(t) + '</span>'; }).join('');
             return '<div class="dossier-compound">'
-                + '<div class="dossier-compound-top"><div><div class="dossier-compound-name">🏘️ ' + esc(c.name) + '</div><div class="dossier-compound-dist">' + esc(c.district) + '</div></div></div>'
+                + '<div><div class="dossier-compound-name">🏘️ ' + esc(c.name) + '</div><div class="dossier-compound-dist">' + esc(c.district) + '</div></div>'
                 + '<div class="dossier-pill-row">' + tags + '</div>'
                 + '<div class="dossier-c-meta"><strong>淡季参考：</strong>' + esc(c.rent_off) + '</div>'
                 + '<div class="dossier-c-meta"><strong>旺季短租：</strong>' + esc(c.rent_peak) + '</div>'
@@ -339,11 +379,10 @@
                 + '</div>';
         }).join('');
 
-        // Wet markets & prices
         var marketsHtml = ((d.wet_markets && d.wet_markets.markets) || []).map(function (m) {
             return '<div class="dossier-market-item">'
-                + '<div style="font-weight:800;color:#0f172a;font-size:.94rem;">🥬 ' + esc(m.name) + ' <span style="font-size:.76rem;color:#b45309;font-weight:600;">(' + esc(m.area) + ')</span></div>'
-                + '<div style="font-size:.84rem;color:#475569;margin-top:4px;line-height:1.55;">' + esc(m.highlight) + '</div>'
+                + '<div style="font-weight:800;color:#0f172a;font-size:.92rem;">🥬 ' + esc(m.name) + ' <span style="font-size:.75rem;color:#b45309;font-weight:600;">(' + esc(m.area) + ')</span></div>'
+                + '<div style="font-size:.83rem;color:#475569;margin-top:3px;line-height:1.55;">' + esc(m.highlight) + '</div>'
                 + '</div>';
         }).join('');
 
@@ -351,7 +390,6 @@
             return '<tr><td>' + esc(p.item) + '</td><td>' + esc(p.price) + '</td></tr>';
         }).join('');
 
-        // Interactive cost simulator
         var sim = d.cost_simulator;
         var cutsHtml = (sim && Array.isArray(sim.cost_cuts) ? sim.cost_cuts : []).map(function (cut, i) {
             return '<label class="dossier-cut" data-cut-idx="' + i + '">'
@@ -361,7 +399,6 @@
                 + '</label>';
         }).join('');
 
-        // Hospitals & Districts
         var hospHtml = (d.medical.tier3_hospitals || []).map(function (h) {
             return '<div class="dossier-hosp">'
                 + '<div class="dossier-hosp-name">' + esc(h.name) + '</div>'
@@ -378,16 +415,6 @@
             return '<div class="dossier-dist-item"><div class="dossier-dist-name">🚫 ' + esc(x.name) + '</div><div class="dossier-dist-why">' + esc(x.why) + '</div></div>';
         }).join('');
 
-        // Resident real voices
-        var voicesHtml = (d.resident_voices || []).map(function (v) {
-            return '<div class="dossier-voice">'
-                + '<div class="dossier-voice-head">👤 ' + esc(v.author) + '</div>'
-                + '<span class="dossier-voice-rent">实租参考：' + esc(v.actual_rent) + '</span>'
-                + '<p class="dossier-voice-p"><strong style="color:#15803d;">👍 最满意：</strong>' + esc(v.likes) + '</p>'
-                + '<p class="dossier-voice-p"><strong style="color:#be123c;">🧊 实话吐槽：</strong>' + esc(v.gripes) + '</p>'
-                + '</div>';
-        }).join('');
-
         var altHtml = (d.alternatives || []).map(function (a) {
             return '<a class="dossier-alt-card" href="city-detail.html?id=' + encodeURIComponent(a.city_id) + '">'
                 + '<div class="dossier-alt-title">换看：' + esc(a.name) + ' →</div>'
@@ -398,40 +425,51 @@
         var srcHtml = (d.sources || []).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
 
         host.innerHTML = ''
+            // Sticky Quick-Jump Nav Bar
+            + '<nav class="dossier-sticky-nav" id="dossierStickyNav" aria-label="城市档案快速导航">'
+            + '  <a class="dossier-nav-pill active" href="#sec-overview">🧭 适住结论与12月日历</a>'
+            + '  <a class="dossier-nav-pill" href="#sec-cost">💰 淡旺季房租与月花费</a>'
+            + '  <a class="dossier-nav-pill" href="#sec-living">🏘️ 推荐小区查房与菜场</a>'
+            + '  <a class="dossier-nav-pill" href="#sec-safety">🏥 医疗供暖、避坑与交通</a>'
+            + '  <a class="dossier-nav-pill" href="#reviewsSection">💬 真实居住评价</a>'
+            + '</nav>'
+
             + '<div class="dossier-wrap">'
-            // Card 1: 适住人群 + 1-12月日历
-            + '<div class="dossier-card">'
+            // CHAPTER 1: 适住结论 + 爽点/劝退硬伤 + 1-12月适居日历
+            + '<section class="dossier-card" id="sec-overview">'
             + '  <div class="dossier-card-head">'
-            + '    <h2 class="dossier-card-title">🧭 适住结论与 1–12 月适居日历</h2>'
+            + '    <h2 class="dossier-card-title">🧭 一、适不适合你？先看结论、硬伤与 1–12 月体感</h2>'
             + '    <span class="dossier-card-sub">' + esc(d.archetype) + '</span>'
             + '  </div>'
             + '  <div class="dossier-two-col">'
             + '    <div class="dossier-box good"><h3>✅ 最适合这几类人</h3><ul class="dossier-list">' + (d.best_for || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>'
             + '    <div class="dossier-box warn"><h3>⚠️ 这类人群建议慎选</h3><ul class="dossier-list">' + (d.not_for || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>'
             + '  </div>'
-            + '  <div style="margin-top:18px;">'
-            + '    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">'
-            + '      <strong style="font-size:.96rem;color:#0f172a;">📅 1–12 月适居日历（点击任意月份看体感）</strong>'
-            + '      <div class="dossier-cal-legend">'
-            + '        <span><i class="dossier-cal-dot" style="background:#dcfce7;border:1px solid #86efac"></i>极佳</span>'
-            + '        <span><i class="dossier-cal-dot" style="background:#e0f2fe;border:1px solid #7dd3fc"></i>舒适</span>'
-            + '        <span><i class="dossier-cal-dot" style="background:#fef9c3;border:1px solid #fde047"></i>一般</span>'
-            + '        <span><i class="dossier-cal-dot" style="background:#ffe4e6;border:1px solid #fda4af"></i>慎选</span>'
-            + '      </div>'
-            + '    </div>'
-            + '    <div class="dossier-cal-grid" id="dossierCalGrid">' + calCells + '</div>'
-            + '    <div class="dossier-cal-detail" id="dossierCalDetail"><strong>' + esc(firstCal.month) + '月（' + esc(firstCal.temp) + '）：</strong>' + esc(firstCal.note) + '</div>'
+            + '  <div class="dossier-two-col" style="margin-top:12px;">'
+            + '    <div class="dossier-box good"><h3>👍 让人想留下来的 3 个理由</h3><ul class="dossier-list">' + (d.honest_pros || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>'
+            + '    <div class="dossier-box bad"><h3>🧊 最容易劝退的 3 个硬伤（先看这里）</h3><ul class="dossier-list">' + (d.honest_cons || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>'
             + '  </div>'
-            + '</div>'
+            + '  <div class="dossier-subhead">'
+            + '    <span>📅 1–12 月适居日历（点击月份看当月真实体感）</span>'
+            + '    <div class="dossier-cal-legend">'
+            + '      <span><i class="dossier-cal-dot" style="background:#dcfce7;border:1px solid #86efac"></i>极佳</span>'
+            + '      <span><i class="dossier-cal-dot" style="background:#e0f2fe;border:1px solid #7dd3fc"></i>舒适</span>'
+            + '      <span><i class="dossier-cal-dot" style="background:#fef9c3;border:1px solid #fde047"></i>一般</span>'
+            + '      <span><i class="dossier-cal-dot" style="background:#ffe4e6;border:1px solid #fda4af"></i>慎选</span>'
+            + '    </div>'
+            + '  </div>'
+            + '  <div class="dossier-cal-grid" id="dossierCalGrid">' + calCells + '</div>'
+            + '  <div class="dossier-cal-detail" id="dossierCalDetail"><strong>' + esc(firstCal.month) + '月（' + esc(firstCal.temp) + '）：</strong>' + esc(firstCal.note) + '</div>'
+            + '</section>'
 
-            // Card 2: 淡季 vs 旺季房租 + 想看海住哪里方便
-            + (d.rent_seasons ? (
-              '<div class="dossier-card">'
+            // CHAPTER 2: 淡旺季房租 + 交互式月花费试算器 & 舍弃压缩成本
+            + '<section class="dossier-card" id="sec-cost">'
             + '  <div class="dossier-card-head">'
-            + '    <h2 class="dossier-card-title">📅 淡季 vs 旺季房租实查 &amp; 看海选址</h2>'
+            + '    <h2 class="dossier-card-title">💰 二、要花多少钱？淡旺季房租与月花费试算</h2>'
             + '    <a class="dossier-portal-btn ke" href="' + esc(cityLinks.ke) + '" target="_blank" rel="noopener noreferrer">🔍 查全城实时在租房源 →</a>'
             + '  </div>'
-            + '  <div class="dossier-season-grid">'
+            + (d.rent_seasons ? (
+              '  <div class="dossier-season-grid">'
             + '    <div class="dossier-season off">'
             + '      <span class="dossier-season-tag">🟢 淡季长租｜' + esc(d.rent_seasons.off_season.months) + '</span>'
             + '      <div class="dossier-season-line">成熟一居：' + esc(d.rent_seasons.off_season.rent_1br) + '</div>'
@@ -446,42 +484,9 @@
             + '    </div>'
             + '  </div>'
             + '  <div class="dossier-note-bar"><strong>⏰ 最佳签租省钱窗口期：</strong>' + esc(d.rent_seasons.best_sign_window) + '</div>'
-            + (d.sea_access ? '<div class="dossier-box sea" style="margin-top:14px;"><h3>' + esc(d.sea_access.label) + ' · 住哪里看海最方便？</h3><p style="margin:0;font-size:.88rem;color:#164e63;line-height:1.65;">' + esc(d.sea_access.best_spots) + '</p></div>' : '')
-            + '</div>'
             ) : '')
-
-            // Card 3: 具体推荐小区清单 + 一键直达看实时在租房源
-            + (compHtml ? (
-              '<div class="dossier-card">'
-            + '  <div class="dossier-card-head">'
-            + '    <h2 class="dossier-card-title">🏘️ 推荐具体小区清单（一键直达实时在租房源）</h2>'
-            + '    <span class="dossier-card-sub">定好心仪小区后，直接点按钮看贝壳/安居客当前有多少套合适房子</span>'
-            + '  </div>'
-            + '  <div class="dossier-compound-grid">' + compHtml + '</div>'
-            + '</div>'
-            ) : '')
-
-            // Card 4: 本地菜市场与买菜物价
-            + (marketsHtml ? (
-              '<div class="dossier-card">'
-            + '  <div class="dossier-card-head">'
-            + '    <h2 class="dossier-card-title">🥬 本地大菜市场 &amp; 日常买菜物价实查</h2>'
-            + '    <span class="dossier-card-sub">避开景区溢价，像本地人一样逛早市买菜</span>'
-            + '  </div>'
-            + '  <div class="dossier-market-grid">'
-            + '    <div>' + marketsHtml + '</div>'
-            + '    <div><table class="dossier-price-table"><tbody>' + priceRows + '</tbody></table></div>'
-            + '  </div>'
-            + '</div>'
-            ) : '')
-
-            // Card 5: 交互式月花费计算器 + 舍弃哪些压缩成本
             + (sim ? (
-              '<div class="dossier-card">'
-            + '  <div class="dossier-card-head">'
-            + '    <h2 class="dossier-card-title">🧮 旅居月花费试算器：舍弃哪些可以压缩成本？</h2>'
-            + '    <span class="dossier-card-sub">切换单人/双人与消费档位，勾选愿意舍弃的项实时算账</span>'
-            + '  </div>'
+              '  <div class="dossier-subhead"><span>🧮 旅居月花费试算器：勾选愿意舍弃的项，实时压缩成本</span></div>'
             + '  <div class="dossier-sim-bar">'
             + '    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">'
             + '      <div class="dossier-seg" id="simPeopleSeg"><button type="button" data-people="1" class="active">单人旅居</button><button type="button" data-people="2">双人同行/夫妻</button></div>'
@@ -490,17 +495,33 @@
             + '    <div class="dossier-total-box"><div class="dossier-total-num" id="simTotalNum">¥0 / 月</div><div class="dossier-total-save" id="simTotalSave">勾选下方舍弃项，看看最多能省多少</div></div>'
             + '  </div>'
             + '  <div class="dossier-breakdown" id="simBreakdown"></div>'
-            + '  <div style="font-weight:700;font-size:.92rem;color:#0f172a;margin-bottom:10px;">✂️ 勾选你愿意舍弃的条件，实时压缩月预算：</div>'
             + '  <div class="dossier-cuts-grid" id="simCutsGrid">' + cutsHtml + '</div>'
-            + '  <div class="dossier-note-bar" style="margin-top:14px;"><strong>水电与取暖实话：</strong>' + esc(d.living_cost.utility_note) + '</div>'
-            + '</div>'
+            + '  <div class="dossier-note-bar"><strong>水电与取暖实话：</strong>' + esc(d.living_cost.utility_note) + '</div>'
             ) : '')
+            + '</section>'
 
-            // Card 6: 气候供暖 + 三甲医院 + 片区红黑榜 + 优缺点 PK
-            + '<div class="dossier-card">'
+            // CHAPTER 3: 住哪几个小区 + 看海选址 + 本地菜市场与买菜物价
+            + '<section class="dossier-card" id="sec-living">'
             + '  <div class="dossier-card-head">'
-            + '    <h2 class="dossier-card-title">🌤️ 气候供暖、实名三甲医院与片区避坑</h2>'
-            + '    <span class="dossier-card-sub">退休长住最怕踩的气候、看病和选错片区三大坑</span>'
+            + '    <h2 class="dossier-card-title">🏘️ 三、住哪几个小区？看海、查现房与买菜物价</h2>'
+            + '    <span class="dossier-card-sub">定好心仪小区后，直接点按钮看贝壳/安居客现在有多少套在租</span>'
+            + '  </div>'
+            + (d.sea_access ? '<div class="dossier-box sea" style="margin-bottom:16px;"><h3>' + esc(d.sea_access.label) + ' · 住哪里看海最方便？</h3><p style="margin:0;font-size:.87rem;color:#164e63;line-height:1.65;">' + esc(d.sea_access.best_spots) + '</p></div>' : '')
+            + (compHtml ? '<div class="dossier-compound-grid">' + compHtml + '</div>' : '')
+            + (marketsHtml ? (
+              '  <div class="dossier-subhead"><span>🥬 本地大菜市场 &amp; 日常买菜物价实查</span><span class="dossier-card-sub">避开景区溢价，像本地人一样逛早市</span></div>'
+            + '  <div class="dossier-market-grid">'
+            + '    <div>' + marketsHtml + '</div>'
+            + '    <div><table class="dossier-price-table"><tbody>' + priceRows + '</tbody></table></div>'
+            + '  </div>'
+            ) : '')
+            + '</section>'
+
+            // CHAPTER 4: 医疗、气候供暖、片区红黑榜、交通与平替城
+            + '<section class="dossier-card" id="sec-safety">'
+            + '  <div class="dossier-card-head">'
+            + '    <h2 class="dossier-card-title">🏥 四、医疗兜底、气候供暖、片区避坑与交通</h2>'
+            + '    <span class="dossier-card-sub">退休长住最关键的安全底线与同预算平替选择</span>'
             + '  </div>'
             + '  <div class="dossier-kv-grid">'
             + '    <div class="dossier-kv"><div class="dossier-kv-k">❄️ 1月 / ☀️ 7月均温</div><div class="dossier-kv-v">1月：' + esc(d.climate.jan_avg) + '<br>7月：' + esc(d.climate.jul_avg) + '</div></div>'
@@ -508,50 +529,40 @@
             + '    <div class="dossier-kv"><div class="dossier-kv-k">💧 湿度 / 风雪 / 回南天</div><div class="dossier-kv-v">' + esc(d.climate.humidity_wind) + '</div></div>'
             + '    <div class="dossier-kv"><div class="dossier-kv-k">⛰️ 海拔与空气质量</div><div class="dossier-kv-v">' + esc(d.climate.altitude) + '；' + esc(d.climate.air_quality) + '</div></div>'
             + '  </div>'
-            + '  <div style="margin-top:16px;"><strong style="font-size:.96rem;color:#0f172a;display:block;margin-bottom:10px;">🏥 实名三级甲等医院清单</strong><div class="dossier-hosp-list">' + hospHtml + '</div></div>'
+            + '  <div class="dossier-subhead"><span>🏥 实名三级甲等医院清单</span></div>'
+            + '  <div class="dossier-hosp-list">' + hospHtml + '</div>'
             + '  <div class="dossier-two-col" style="margin-top:12px;">'
-            + '    <div class="dossier-box info"><h3>💳 异地医保结算</h3><p style="margin:0;font-size:.85rem;color:#334155;line-height:1.6;">' + esc(d.medical.insurance_note) + '</p></div>'
-            + '    <div class="dossier-box info"><h3>🚄 重症转诊大城方案</h3><p style="margin:0;font-size:.85rem;color:#334155;line-height:1.6;">' + esc(d.medical.referral_note) + '</p></div>'
+            + '    <div class="dossier-box info"><h3>💳 异地医保结算</h3><p style="margin:0;font-size:.84rem;color:#334155;line-height:1.6;">' + esc(d.medical.insurance_note) + '</p></div>'
+            + '    <div class="dossier-box info"><h3>🚄 重症转诊大城方案</h3><p style="margin:0;font-size:.84rem;color:#334155;line-height:1.6;">' + esc(d.medical.referral_note) + '</p></div>'
             + '  </div>'
-            + '  <div class="dossier-two-col" style="margin-top:14px;">'
-            + '    <div class="dossier-box good"><h3>✅ 推荐居住片区</h3>' + recDistHtml + '</div>'
+            + '  <div class="dossier-subhead"><span>🗺️ 居住片区红黑榜</span></div>'
+            + '  <div class="dossier-two-col">'
+            + '    <div class="dossier-box good"><h3>✅ 推荐长住片区</h3>' + recDistHtml + '</div>'
             + '    <div class="dossier-box bad"><h3>🚫 明确避坑片区</h3>' + avoidDistHtml + '</div>'
             + '  </div>'
-            + '  <div class="dossier-two-col" style="margin-top:14px;">'
-            + '    <div class="dossier-box good"><h3>👍 3 条让人留下的爽点</h3><ul class="dossier-list">' + (d.honest_pros || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>'
-            + '    <div class="dossier-box bad"><h3>🧊 3 条最容易劝退的硬伤</h3><ul class="dossier-list">' + (d.honest_cons || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>'
-            + '  </div>'
-            + '</div>'
-
-            // Card 7: 过来人真实反馈（多视角评论）
-            + (voicesHtml ? (
-              '<div class="dossier-card">'
-            + '  <div class="dossier-card-head">'
-            + '    <h2 class="dossier-card-title">💬 过来人怎么说？真实旅居/养老反馈精选</h2>'
-            + '    <span class="dossier-card-sub">整理自公开社区长住与避坑反馈，好话坏话一起看</span>'
-            + '  </div>'
-            + '  <div class="dossier-voice-grid">' + voicesHtml + '</div>'
-            + '</div>'
-            ) : '')
-
-            // Card 8: 交通通达 + 平替城
-            + '<div class="dossier-card">'
-            + '  <div class="dossier-card-head">'
-            + '    <h2 class="dossier-card-title">🚄 交通通达与同预算平替选择</h2>'
-            + '    <span class="dossier-card-sub">方便回家探亲，也方便把备选城市放一起终极对比</span>'
-            + '  </div>'
+            + '  <div class="dossier-subhead"><span>🚄 交通通达与日常烟火</span></div>'
             + '  <div class="dossier-kv-grid">'
             + '    <div class="dossier-kv"><div class="dossier-kv-k">🚄 高铁通达</div><div class="dossier-kv-v">' + esc(d.transport.high_speed_rail) + '</div></div>'
             + '    <div class="dossier-kv"><div class="dossier-kv-k">✈️ 机场航线</div><div class="dossier-kv-v">' + esc(d.transport.airport) + '</div></div>'
             + '    <div class="dossier-kv"><div class="dossier-kv-k">🚌 市内出行</div><div class="dossier-kv-v">' + esc(d.transport.local_transit) + '</div></div>'
             + '    <div class="dossier-kv"><div class="dossier-kv-k">🍜 饮食与日常便利</div><div class="dossier-kv-v">' + esc(d.daily_life) + '</div></div>'
             + '  </div>'
-            + (altHtml ? '<div style="margin-top:16px;"><div style="font-weight:700;font-size:.94rem;color:#0f172a;margin-bottom:10px;">🔄 拿不准？直接对比或换看这几座平替城：</div><div class="dossier-alt-grid">' + altHtml + '</div></div>' : '')
+            + (altHtml ? '<div class="dossier-subhead"><span>🔄 某个硬伤接受不了？换看这几座同预算平替城</span></div><div class="dossier-alt-grid">' + altHtml + '</div>' : '')
             + (srcHtml ? '<details class="dossier-sources"><summary>查看参考依据</summary><ul style="margin:6px 0 0;padding-left:18px;">' + srcHtml + '</ul></details>' : '')
-            + '</div>'
+            + '</section>'
             + '</div>';
 
         host.style.display = 'block';
+
+        // Sticky nav click active state
+        var nav = document.getElementById('dossierStickyNav');
+        if (nav) {
+            nav.addEventListener('click', function (e) {
+                var a = e.target.closest('.dossier-nav-pill');
+                if (!a) return;
+                nav.querySelectorAll('.dossier-nav-pill').forEach(function (el) { el.classList.toggle('active', el === a); });
+            });
+        }
 
         // Interactive 1-12 month calendar
         var grid = document.getElementById('dossierCalGrid');
@@ -596,7 +607,6 @@
                 (sim.cost_cuts || []).forEach(function (c, i) {
                     if (state.checked[i]) saved += Math.round(c.saving_monthly * (state.people === 2 ? 1.2 : 1));
                 });
-                // Never reduce below a realistic floor (55% of frugal base)
                 var floor = Math.round(rawTotal * 0.55);
                 var finalTotal = Math.max(floor, rawTotal - saved);
                 var actualSaved = rawTotal - finalTotal;
@@ -654,6 +664,7 @@
             }
             upgradeHeaderWithDossier(cityData, d);
             renderDossierSection(cityData, d);
+            mountUnifiedReviews(d);
             return d;
         });
     };

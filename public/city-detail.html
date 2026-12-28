@@ -645,13 +645,19 @@
                 <div id="radarChart"></div>
             </section>
 
-            <!-- 评价区 -->
-            <section class="section">
-                <h2 class="section-title">💬 用户评价</h2>
+            <!-- 统一真实居住评价区（合并过来人实住反馈 + 本站用户点评） -->
+            <section class="section" id="reviewsSection" style="scroll-margin-top:68px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <h2 class="section-title" style="margin-bottom:0;">💬 真实居住评价</h2>
+                        <span id="reviewsCountBadge" style="display:none;font-size:13px;font-weight:700;color:#1d4ed8;background:#eff6ff;padding:3px 10px;border-radius:999px;"></span>
+                    </div>
+                    <button type="button" id="toggleReviewFormBtn" class="btn btn-outline" onclick="toggleReviewForm()">✍️ 写一条你的实住体验</button>
+                </div>
                 <div class="reviews-section">
-                    <!-- 评价表单 -->
-                    <div class="review-form">
-                        <h3 style="margin-bottom: 20px;">发表评价</h3>
+                    <!-- 折叠式评价表单 -->
+                    <div class="review-form" id="reviewFormWrap" style="margin-bottom:20px;">
+                        <h3 style="margin-bottom: 16px;">补充你的真实居住体验</h3>
                         <form id="reviewForm">
                             <div class="form-group">
                                 <label class="form-label">评分</label>
@@ -669,7 +675,7 @@
                                 <textarea
                                     id="reviewComment"
                                     class="form-textarea"
-                                    placeholder="分享你在这座城市的生活体验..."
+                                    placeholder="分享你在这座城市住了几个月、实际月租、最满意和最劝退的地方..."
                                     required
                                 ></textarea>
                             </div>
@@ -677,12 +683,13 @@
                         </form>
                     </div>
 
-                    <!-- 评价列表 -->
+                    <!-- 本站用户实评 + 社区过来人实住反馈（统一展示） -->
                     <div id="reviewsList" class="reviews-list"></div>
+                    <div id="communityVoicesList"></div>
                     <div id="emptyReviews" class="empty-state" style="display: none;">
                         <div class="empty-state-icon">💬</div>
                         <h3>暂无评价</h3>
-                        <p>成为第一个评价这座城市的人</p>
+                        <p>成为第一个分享这座城市真实居住体验的人</p>
                     </div>
                 </div>
             </section>
@@ -699,7 +706,7 @@
     <div id="notification" class="notification"></div>
 
     <script src="city-detail-official.js?v=20261228-1530"></script>
-    <script src="/js/city-detail-dossier.js?v=20261228-v2"></script>
+    <script src="/js/city-detail-dossier.js?v=20261228-v3"></script>
     <script>
         // 全局变量
         let cityId = null;
@@ -1144,6 +1151,17 @@
             document.head.appendChild(script);
         }
 
+        function toggleReviewForm() {
+            const wrap = document.getElementById('reviewFormWrap');
+            if (!wrap) return;
+            wrap.dataset.userToggled = '1';
+            wrap.style.display = wrap.style.display === 'none' ? 'block' : 'none';
+            if (wrap.style.display === 'block') {
+                const ta = document.getElementById('reviewComment');
+                if (ta) ta.focus();
+            }
+        }
+
         // 加载评价列表
         async function loadReviews() {
             try {
@@ -1152,14 +1170,19 @@
                 const data = await response.json();
 
                 const reviewsList = document.getElementById('reviewsList');
+                const communityVoicesList = document.getElementById('communityVoicesList');
                 const emptyReviews = document.getElementById('emptyReviews');
+                const badge = document.getElementById('reviewsCountBadge');
 
-                if (data.reviews && data.reviews.length > 0) {
+                const userCount = (data.reviews && data.reviews.length) || 0;
+                const voiceCount = communityVoicesList ? communityVoicesList.children.length : 0;
+
+                if (userCount > 0) {
                     reviewsList.innerHTML = data.reviews.map(review => `
                         <div class="review-item">
                             <div class="review-header">
                                 <div>
-                                    <div class="review-author">${review.username || '匿名用户'}</div>
+                                    <div class="review-author">${review.username || '匿名用户'} <span style="font-size:12px;font-weight:700;color:#065f46;background:#d1fae5;padding:2px 8px;border-radius:999px;margin-left:6px;">本站实评</span></div>
                                     <div class="review-date">${formatDate(review.created_at)}</div>
                                 </div>
                                 <div class="review-rating">${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}</div>
@@ -1172,8 +1195,16 @@
                             </div>
                         </div>
                     `).join('');
-                } else {
+                    emptyReviews.style.display = 'none';
+                } else if (voiceCount === 0) {
                     emptyReviews.style.display = 'block';
+                } else {
+                    emptyReviews.style.display = 'none';
+                }
+
+                if (badge && (userCount + voiceCount) > 0) {
+                    badge.textContent = (userCount + voiceCount) + ' 条实住反馈';
+                    badge.style.display = 'inline-block';
                 }
             } catch (error) {
                 console.error('加载评价失败:', error);
