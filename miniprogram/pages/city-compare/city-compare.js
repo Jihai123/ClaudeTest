@@ -164,10 +164,17 @@ Page({
 
   // 分享
   onShareAppMessage() {
-    const cityNames = this.data.compareResult.map(c => c.name).join('、')
+    const cityNames = this.data.compareResult.map(c => c.name).join(' vs ')
     return {
-      title: `${cityNames}城市对比`,
+      title: cityNames ? `${cityNames} 宜居性价比PK对比` : '宜居城市对比工具｜房租、气候、医疗一表看清',
       path: '/pages/city-compare/city-compare'
+    }
+  },
+
+  onShareTimeline() {
+    const cityNames = this.data.compareResult.map(c => c.name).join(' vs ')
+    return {
+      title: cityNames ? `${cityNames} 宜居对比｜易居城市` : '中国宜居城市横向对比｜易居'
     }
   }
 })

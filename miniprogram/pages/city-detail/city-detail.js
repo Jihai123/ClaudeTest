@@ -20,7 +20,16 @@ Page({
     cityImages: [],      // 城市印象图片列表
     cityImageUrls: [],   // 城市图片URL数组（用于预览）
     officialFacts: [],   // 2025官方核验事实
-    officialSourceNote: ''
+    officialSourceNote: '',
+    checklistItems: [
+      { key: 'rent', label: '实地看房与整租价格口径核验（含采暖/物业）', done: false },
+      { key: 'medical', label: '三甲医院距离与医保异地就医备案核查', done: false },
+      { key: 'transport', label: '高铁站/机场与市内公交通勤实测', done: false },
+      { key: 'climate', label: '冬季取暖或夏季湿热体感实地评估', done: false },
+      { key: 'living', label: '社区周边商超菜场与快递外卖便利度', done: false },
+      { key: 'policy', label: '常住地居住证、医保与租房保障政策核对', done: false }
+    ],
+    checklistDoneCount: 0
   },
 
   onLoad(options) {
@@ -28,7 +37,46 @@ Page({
       cityId: options.id,
       userInfo: app.globalData.userInfo
     })
+    this.loadChecklist(options.id)
     this.loadCityDetail()
+  },
+
+  loadChecklist(cityId) {
+    try {
+      const saved = wx.getStorageSync(`yiju_checklist_${cityId}`) || {}
+      const checklistItems = this.data.checklistItems.map(item => ({
+        ...item,
+        done: Boolean(saved[item.key])
+      }))
+      const checklistDoneCount = checklistItems.filter(i => i.done).length
+      this.setData({ checklistItems, checklistDoneCount })
+    } catch (e) {}
+  },
+
+  onToggleChecklist(e) {
+    const key = e.currentTarget.dataset.key
+    const checklistItems = this.data.checklistItems.map(item =>
+      item.key === key ? { ...item, done: !item.done } : item
+    )
+    const checklistDoneCount = checklistItems.filter(i => i.done).length
+    const saved = {}
+    checklistItems.forEach(i => { saved[i.key] = i.done })
+    try {
+      wx.setStorageSync(`yiju_checklist_${this.data.cityId}`, saved)
+    } catch (err) {}
+    this.setData({ checklistItems, checklistDoneCount })
+  },
+
+  onCopyPendingChecklist() {
+    const pending = this.data.checklistItems.filter(i => !i.done)
+    const cityName = this.data.city.name || '目标城市'
+    const text = pending.length === 0
+      ? `【${cityName}】6项实地核查清单已全部完成！`
+      : `【${cityName}实地核查待办】\n` + pending.map((i, idx) => `${idx + 1}. [ ] ${i.label}`).join('\n')
+    wx.setClipboardData({
+      data: text,
+      success: () => util.showToast('已复制待办清单', 'success')
+    })
   },
 
   // 加载城市详情
@@ -493,9 +541,17 @@ Page({
 
   // 分享
   onShareAppMessage() {
+    const score = this.data.city.display_score || this.data.city.overall_score || 0
     return {
-      title: `推荐${this.data.city.name}，综合评分${this.data.city.overall_score}`,
+      title: `${this.data.city.name}宜居实查｜评分${score}，查看气候房租与官方资料`,
       path: `/pages/city-detail/city-detail?id=${this.data.cityId}`
+    }
+  },
+
+  onShareTimeline() {
+    const score = this.data.city.display_score || this.data.city.overall_score || 0
+    return {
+      title: `${this.data.city.name}宜居实查（评分${score}）｜易居城市`
     }
   }
 })

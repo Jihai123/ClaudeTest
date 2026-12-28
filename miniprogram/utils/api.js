@@ -84,6 +84,11 @@ class API {
     return this.get(`/cities/${id}`)
   }
 
+  // 30秒智能选城匹配
+  matchCities(params = {}) {
+    return this.get('/cities/match', params)
+  }
+
   // 创建城市
   createCity(cityData) {
     return this.post('/cities', cityData)

@@ -72,7 +72,12 @@ router.get('/sitemap.xml', async (req, res) => {
       { path: '/zhangye-city-facts-2025.html', changefreq: 'monthly' },
       { path: '/city-living-checklist.html', changefreq: 'monthly' },
       { path: '/2025-city-evidence-atlas.html', changefreq: 'monthly' },
-      { path: '/2025-city-living-comparison.html', changefreq: 'monthly' }
+      { path: '/2025-city-living-comparison.html', changefreq: 'monthly' },
+      { path: '/metric-dictionary.html', changefreq: 'monthly' },
+      { path: '/guides/low-rent-livable-cities.html', changefreq: 'monthly' },
+      { path: '/guides/warm-winter-cities.html', changefreq: 'monthly' },
+      { path: '/guides/coastal-livable-cities.html', changefreq: 'monthly' },
+      { path: '/guides/retirement-medical-cities.html', changefreq: 'monthly' }
     ];
     guides.forEach(guide => {
       sitemap += `  <url>

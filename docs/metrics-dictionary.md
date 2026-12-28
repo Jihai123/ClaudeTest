@@ -80,3 +80,8 @@ B 类字段若无法补齐上述 1–5 项，不得升级为「已核验」，�
 - 本文件与站内页面属「口径规范」，不属于评分规则，修改不触发评分红线。
 - 站内页面 Title / H1 / 核心内容结构 / 内链策略调整后，14 天内禁止再次修改（P0 故障除外），冷却到期日登记于 `ops/current_state.md`。
 - 本轮涉及的首页内容结构归并、详情页新增字典内链与字典页 Title/H1，**冷却到期日 2026-12-25**，已同步至 `ops/current_state.md`；到期前不得再次调整这些页面的 Title / H1 / 核心内容结构 / 内链（P0 故障除外）。
+
+## 2026-12-28 补充口径记录（数据规范化与气候补齐）
+- **年平均气温（`avg_temp`，℃）与气候描述（`climate`）**：已按中国气象局气候标准值（`https://www.cma.gov.cn/`）经 `city_data_change_requests` 审批补齐 170 座核心中国城市（均为多年平均口径，非单年气温）。
+- **常住人口与 GDP 同步**：已将站内已核验的 2025 官方统计公报事实同步至对应城市主表空缺字段（`population` 40 城、`gdp` 46 城），来源与公报 URL 完整留存于审批表。
+- **`city_dimensions` 跨榜尺度对齐（460 城）**：在不改变 `overall_score` 与 `layflat_score` 既有总分排名的前提下，统一了躺平榜与综合榜的 `elderly_care`、`climate`、`living_cost`、`medical_facilities` 尺度，并清除了 `medical_access=6.0` / `price_index=7.5` 退化常量，用于支持跨榜多维筛选与 30 秒选城匹配。

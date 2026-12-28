@@ -61,6 +61,9 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 // Prefer the database-backed sitemap whenever Node handles this route.
 // public/sitemap.xml is a fallback snapshot for sites where nginx serves static files directly.
 app.use(BASE_PATH || '/', require('./server/routes/sitemap'));
+const detailSeo = require('./server/routes/seo-detail');
+app.use('/', detailSeo);
+if (BASE_PATH && BASE_PATH !== '/') app.use(BASE_PATH, detailSeo);
 app.use(BASE_PATH || '/', express.static(path.join(__dirname, 'public')));
 
 // API路由

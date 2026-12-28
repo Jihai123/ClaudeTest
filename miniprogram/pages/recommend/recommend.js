@@ -1,205 +1,118 @@
-// pages/recommend/recommend.js
+// pages/recommend/recommend.js - 30秒智能选城匹配器（接入 /api/cities/match）
+const api = require('../../utils/api')
+const util = require('../../utils/util')
+
 Page({
   data: {
-    // 问题选项
     budgetOptions: [
-      { value: 'low', label: '经济实惠', icon: '💰' },
-      { value: 'medium', label: '中等预算', icon: '💵' },
-      { value: 'high', label: '预算充足', icon: '💎' },
-      { value: 'flexible', label: '预算灵活', icon: '🌟' }
+      { value: 'low', label: '低成本躺平 (≤¥800)', icon: '💰' },
+      { value: 'mid', label: '性价比平衡 (≤¥2000)', icon: '💵' },
+      { value: 'high', label: '预算宽松不限', icon: '💎' }
     ],
-
-    purposeOptions: [
-      { value: 'work', label: '工作发展', icon: '💼' },
-      { value: 'elderly', label: '养老退休', icon: '👵' },
-      { value: 'travel', label: '旅居体验', icon: '🎒' },
-      { value: 'settle', label: '长期定居', icon: '🏡' }
+    climateOptions: [
+      { value: 'warm', label: '偏爱暖冬不冷', icon: '☀️' },
+      { value: 'mild', label: '四季温和适中', icon: '🌿' },
+      { value: 'cool', label: '偏爱凉爽避暑', icon: '❄️' },
+      { value: 'any', label: '气候不限', icon: '🌍' }
     ],
-
-    environmentOptions: [
-      { value: 'air', label: '空气质量', icon: '🌿' },
-      { value: 'safety', label: '治安安全', icon: '🛡️' },
-      { value: 'climate', label: '气候舒适', icon: '☀️' },
-      { value: 'scenery', label: '自然风光', icon: '🏞️' }
+    preferenceOptions: [
+      { value: 'layflat', label: '慢节奏躺平', icon: '🏡' },
+      { value: 'balanced', label: '综合配套均衡', icon: '🏙️' },
+      { value: 'coastal', label: '海滨看海生活', icon: '🌊' },
+      { value: 'medical', label: '医疗养老优先', icon: '🏥' }
     ],
-
-    scaleOptions: [
-      { value: 'large', label: '一线大城市', icon: '🏙️' },
-      { value: 'medium', label: '二三线城市', icon: '🌆' },
-      { value: 'small', label: '小城慢生活', icon: '🏘️' },
-      { value: 'any', label: '都可以', icon: '🌍' }
-    ],
-
-    // 用户答案
     answers: {
-      budget: '',
-      purpose: '',
-      environment: '',
-      scale: ''
+      budget: 'low',
+      climate: 'warm',
+      preference: 'layflat'
     },
-
-    // 是否可以生成推荐
-    canRecommend: false
+    loading: false,
+    matchedCities: [],
+    hasMatched: false,
+    totalCandidates: 0
   },
 
-  // 选择选项
   onSelectOption(e) {
     const { question, value } = e.currentTarget.dataset
-
-    // 更新答案
-    const answers = { ...this.data.answers }
-    answers[question] = value
-
-    // 检查是否所有问题都已回答
-    const canRecommend = Object.values(answers).every(answer => answer !== '')
-
-    this.setData({
-      answers,
-      canRecommend
-    })
+    const answers = { ...this.data.answers, [question]: value }
+    this.setData({ answers })
   },
 
-  // 生成推荐
-  onGenerateRecommendation() {
-    if (!this.data.canRecommend) {
-      return
-    }
-
+  async onGenerateRecommendation() {
     const { answers } = this.data
+    this.setData({ loading: true })
 
-    // 构建筛选条件和排序
-    const filters = {}
-    let sort = 'overall_score'  // 默认排序
-    let order = 'DESC'
-    let listType = ''  // 默认不限榜单类型
+    try {
+      let res
+      try {
+        res = await api.matchCities({
+          budget: answers.budget,
+          climate: answers.climate,
+          preference: answers.preference,
+          limit: 6
+        })
+      } catch (e) {
+        // 兼容降级：若后端尚未上线 match 路由则回退到普通列表
+        res = await api.getCities({
+          list_type: answers.preference === 'balanced' ? 'china_general' : 'china_layflat',
+          limit: 6,
+          sort: 'overall_score',
+          order: 'DESC'
+        })
+      }
 
-    // 1. 根据预算设置 - 影响榜单类型和排序
-    switch (answers.budget) {
-      case 'low':
-        // 低预算优先躺平榜，按月租排序
-        listType = 'china_layflat'
-        sort = 'avg_rent'
-        order = 'ASC'
-        break
-      case 'medium':
-        // 中等预算，按生活成本排序
-        sort = 'living_cost'
-        order = 'ASC'
-        break
-      case 'high':
-      case 'flexible':
-        // 高预算/灵活，按综合评分
-        sort = 'overall_score'
-        order = 'DESC'
-        break
-    }
-
-    // 2. 根据目的设置排序优先级
-    switch (answers.purpose) {
-      case 'work':
-        sort = 'employment'
-        order = 'DESC'
-        break
-      case 'elderly':
-        sort = 'elderly_care'
-        order = 'DESC'
-        break
-      case 'travel':
-        sort = 'air_quality'
-        order = 'DESC'
-        break
-      case 'settle':
-        sort = 'overall_score'
-        order = 'DESC'
-        break
-    }
-
-    // 3. 根据环境偏好可能覆盖排序
-    switch (answers.environment) {
-      case 'air':
-        sort = 'air_quality'
-        order = 'DESC'
-        break
-      case 'safety':
-        sort = 'safety'
-        order = 'DESC'
-        break
-      case 'climate':
-        // 气候舒适度使用climate_score
-        sort = 'climate'
-        order = 'DESC'
-        break
-      case 'scenery':
-        // 自然风光相关，保持原排序
-        break
-    }
-
-    // 4. 根据城市规模设置城市等级筛选（使用city_tier代替population）
-    switch (answers.scale) {
-      case 'large':
-        // 一线/新一线城市
-        filters.tier = '一线'
-        break
-      case 'medium':
-        // 二三线城市
-        filters.tier = '二线'
-        break
-      case 'small':
-        // 小城市，优先躺平榜
-        if (!listType) {
-          listType = 'china_layflat'
+      const cities = (res.cities || []).map(city => {
+        const score = city.list_type === 'china_layflat'
+          ? (city.layflat_score || city.overall_score || 0)
+          : (city.overall_score || city.layflat_score || 0)
+        return {
+          ...city,
+          display_score: Number(score).toFixed(1),
+          rent_text: city.avg_rent ? `参考月租 ¥${city.avg_rent}/月` : '租金待核实',
+          temp_text: city.avg_temp != null ? `年均 ${city.avg_temp}℃` : (city.climate || ''),
+          cover_url: (city.cover_image && (city.cover_image.thumbnail_url || city.cover_image.image_url)) || '',
+          match_reasons: Array.isArray(city.match_reasons) ? city.match_reasons.slice(0, 3) : []
         }
-        break
-      case 'any':
-        // 不限制
-        break
+      })
+
+      this.setData({
+        matchedCities: cities,
+        totalCandidates: res.total_candidates || cities.length,
+        hasMatched: true,
+        loading: false
+      })
+    } catch (err) {
+      console.error('匹配城市失败:', err)
+      util.showToast('匹配失败，请稍后重试')
+      this.setData({ loading: false })
     }
-
-    // 构建页面标题
-    const titles = {
-      work: '适合工作发展的城市',
-      elderly: '适合养老的城市',
-      travel: '适合旅居的城市',
-      settle: '适合长期定居的城市'
-    }
-
-    const title = titles[answers.purpose] || '推荐城市'
-
-    // 跳转到城市列表页
-    const params = {
-      title: title,
-      sort: sort,
-      order: order,
-      limit: 500  // 获取足够多的城市
-    }
-
-    if (listType) {
-      params.list_type = listType
-    }
-
-    if (Object.keys(filters).length > 0) {
-      params.filter = JSON.stringify(filters)
-    }
-
-    const queryString = Object.keys(params)
-      .map(key => `${key}=${encodeURIComponent(params[key])}`)
-      .join('&')
-
-    wx.navigateTo({
-      url: `/pages/city-list/city-list?${queryString}`
-    })
   },
 
-  // 重置问卷
-  onReset() {
-    this.setData({
-      answers: {
-        budget: '',
-        purpose: '',
-        environment: '',
-        scale: ''
-      },
-      canRecommend: false
-    })
+  onTapCity(e) {
+    const id = e.currentTarget.dataset.id
+    if (!id) return
+    wx.navigateTo({ url: `/pages/city-detail/city-detail?id=${id}` })
+  },
+
+  onGoCompare() {
+    wx.switchTab({ url: '/pages/city-compare/city-compare' })
+  },
+
+  onShareAppMessage() {
+    const top = this.data.matchedCities[0]
+    const title = top
+      ? `我测出的天选宜居城市是「${top.name}」（评分${top.display_score}），来测测你的！`
+      : '30秒测出最适合你的宜居/躺平城市'
+    return {
+      title,
+      path: '/pages/recommend/recommend'
+    }
+  },
+
+  onShareTimeline() {
+    const top = this.data.matchedCities[0]
+    return {
+      title: top ? `我的天选宜居城市：${top.name}｜易居城市实查` : '30秒测出你的天选宜居城市｜易居'
+    }
   }
 })

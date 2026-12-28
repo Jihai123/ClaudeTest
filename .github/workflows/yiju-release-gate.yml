@@ -85,7 +85,7 @@ jobs:
       - name: Real isolated SQLite regression
         run: npm run test:city-data:sqlite
       - name: SEO, pagination and canonical regressions
-        run: node --test tests_js/seo-sitemap.test.js tests_js/seo-live-links.test.js tests_js/layflat-pagination.test.js
+        run: node --test tests_js/seo-sitemap.test.js tests_js/seo-live-links.test.js tests_js/layflat-pagination.test.js tests_js/seo-ssr-detail.test.js tests_js/city-match-api.test.js tests_js/guides-and-ops.test.js
       - name: Official city facts page and sitemap discovery regression
         run: node --test tests_js/official-city-facts.test.js
       - name: SEO sitemap regression in production Asia/Shanghai timezone

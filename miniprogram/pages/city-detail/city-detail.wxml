@@ -48,6 +48,10 @@
           <text class="info-label">房价</text>
           <text class="info-value">¥{{city.house_price_text}}/㎡</text>
         </view>
+        <view wx:if="{{city.avg_temp != null}}" class="info-item">
+          <text class="info-label">年均气温</text>
+          <text class="info-value">{{city.avg_temp}}℃</text>
+        </view>
         <view wx:if="{{city.climate}}" class="info-item full-width">
           <text class="info-label">气候</text>
           <text class="info-value">{{city.climate}}</text>
@@ -81,6 +85,21 @@
       </view>
       <view wx:if="{{officialSourceNote}}" class="evaluation-content notes" style="margin-top: 12rpx; font-size: 22rpx; color: #64748b;">
         来源说明：{{officialSourceNote}}
+      </view>
+    </view>
+
+    <!-- 6项实地选城核查清单（本机自动保存） -->
+    <view class="city-evaluation card">
+      <view style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14rpx;">
+        <view class="evaluation-label" style="margin-bottom:0;">
+          <text class="label-icon">✅</text>
+          <text>实地选城核查清单（{{checklistDoneCount}}/6）</text>
+        </view>
+        <text bindtap="onCopyPendingChecklist" style="font-size: 24rpx; color: #2563eb;">复制待办</text>
+      </view>
+      <view wx:for="{{checklistItems}}" wx:key="key" data-key="{{item.key}}" bindtap="onToggleChecklist" style="display:flex; align-items:flex-start; padding: 12rpx 0; border-bottom: 1rpx solid #f1f5f9;">
+        <text style="margin-right: 14rpx; font-size: 28rpx;">{{item.done ? '☑️' : '⬜'}}</text>
+        <text style="font-size: 26rpx; color: {{item.done ? '#94a3b8' : '#334155'}}; text-decoration: {{item.done ? 'line-through' : 'none'}}; flex: 1;">{{item.label}}</text>
       </view>
     </view>
 

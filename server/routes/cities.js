@@ -7,6 +7,23 @@ const { sanitizeObject } = require('../utils/sanitize');
 const { getOfficialFacts, getSummary, getLicensedPhoto } = require('../utils/officialCityFacts');
 const { isEditoriallyHeld, UNVERIFIED_COASTAL_CITY_IDS, sanitizePublicTags, sanitizePublicCityClaims } = require('../utils/publicCityTrust');
 
+async function attachCityCardData(city) {
+  const tags = await db.query(
+    'SELECT * FROM city_tags WHERE city_id = ? AND is_primary = 1',
+    [city.id]
+  );
+  city.tags = sanitizePublicTags(tags, city.id);
+  const photo = await db.get(
+    `SELECT id, image_url, thumbnail_url, alt_text, is_cover
+     FROM city_images WHERE city_id = ? AND status = 'approved'
+     ORDER BY is_cover DESC, weight DESC, likes_count DESC, created_at DESC
+     LIMIT 1`, [city.id]
+  );
+  city.cover_image = photo || null;
+  city.official_facts_summary = getSummary(city.id);
+  city.licensed_photo = photo ? null : getLicensedPhoto(city.id);
+}
+
 // 【新增】获取热门城市
 router.get('/hot', async (req, res) => {
   try {
@@ -99,25 +116,7 @@ router.get('/hot', async (req, res) => {
       cities = selected;
     }
 
-    // 获取城市标签
-    for (let city of cities) {
-      const tags = await db.query(
-        'SELECT * FROM city_tags WHERE city_id = ? AND is_primary = 1',
-        [city.id]
-      );
-      city.tags = sanitizePublicTags(tags, city.id);
-      {
-        const photo = await db.get(
-          `SELECT id, image_url, thumbnail_url, alt_text, is_cover
-           FROM city_images WHERE city_id = ? AND status = 'approved'
-           ORDER BY is_cover DESC, weight DESC, likes_count DESC, created_at DESC
-           LIMIT 1`, [city.id]
-        );
-        city.cover_image = photo || null;
-        city.official_facts_summary = getSummary(city.id);
-        city.licensed_photo = photo ? null : getLicensedPhoto(city.id);
-      }
-    }
+    for (const city of cities) await attachCityCardData(city);
 
     res.json({ cities: cities.map(sanitizePublicCityClaims) });
 
@@ -524,6 +523,102 @@ router.get('/provinces', async (req, res) => {
   } catch (error) {
     console.error('获取省份/国家列表失败:', error);
     res.status(500).json({ error: '获取省份/国家列表失败' });
+  }
+});
+
+function matchCriteria(query) {
+  const choice = (value, options) => options.includes(value) ? value : 'any';
+  const limit = Number(query.limit);
+  return {
+    budget: choice(query.budget, ['low', 'mid', 'high']),
+    climate: choice(query.climate, ['warm', 'mild', 'cool']),
+    preference: choice(query.preference, ['layflat', 'balanced', 'coastal', 'medical']),
+    limit: Number.isInteger(limit) && limit > 0 ? Math.min(limit, 12) : 6
+  };
+}
+
+function climateMatches({ climate, avg_temp: temp }, requested) {
+  switch (requested) {
+    case 'warm': return /warm|热带|暖冬/i.test(climate) || temp >= 16;
+    case 'mild': return /四季如春|温和/.test(climate) || (temp >= 12 && temp <= 20);
+    case 'cool': return /凉爽|避暑/.test(climate) || (temp != null && temp <= 15);
+    default: return true;
+  }
+}
+
+function rankCity(city, criteria) {
+  const reasons = [];
+  if (city.avg_rent > 0) {
+    const note = { low: '，符合低预算', mid: '，符合中等预算' }[criteria.budget] || '';
+    reasons.push(`参考月租 ¥${city.avg_rent}/月${note}`);
+  }
+  if (criteria.climate !== 'any') {
+    const label = { warm: '温暖', mild: '温和', cool: '凉爽' }[criteria.climate];
+    reasons.push(`符合${label}气候偏好` + (city.avg_temp == null ? '' : `，年均温 ${city.avg_temp}℃`));
+  }
+  switch (criteria.preference) {
+    case 'layflat': reasons.push('入选躺平榜'); break;
+    case 'balanced': reasons.push('入选综合榜'); break;
+    case 'coastal':
+      reasons.push(city.distance_to_sea != null && city.distance_to_sea <= 50
+        ? `距海 ${city.distance_to_sea} 公里` : '有海滨标签');
+      break;
+    case 'medical':
+      if (city.medical_facilities >= 6) reasons.push(`医疗设施评分 ${city.medical_facilities}`);
+      if (city.elderly_care >= 5.5) reasons.push(`养老服务评分 ${city.elderly_care}`);
+      break;
+  }
+
+  // Rank by the city's own list score, falling back to another published score.
+  const scores = { china_layflat: ['躺平', city.layflat_score], china_general: ['综合', city.overall_score],
+    world: ['世界', city.world_score] };
+  const rating = [scores[city.list_type], ...Object.values(scores)].find(item => item?.[1] > 0);
+  if (rating) reasons.push(`${rating[0]}评分 ${rating[1]}`);
+  if (!reasons.length) reasons.push('已审核城市，暂无评分');
+  return { ...city, match_score: rating?.[1] ?? null, match_reasons: reasons };
+}
+
+router.get('/match', async (req, res, next) => {
+  try {
+    const criteria = matchCriteria(req.query);
+    const filters = ["c.status = 'approved'"];
+    const params = [];
+    if (criteria.budget === 'low' || criteria.budget === 'mid') {
+      filters.push('c.avg_rent > 0 AND c.avg_rent <= ?');
+      params.push(criteria.budget === 'low' ? 800 : 2000);
+    }
+    switch (criteria.preference) {
+      case 'layflat':
+      case 'balanced':
+        filters.push('c.list_type = ?');
+        params.push(criteria.preference === 'layflat' ? 'china_layflat' : 'china_general');
+        break;
+      case 'medical':
+        filters.push('(cd.medical_facilities >= 6 OR cd.elderly_care >= 5.5)');
+        break;
+      case 'coastal':
+        filters.push(`c.id NOT IN (${UNVERIFIED_COASTAL_CITY_IDS.join(',')})
+          AND (c.distance_to_sea BETWEEN 0 AND 50 OR EXISTS (
+            SELECT 1 FROM city_tags t WHERE t.city_id = c.id
+              AND (t.tag_key IN ('coastal', '海滨') OR t.tag_name LIKE '%海滨%')
+          ))`);
+        break;
+    }
+    const rows = await db.query(`
+      SELECT c.id, c.name, c.province, c.list_type, c.slogan, c.avg_rent, c.climate,
+             c.avg_temp, c.distance_to_sea, c.overall_score, c.layflat_score, c.world_score,
+             cd.medical_facilities, cd.elderly_care
+      FROM cities c LEFT JOIN city_dimensions cd ON cd.city_id = c.id
+      WHERE ${filters.join(' AND ')}`, params);
+    const candidates = rows
+      .filter(city => !isEditoriallyHeld(city) && climateMatches(city, criteria.climate))
+      .map(city => rankCity(city, criteria))
+      .sort((a, b) => b.match_score - a.match_score || a.id - b.id);
+    const cities = candidates.slice(0, criteria.limit);
+    await Promise.all(cities.map(attachCityCardData));
+    res.json({ total_candidates: candidates.length, criteria, cities: cities.map(sanitizePublicCityClaims) });
+  } catch (error) {
+    next(error);
   }
 });
 
