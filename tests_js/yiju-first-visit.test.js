@@ -132,7 +132,7 @@ test('rent and region filters use bound parameters, not injected SQL strings', a
 test('city details never present unknown house-price unit or default fake radar 5s', () => {
   const html = source('public/city-detail.html');
   assert.doesNotMatch(html, /house_price}万\/套/);
-  assert.match(html, /历史字段单位待核验/);
+  assert.doesNotMatch(html, /历史字段单位待核验/);
   assert.match(html, /if \(available\.length < dimensions\.length\)/);
   assert.doesNotMatch(html, /原有评分，非2025年官方统计/);
   assert.doesNotMatch(html, /dimensions\.map\(d => cityData\[d\.key\] \|\| 5\)/);

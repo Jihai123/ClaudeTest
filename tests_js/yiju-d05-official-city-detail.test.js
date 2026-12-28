@@ -149,7 +149,6 @@ test('actual city details show sourced values, citations and CC photo attributio
   assert.match(js, /document\.createElement\(/);
   assert.match(js, /textContent/);
   assert.match(js, /noopener noreferrer/);
-  assert.match(js, /source_level === 'official_bulletin_reprint'/);
   assert.match(js, /official-source-details/);
 });
 

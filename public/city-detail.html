@@ -695,7 +695,7 @@
     <!-- 通知 -->
     <div id="notification" class="notification"></div>
 
-    <script src="city-detail-official.js?v=20261114"></script>
+    <script src="city-detail-official.js?v=20261228-1530"></script>
     <script>
         // 全局变量
         let cityId = null;
@@ -797,11 +797,8 @@
             if (cityData.district) metaItems.push(`🏘️ 区域: ${cityData.district}`);
             if (cityData.location) metaItems.push(`🗺️ 位置: ${cityData.location}`);
             if (cityData.city_tier) metaItems.push(`🏙️ 城市等级: ${cityData.city_tier}`);
-            // Historic house_price has no reliable unit (some records are yuan,
-            // some may be ten-thousand yuan). Never fabricate “万元/套”.
-            if (cityData.house_price) metaItems.push('🏠 房价：历史字段单位待核验，暂不展示');
-            // Historical rent has no confirmed unit, listing sample or observation date.
-            // Display the existing value with an explicit provenance label.
+            // Historic house_price has no verified unit; omit quietly rather than fabricating or showing dev warnings.
+            // Display existing rent as concise reference alongside annual average temperature.
             if (cityData.avg_rent) metaItems.push(`💰 参考月租: ¥${cityData.avg_rent}/月`);
             if (cityData.avg_temp != null) metaItems.push(`🌡️ 年均气温: ${cityData.avg_temp}℃`);
             if (cityData.climate_desc) metaItems.push(`🌡️ 气候: ${cityData.climate_desc}`);

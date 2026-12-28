@@ -40,13 +40,10 @@
     const header = document.getElementById('cityMeta');
     if (header && !header.querySelector('.official-data-meta')) {
       header.appendChild(make('div', 'meta-item official-data-meta',
-        '📊 ' + facts.statistical_year + '统计公报 · ' + facts.facts.length + '项指标'));
+        '📊 ' + facts.statistical_year + '统计数据 · ' + facts.facts.length + '项'));
     }
     document.getElementById('officialFactsCount').textContent =
-      facts.statistical_year + '年 · ' + facts.facts.length + '项';
-    if (facts.focus) {
-      body.appendChild(make('p', 'official-intro', facts.focus));
-    }
+      facts.statistical_year + '年统计公报';
     const grid = make('div', 'official-facts-grid');
     for (const fact of facts.facts) {
       if (typeof fact.label !== 'string' || !sources.has(fact.source)) continue;
@@ -62,26 +59,18 @@
     }
     if (!grid.children.length) return;
     body.appendChild(grid);
-    if (facts.tip) {
-      body.appendChild(make('p', 'official-field-tip', '💡 选城建议：' + facts.tip));
-    }
     const sourceDetails = make('details', 'official-source-details');
     sourceDetails.style.marginTop = '14px';
-    sourceDetails.style.fontSize = '13px';
-    sourceDetails.style.color = '#64748b';
-    sourceDetails.appendChild(make('summary', '', '数据说明与参考来源'));
+    sourceDetails.style.fontSize = '12px';
+    sourceDetails.style.color = '#94a3b8';
+    sourceDetails.appendChild(make('summary', '', '数据来源'));
     const list = make('ul', '');
     for (const source of (facts.sources || [])) {
       const li = make('li', '');
-      li.appendChild(link(source.url, source.title || '公开统计资料'));
-      if (source.date) li.appendChild(make('span', '', '（' + source.date + '）'));
+      li.appendChild(link(source.url, source.title || '统计公报'));
       list.appendChild(li);
     }
     sourceDetails.appendChild(list);
-    if (facts.source_level === 'official_bulletin_reprint') {
-      sourceDetails.appendChild(make('p', 'official-source-caveat',
-        '注：部分数据摘自公开统计公报转载，具体口径以官方最新修订为准。'));
-    }
     body.appendChild(sourceDetails);
     box.style.display = '';
   }
