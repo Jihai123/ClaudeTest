@@ -21,6 +21,9 @@ Page({
     cityImageUrls: [],   // 城市图片URL数组（用于预览）
     officialFacts: [],   // 2025官方核验事实
     officialSourceNote: '',
+    dossier: null,       // 退休与旅居深度决策档案
+    activeMonthIdx: 0,
+    activeMonthInfo: null,
     checklistItems: [
       { key: 'rent', label: '实地看房与整租价格口径核验（含采暖/物业）', done: false },
       { key: 'medical', label: '三甲医院距离与医保异地就医备案核查', done: false },
@@ -178,13 +181,60 @@ Page({
         loading: false
       })
 
-      // 加载评价
+      // 加载深度决策档案 & 评价
+      this.loadDecisionDossier(this.data.cityId)
       this.loadReviews()
     } catch (error) {
       console.error('加载城市详情失败:', error)
       util.showToast('加载失败，请重试')
       this.setData({ loading: false })
     }
+  },
+
+  // 加载退休与旅居深度决策档案
+  loadDecisionDossier(cityId) {
+    const numId = Number(cityId)
+    if (!numId) return
+    const origin = (app.globalData.apiBaseUrl || 'https://yiju.zhibeimao.com/api').replace(/\/api\/?$/, '')
+    wx.request({
+      url: `${origin}/data/city-decision-dossiers.json`,
+      method: 'GET',
+      success: (res) => {
+        const list = (res.data && Array.isArray(res.data.cities)) ? res.data.cities : []
+        const found = list.find(item =>
+          Number(item.city_id) === numId ||
+          (Array.isArray(item.alias_ids) && item.alias_ids.includes(numId))
+        )
+        if (!found) return
+        const levelLabels = { best: '极佳', good: '舒适', fair: '一般', avoid: '慎选' }
+        const calendar = (found.monthly_calendar || []).map(m => ({
+          ...m,
+          level_text: levelLabels[m.level] || '参考'
+        }))
+        const curIdx = Math.max(0, Math.min(calendar.length - 1, new Date().getMonth()))
+        this.setData({
+          dossier: { ...found, monthly_calendar: calendar },
+          activeMonthIdx: curIdx,
+          activeMonthInfo: calendar[curIdx] || null
+        })
+      }
+    })
+  },
+
+  onSelectDossierMonth(e) {
+    const idx = Number(e.currentTarget.dataset.idx)
+    const cal = (this.data.dossier && this.data.dossier.monthly_calendar) || []
+    if (!cal[idx]) return
+    this.setData({
+      activeMonthIdx: idx,
+      activeMonthInfo: cal[idx]
+    })
+  },
+
+  onTapAltCity(e) {
+    const id = e.currentTarget.dataset.id
+    if (!id) return
+    wx.navigateTo({ url: `/pages/city-detail/city-detail?id=${id}` })
   },
 
   // 加载评价列表

@@ -40,9 +40,13 @@
           <text class="info-label">区域</text>
           <text class="info-value">{{city.district}}</text>
         </view>
-        <view wx:if="{{city.avg_rent}}" class="info-item">
+        <view wx:if="{{city.avg_rent && !dossier}}" class="info-item">
           <text class="info-label">租金</text>
           <text class="info-value highlight">¥{{city.avg_rent}}/月（参考）</text>
+        </view>
+        <view wx:if="{{dossier}}" class="info-item full-width">
+          <text class="info-label">成熟小区一居室月租</text>
+          <text class="info-value highlight">{{dossier.living_cost.rent_1br_mature}}</text>
         </view>
         <view wx:if="{{city.house_price}}" class="info-item">
           <text class="info-label">房价</text>
@@ -67,6 +71,103 @@
         <view wx:if="{{city.area}}" class="info-item">
           <text class="info-label">面积</text>
           <text class="info-value">{{city.area_text}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 退休与旅居深度决策档案（样板实查） -->
+    <view wx:if="{{dossier}}" class="dossier-section">
+      <view class="city-evaluation card">
+        <view class="evaluation-label">
+          <text class="label-icon">🧭</text>
+          <text>退休与旅居深度决策档案</text>
+        </view>
+        <view style="font-size:26rpx;color:#334155;line-height:1.65;margin-top:10rpx;">{{dossier.one_liner}}</view>
+        <view style="margin-top:16rpx;padding:16rpx;border-radius:12rpx;background:#f0fdf4;">
+          <view style="font-size:24rpx;font-weight:700;color:#166534;margin-bottom:8rpx;">✅ 最适合这几类人</view>
+          <view wx:for="{{dossier.best_for}}" wx:key="*this" style="font-size:24rpx;color:#334155;margin-bottom:6rpx;">• {{item}}</view>
+        </view>
+        <view style="margin-top:12rpx;padding:16rpx;border-radius:12rpx;background:#fffbeb;">
+          <view style="font-size:24rpx;font-weight:700;color:#92400e;margin-bottom:8rpx;">⚠️ 这类人群建议慎选</view>
+          <view wx:for="{{dossier.not_for}}" wx:key="*this" style="font-size:24rpx;color:#334155;margin-bottom:6rpx;">• {{item}}</view>
+        </view>
+      </view>
+
+      <view class="city-evaluation card">
+        <view class="evaluation-label">
+          <text class="label-icon">📅</text>
+          <text>1–12月适居日历（点击月份看体感）</text>
+        </view>
+        <view style="display:flex;flex-wrap:wrap;gap:10rpx;margin-top:14rpx;">
+          <view wx:for="{{dossier.monthly_calendar}}" wx:key="month" data-idx="{{index}}" bindtap="onSelectDossierMonth" style="width:22.5%;box-sizing:border-box;padding:12rpx 6rpx;border-radius:10rpx;text-align:center;border:2rpx solid {{activeMonthIdx === index ? '#2563eb' : 'transparent'}};background:{{item.level === 'best' ? '#dcfce7' : (item.level === 'good' ? '#e0f2fe' : (item.level === 'avoid' ? '#ffe4e6' : '#fef9c3'))}};">
+            <view style="font-size:24rpx;font-weight:700;color:#0f172a;">{{item.month}}月</view>
+            <view style="font-size:20rpx;color:#334155;margin-top:2rpx;">{{item.level_text}}</view>
+          </view>
+        </view>
+        <view wx:if="{{activeMonthInfo}}" style="margin-top:14rpx;padding:14rpx 16rpx;border-radius:10rpx;background:#f8fafc;border-left:6rpx solid #2563eb;font-size:24rpx;color:#1e293b;">
+          <text style="font-weight:700;">{{activeMonthInfo.month}}月（{{activeMonthInfo.temp}}）：</text>{{activeMonthInfo.note}}
+        </view>
+      </view>
+
+      <view class="city-evaluation card">
+        <view class="evaluation-label">
+          <text class="label-icon">💰</text>
+          <text>真实月花销账单与气候供暖</text>
+        </view>
+        <view style="font-size:24rpx;color:#334155;line-height:1.75;margin-top:10rpx;">
+          <view><text style="font-weight:700;color:#0f172a;">一居月租：</text>{{dossier.living_cost.rent_1br_mature}}</view>
+          <view><text style="font-weight:700;color:#0f172a;">两居月租：</text>{{dossier.living_cost.rent_2br_mature}}</view>
+          <view><text style="font-weight:700;color:#0f172a;">单人总预算：</text>{{dossier.living_cost.monthly_budget_single}}</view>
+          <view><text style="font-weight:700;color:#0f172a;">双人养老预算：</text>{{dossier.living_cost.monthly_budget_couple}}</view>
+          <view style="margin-top:8rpx;"><text style="font-weight:700;color:#0f172a;">供暖政策：</text>{{dossier.climate.heating}}</view>
+          <view><text style="font-weight:700;color:#0f172a;">冬夏均温：</text>1月 {{dossier.climate.jan_avg}} ｜ 7月 {{dossier.climate.jul_avg}}</view>
+          <view><text style="font-weight:700;color:#0f172a;">海拔与湿度：</text>{{dossier.climate.altitude}}；{{dossier.climate.humidity_wind}}</view>
+        </view>
+      </view>
+
+      <view class="city-evaluation card">
+        <view class="evaluation-label">
+          <text class="label-icon">🏥</text>
+          <text>实名三甲医院与医疗兜底</text>
+        </view>
+        <view wx:for="{{dossier.medical.tier3_hospitals}}" wx:key="name" style="margin-top:12rpx;padding:14rpx;border-radius:10rpx;background:#f8fafc;border-left:6rpx solid #10b981;">
+          <view style="font-size:26rpx;font-weight:700;color:#0f172a;">{{item.name}}</view>
+          <view style="font-size:22rpx;color:#047857;margin-top:4rpx;">📍 {{item.area}}</view>
+          <view style="font-size:23rpx;color:#475569;margin-top:4rpx;">{{item.note}}</view>
+        </view>
+        <view style="margin-top:12rpx;font-size:23rpx;color:#475569;line-height:1.65;">
+          <view><text style="font-weight:700;color:#0f172a;">异地医保：</text>{{dossier.medical.insurance_note}}</view>
+          <view style="margin-top:6rpx;"><text style="font-weight:700;color:#0f172a;">重症转诊：</text>{{dossier.medical.referral_note}}</view>
+        </view>
+      </view>
+
+      <view class="city-evaluation card">
+        <view class="evaluation-label">
+          <text class="label-icon">🗺️</text>
+          <text>片区红黑榜 &amp; 大实话劝退点</text>
+        </view>
+        <view style="margin-top:12rpx;padding:14rpx;border-radius:10rpx;background:#f0fdf4;">
+          <view style="font-size:24rpx;font-weight:700;color:#166534;margin-bottom:8rpx;">✅ 推荐长住片区</view>
+          <view wx:for="{{dossier.districts.recommended}}" wx:key="name" style="font-size:23rpx;color:#334155;margin-bottom:8rpx;">
+            <text style="font-weight:700;">{{item.name}}：</text>{{item.why}}
+          </view>
+        </view>
+        <view style="margin-top:12rpx;padding:14rpx;border-radius:10rpx;background:#fff1f2;">
+          <view style="font-size:24rpx;font-weight:700;color:#9f1239;margin-bottom:8rpx;">🚫 明确避坑片区</view>
+          <view wx:for="{{dossier.districts.avoid}}" wx:key="name" style="font-size:23rpx;color:#334155;margin-bottom:8rpx;">
+            <text style="font-weight:700;">{{item.name}}：</text>{{item.why}}
+          </view>
+        </view>
+        <view style="margin-top:12rpx;padding:14rpx;border-radius:10rpx;background:#fff1f2;">
+          <view style="font-size:24rpx;font-weight:700;color:#9f1239;margin-bottom:8rpx;">🧊 最容易劝退的 3 个硬伤</view>
+          <view wx:for="{{dossier.honest_cons}}" wx:key="*this" style="font-size:23rpx;color:#334155;margin-bottom:6rpx;">• {{item}}</view>
+        </view>
+        <view wx:if="{{dossier.alternatives && dossier.alternatives.length > 0}}" style="margin-top:14rpx;">
+          <view style="font-size:24rpx;font-weight:700;color:#0f172a;margin-bottom:8rpx;">🔄 同预算平替城市</view>
+          <view wx:for="{{dossier.alternatives}}" wx:key="city_id" data-id="{{item.city_id}}" bindtap="onTapAltCity" style="padding:14rpx;border-radius:10rpx;background:#eff6ff;margin-bottom:8rpx;">
+            <view style="font-size:25rpx;font-weight:700;color:#1d4ed8;">换看：{{item.name}} →</view>
+            <view style="font-size:22rpx;color:#334155;margin-top:4rpx;">{{item.reason}}</view>
+          </view>
         </view>
       </view>
     </view>

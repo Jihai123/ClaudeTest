@@ -612,6 +612,8 @@
                 <div style="margin-top:16px;"><a id="cityChecklistLink" class="btn btn-primary" href="city-living-checklist.html" hidden>查看6项实地核查清单</a></div>
             </div>
 
+            <div id="decisionDossierSection" style="display:none" aria-label="退休与旅居实查决策档案"></div>
+
              <section class="section" id="officialFactsSection" style="display:none" aria-labelledby="officialFactsTitle">
                  <div class="official-section-head">
                      <h2 class="section-title" id="officialFactsTitle">📊 城市核心数据</h2>
@@ -697,6 +699,7 @@
     <div id="notification" class="notification"></div>
 
     <script src="city-detail-official.js?v=20261228-1530"></script>
+    <script src="/js/city-detail-dossier.js?v=20261228-1740"></script>
     <script>
         // 全局变量
         let cityId = null;
@@ -757,6 +760,7 @@
                 document.getElementById('cityContent').style.display = 'block';
 
                 renderCityHeader();
+                if (window.renderCityDecisionDossier) window.renderCityDecisionDossier(cityData);
                 renderImageGallery();
                 if (window.renderLicensedCityPhoto) window.renderLicensedCityPhoto(cityData);
                 if (window.renderOfficialCityFacts) window.renderOfficialCityFacts(cityData);
@@ -807,7 +811,6 @@
             if (cityData.medical) metaItems.push(`🏥 医疗: ${cityData.medical}`);
             if (cityData.suitable_for) metaItems.push(`👥 适合人群: ${cityData.suitable_for}`);
             if (cityData.population) metaItems.push(`👥 人口: ${formatNumber(cityData.population)}`);
-            if (cityData.avg_temp) metaItems.push(`🌡️ 平均气温: ${cityData.avg_temp}°C`);
 
             meta.replaceChildren();
             for (const text of metaItems) {
