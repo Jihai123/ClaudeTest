@@ -79,6 +79,11 @@ const getCityImageUrl = (cityName) => {
 
 Page({
   data: {
+    dossierTabs: ['全部', '看海', '暖冬', '避暑', '供暖'],
+    dossierTab: '全部',
+    dossierCards: [],
+    dossierReady: false,
+
     // 搜索
     searchQuery: '',
 
@@ -136,6 +141,45 @@ Page({
     this.initData()
   },
 
+  loadHomeDossiers() {
+    const origin = (getApp().globalData.apiBaseUrl || 'https://yiju.zhibeimao.com/api').replace(/\/api\/?$/, '')
+    wx.request({
+      url: `${origin}/data/city-decision-dossiers.json?v=20261228-top30`,
+      success: ({ data }) => {
+        if (!data || !Array.isArray(data.cities) || !data.cities.length) return
+        this.homeDossiers = data.cities.slice(0, 30).map(city => {
+          const climate = city.climate || {}
+          const temperature = value => parseFloat((String(value).match(/-?\d+(?:\.\d+)?/) || [])[0])
+          const annual = temperature(climate.annual_avg)
+          const off = city.rent_seasons && city.rent_seasons.off_season
+          return {
+            id: city.city_id,
+            name: city.name,
+            rent: off && off.rent_1br ? off.rent_1br.split(' / ')[0] : '暂无报价',
+            highlight: city.archetype || city.one_liner,
+            看海: !!city.sea_access && city.sea_access.can_see_sea === true,
+            暖冬: temperature(climate.jan_avg) >= 10 || annual >= 18,
+            避暑: temperature(climate.jul_avg) <= 26 || annual <= 16.5,
+            供暖: (climate.heating || '').includes('有集中供暖')
+          }
+        })
+        this.showDossiers(this.data.dossierTab)
+      }
+    })
+  },
+
+  onDossierTab(e) {
+    this.showDossiers(e.currentTarget.dataset.tab)
+  },
+
+  showDossiers(tab) {
+    this.setData({
+      dossierReady: true,
+      dossierTab: tab,
+      dossierCards: this.homeDossiers.filter(city => tab === '全部' || city[tab])
+    })
+  },
+
   onShow() {
     // 每次显示页面时刷新最近访问
     this.loadRecentCities()
@@ -146,6 +190,7 @@ Page({
   // ================================
 
   async initData() {
+    this.loadHomeDossiers()
     this.setData({ loading: true })
 
     try {

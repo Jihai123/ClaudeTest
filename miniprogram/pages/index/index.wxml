@@ -40,6 +40,29 @@
     </view>
   </view>
 
+  <view class="decision-panel">
+    <view class="decision-actions">
+      <navigator url="/pages/recommend/recommend" class="decision-match">🎯 30秒测出你的天选宜居城</navigator>
+      <navigator url="/pages/city-compare/city-compare" open-type="switchTab" class="decision-compare">⚖️ 待选城市硬核对比</navigator>
+    </view>
+    <view wx:if="{{dossierReady}}" class="decision-showcase">
+      <text class="section-title">🧭 热门退休与旅居深度档案</text>
+      <view class="decision-tabs">
+        <view wx:for="{{dossierTabs}}" wx:key="*this" data-tab="{{item}}" bindtap="onDossierTab"
+          class="decision-tab {{dossierTab === item ? 'is-current' : ''}}">{{item}}</view>
+      </view>
+      <scroll-view wx:if="{{dossierCards.length}}" scroll-x class="decision-strip" scroll-into-view="first-{{dossierTab}}">
+        <view wx:for="{{dossierCards}}" wx:key="id" id="{{index === 0 ? 'first-' + dossierTab : 'city-' + item.id}}"
+          class="decision-city" bindtap="onCityTap" data-id="{{item.id}}">
+          <text class="decision-name">{{item.name}} ›</text>
+          <text class="decision-rent">淡季一居 {{item.rent}}</text>
+          <text>{{item.highlight}}</text>
+        </view>
+      </scroll-view>
+      <text wx:else>暂无匹配城市</text>
+    </view>
+  </view>
+
   <!-- 2. 推荐城市轮播 -->
   <view class="carousel-section">
     <view class="section-header">

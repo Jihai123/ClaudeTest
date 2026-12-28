@@ -16,11 +16,12 @@
     }
 
     function loadDossiers() {
-        if (cache) return Promise.resolve(cache);
-        return fetch(getBasePrefix() + '/data/city-decision-dossiers.json?v=20261228-v2', { headers: { Accept: 'application/json' } })
+        if (cache) return cache;
+        cache = fetch(getBasePrefix() + '/data/city-decision-dossiers.json?v=20261228-top30', { headers: { Accept: 'application/json' } })
             .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (d) { cache = (d && Array.isArray(d.cities)) ? d.cities : []; return cache; })
-            .catch(function () { return []; });
+            .then(function (d) { return (d && Array.isArray(d.cities)) ? d.cities : []; })
+            .catch(function () { cache = null; return []; });
+        return cache;
     }
 
     function findDossier(list, id) {
@@ -38,7 +39,7 @@
         var k = String(kw || '').trim();
         var cq = String(p.city_query || '').trim();
         return {
-            ke: (p.ke_host || 'https://www.ke.com') + (k ? '/zufang/rs' + encodeURIComponent(k) + '/' : '/zufang/'),
+            ke: p.ke_host && p.ke_host + (k ? '/zufang/rs' + encodeURIComponent(k) + '/' : '/zufang/'),
             anjuke: (p.anjuke_host || 'https://zu.anjuke.com') + (k ? '/fangyuan/?kw=' + encodeURIComponent(k) : '/'),
             amap: 'https://uri.amap.com/search?keyword=' + encodeURIComponent((cq ? cq + ' ' : '') + (k || cq))
         };
@@ -51,6 +52,10 @@
         s.textContent = [
             '.cmp-quick-bar{background:#fff;border-radius:16px;padding:18px 20px;margin-bottom:20px;box-shadow:0 4px 16px rgba(15,23,42,.06);border:1px solid #e2e8f0}',
             '.cmp-quick-title{font-size:.96rem;font-weight:800;color:#0f172a;margin-bottom:10px}',
+            '.cmp-selector{margin-top:16px;padding-top:16px;border-top:1px solid #e2e8f0}',
+            '.cmp-selector .cmp-preset-btn[aria-pressed=true],.cmp-selector .cmp-start{background:#1d4ed8;border-color:#1d4ed8;color:white}',
+            '.cmp-selector button:disabled{opacity:.5;cursor:default}',
+            '.cmp-selector-footer{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:#475569;font-size:.85rem}',
             '.cmp-preset-row{display:flex;flex-wrap:wrap;gap:8px}',
             '.cmp-preset-btn{border:1px solid #cbd5e1;background:#f8fafc;color:#1e293b;padding:7px 14px;border-radius:999px;font-size:.84rem;font-weight:600;cursor:pointer;text-decoration:none;transition:all .15s}',
             '.cmp-preset-btn:hover{border-color:#2563eb;color:#1d4ed8;background:#eff6ff;text-decoration:none}',
@@ -80,18 +85,61 @@
 
     function renderQuickPresets() {
         var container = document.getElementById('compareQuickPresets');
-        if (!container) return;
+        if (!container || container.querySelector('.cmp-quick-bar')) return;
         container.innerHTML = ''
             + '<div class="cmp-quick-bar">'
-            + '  <div class="cmp-quick-title">⚡ 一键对比深度实查样板城（含淡旺季房租、能否看海、三甲医院、菜场物价与实时找房直达）</div>'
+            + '  <div class="cmp-quick-title">⚡ 热门退休与旅居城市快速对比</div>'
             + '  <div class="cmp-preset-row">'
-            + '    <a class="cmp-preset-btn" href="city-compare.html?ids=9,1243">🌊 威海 vs 烟台（北方供暖海滨PK）</a>'
-            + '    <a class="cmp-preset-btn" href="city-compare.html?ids=1051,1106">☀️ 攀枝花 vs 北海（暖冬干爽vs看海PK）</a>'
-            + '    <a class="cmp-preset-btn" href="city-compare.html?ids=9,1021,1106">🧭 威海 vs 大理 vs 北海（三强终极对决）</a>'
-            + '    <a class="cmp-preset-btn" href="city-compare.html?ids=1021,1051">🏔️ 大理 vs 攀枝花（西南旅居PK）</a>'
-            + '    <a class="cmp-preset-btn" href="city-compare.html?ids=9,1243,1051,1106">🏆 四座热门养老城同屏比</a>'
+            + '    <a class="cmp-preset-btn" href="city-compare.html?ids=9,1243">🌊 威海 vs 烟台</a>'
+            + '    <a class="cmp-preset-btn" href="city-compare.html?ids=1051,1106">☀️ 攀枝花 vs 北海</a>'
+            + '    <a class="cmp-preset-btn" href="city-compare.html?ids=9,1021,1106">🧭 威海 vs 大理 vs 北海</a>'
+            + '    <a class="cmp-preset-btn" href="city-compare.html?ids=1021,1051">🏔️ 大理 vs 攀枝花</a>'
+            + '    <a class="cmp-preset-btn" href="city-compare.html?ids=9,1243,1051,1106">🏆 威海 / 烟台 / 攀枝花 / 北海</a>'
             + '  </div>'
             + '</div>';
+
+        loadDossiers().then(function (list) {
+            if (!list.length) return;
+            var picker = document.createElement('div');
+            picker.className = 'cmp-selector';
+            picker.innerHTML = '<div class="cmp-quick-title">自选城市对比</div>'
+                + '<div class="cmp-preset-row"></div>'
+                + '<div class="cmp-selector-footer"><span aria-live="polite"></span>'
+                + '<button type="button" class="cmp-preset-btn cmp-start">开始对比</button></div>';
+            var row = picker.querySelector('.cmp-preset-row');
+            var status = picker.querySelector('span');
+            var start = picker.querySelector('.cmp-start');
+            var selected = new Set();
+
+            function update() {
+                Array.from(row.children).forEach(function (chip) {
+                    var active = selected.has(chip.value);
+                    chip.setAttribute('aria-pressed', active);
+                    chip.disabled = !active && selected.size >= 4;
+                });
+                status.textContent = '请选择 2–4 座城市 · 已选 ' + selected.size;
+                start.disabled = selected.size < 2;
+            }
+
+            list.slice(0, 30).forEach(function (city) {
+                var chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'cmp-preset-btn';
+                chip.textContent = city.name;
+                chip.value = city.city_id;
+                chip.onclick = function () {
+                    if (selected.has(chip.value)) selected.delete(chip.value);
+                    else if (selected.size < 4) selected.add(chip.value);
+                    update();
+                };
+                row.appendChild(chip);
+            });
+            start.onclick = function () {
+                window.location.href = 'city-compare.html?ids=' + Array.from(selected).join(',');
+            };
+            update();
+            container.firstElementChild.appendChild(picker);
+        });
     }
 
     window.renderUltimateCompareMatrix = function (cities) {
@@ -176,14 +224,14 @@
                         + '<div style="font-weight:800;color:#0f172a;font-size:.9rem;">🏘️ ' + esc(comp.name) + ' <span style="font-size:.74rem;color:#64748b;font-weight:500;">' + esc(comp.district) + '</span></div>'
                         + '<div style="font-size:.78rem;color:#334155;margin-top:4px;">淡季：' + esc(comp.rent_off) + ' ｜ ' + esc(comp.sea_distance) + '</div>'
                         + '<div class="cmp-link-row">'
-                        +   '<a class="cmp-pbtn ke" href="' + esc(cl.ke) + '" target="_blank" rel="noopener noreferrer">贝壳看实时在租</a>'
+                        +   (cl.ke ? '<a class="cmp-pbtn ke" href="' + esc(cl.ke) + '" target="_blank" rel="noopener noreferrer">贝壳看实时在租</a>' : '')
                         +   '<a class="cmp-pbtn ajk" href="' + esc(cl.anjuke) + '" target="_blank" rel="noopener noreferrer">安居客查房源</a>'
                         +   '<a class="cmp-pbtn map" href="' + esc(cl.amap) + '" target="_blank" rel="noopener noreferrer">高德周边</a>'
                         + '</div>'
                         + '</div>';
                 }).join('');
                 return '<div class="cmp-rental-col">'
-                    + '<h4><span>' + esc(d.name) + ' 推荐小区实时看房</span><a class="cmp-pbtn ke" href="' + esc(allLinks.ke) + '" target="_blank" rel="noopener noreferrer">全城在租 →</a></h4>'
+                    + '<h4><span>' + esc(d.name) + ' 推荐小区实时看房</span><a class="cmp-pbtn ' + (allLinks.ke ? 'ke' : 'ajk') + '" href="' + esc(allLinks.ke || allLinks.anjuke) + '" target="_blank" rel="noopener noreferrer">全城在租 →</a></h4>'
                     + comps
                     + '</div>';
             }).join('');
@@ -191,11 +239,11 @@
             host.innerHTML = ''
                 + '<div class="cmp-matrix-wrap">'
                 + '  <div class="cmp-matrix-head">'
-                + '    <h3>⚖️ 终极待选城市硬核对比矩阵</h3>'
-                + '    <p>把环境、气候供暖、淡旺季租金、日常花费、菜场物价、能否看海、三甲医院与劝退硬伤摆在同一张表上拍板</p>'
+                + '    <h3>⚖️ 待选城市核心指标对比</h3>'
+                + '    <p>横向对比环境、气候供暖、淡旺季租金、月花费、菜场物价、看海条件、三甲医院与劝退点</p>'
                 + '  </div>'
                 + '  <div class="cmp-table-scroll"><table class="cmp-table"><thead><tr>' + headers + '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>'
-                + (rentalCols ? '<div style="margin-top:22px;"><h3 style="font-size:1.12rem;font-weight:800;color:#0f172a;margin:0 0 4px;">🏠 定好目标城了？直接点推荐小区看现在有多少套合适在租房</h3><p style="font-size:.82rem;color:#64748b;margin:0;">一键直达贝壳/安居客对应小区实时在租列表，核对当天真实房源数量与最新挂牌租金</p><div class="cmp-rental-grid">' + rentalCols + '</div></div>' : '')
+                + (rentalCols ? '<div style="margin-top:22px;"><h3 style="font-size:1.12rem;font-weight:800;color:#0f172a;margin:0 0 4px;">🏠 推荐小区实时在租直达</h3><p style="font-size:.82rem;color:#64748b;margin:0;">直接跳转贝壳或安居客查看对应小区当前在租套数与实时挂牌价</p><div class="cmp-rental-grid">' + rentalCols + '</div></div>' : '')
                 + '</div>';
         });
     };

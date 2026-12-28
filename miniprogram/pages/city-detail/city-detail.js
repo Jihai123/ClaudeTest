@@ -197,7 +197,7 @@ Page({
     if (!numId) return
     const origin = (app.globalData.apiBaseUrl || 'https://yiju.zhibeimao.com/api').replace(/\/api\/?$/, '')
     wx.request({
-      url: `${origin}/data/city-decision-dossiers.json`,
+      url: `${origin}/data/city-decision-dossiers.json?v=20261228-top30`,
       method: 'GET',
       success: (res) => {
         const list = (res.data && Array.isArray(res.data.cities)) ? res.data.cities : []

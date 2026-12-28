@@ -33,7 +33,7 @@
         var kw = String(keyword || '').trim();
         var cityQ = String(p.city_query || '').trim();
         return {
-            ke: (p.ke_host || 'https://www.ke.com') + (kw ? '/zufang/rs' + encodeURIComponent(kw) + '/' : '/zufang/'),
+            ke: p.ke_host && p.ke_host + (kw ? '/zufang/rs' + encodeURIComponent(kw) + '/' : '/zufang/'),
             anjuke: (p.anjuke_host || 'https://zu.anjuke.com') + (kw ? '/fangyuan/?kw=' + encodeURIComponent(kw) : '/'),
             amap: 'https://uri.amap.com/search?keyword=' + encodeURIComponent((cityQ ? cityQ + ' ' : '') + (kw || cityQ))
         };
@@ -168,7 +168,7 @@
 
     function loadDossiers() {
         if (dossierCache) return Promise.resolve(dossierCache);
-        var url = getBasePrefix() + '/data/city-decision-dossiers.json?v=20261228-v2';
+        var url = getBasePrefix() + '/data/city-decision-dossiers.json?v=20261228-top30';
         return fetch(url, { headers: { Accept: 'application/json' } })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (data) {
@@ -372,7 +372,7 @@
                 + '<div class="dossier-c-meta"><strong>核心优势：</strong>' + esc(c.pros) + '</div>'
                 + '<div class="dossier-c-caveat">⚠️ 注意：' + esc(c.caveat) + '</div>'
                 + '<div class="dossier-portal-row">'
-                +   '<a class="dossier-portal-btn ke" href="' + esc(links.ke) + '" target="_blank" rel="noopener noreferrer">🏠 贝壳看该小区在租</a>'
+                +   (links.ke ? '<a class="dossier-portal-btn ke" href="' + esc(links.ke) + '" target="_blank" rel="noopener noreferrer">🏠 贝壳看该小区在租</a>' : '')
                 +   '<a class="dossier-portal-btn anjuke" href="' + esc(links.anjuke) + '" target="_blank" rel="noopener noreferrer">🏠 安居客查房源</a>'
                 +   '<a class="dossier-portal-btn amap" href="' + esc(links.amap) + '" target="_blank" rel="noopener noreferrer">🗺️ 高德看周边</a>'
                 + '</div>'
@@ -427,10 +427,10 @@
         host.innerHTML = ''
             // Sticky Quick-Jump Nav Bar
             + '<nav class="dossier-sticky-nav" id="dossierStickyNav" aria-label="城市档案快速导航">'
-            + '  <a class="dossier-nav-pill active" href="#sec-overview">🧭 适住结论与12月日历</a>'
-            + '  <a class="dossier-nav-pill" href="#sec-cost">💰 淡旺季房租与月花费</a>'
-            + '  <a class="dossier-nav-pill" href="#sec-living">🏘️ 推荐小区查房与菜场</a>'
-            + '  <a class="dossier-nav-pill" href="#sec-safety">🏥 医疗供暖、避坑与交通</a>'
+            + '  <a class="dossier-nav-pill active" href="#sec-overview">🧭 适住结论</a>'
+            + '  <a class="dossier-nav-pill" href="#sec-cost">💰 房租与月花费</a>'
+            + '  <a class="dossier-nav-pill" href="#sec-living">🏘️ 推荐小区与菜场</a>'
+            + '  <a class="dossier-nav-pill" href="#sec-safety">🏥 医疗、供暖与交通</a>'
             + '  <a class="dossier-nav-pill" href="#reviewsSection">💬 真实居住评价</a>'
             + '</nav>'
 
@@ -438,7 +438,7 @@
             // CHAPTER 1: 适住结论 + 爽点/劝退硬伤 + 1-12月适居日历
             + '<section class="dossier-card" id="sec-overview">'
             + '  <div class="dossier-card-head">'
-            + '    <h2 class="dossier-card-title">🧭 一、适不适合你？先看结论、硬伤与 1–12 月体感</h2>'
+            + '    <h2 class="dossier-card-title">🧭 适住结论与全年体感</h2>'
             + '    <span class="dossier-card-sub">' + esc(d.archetype) + '</span>'
             + '  </div>'
             + '  <div class="dossier-two-col">'
@@ -447,10 +447,10 @@
             + '  </div>'
             + '  <div class="dossier-two-col" style="margin-top:12px;">'
             + '    <div class="dossier-box good"><h3>👍 让人想留下来的 3 个理由</h3><ul class="dossier-list">' + (d.honest_pros || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>'
-            + '    <div class="dossier-box bad"><h3>🧊 最容易劝退的 3 个硬伤（先看这里）</h3><ul class="dossier-list">' + (d.honest_cons || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>'
+            + '    <div class="dossier-box bad"><h3>🧊 最容易劝退的 3 个硬伤</h3><ul class="dossier-list">' + (d.honest_cons || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>'
             + '  </div>'
             + '  <div class="dossier-subhead">'
-            + '    <span>📅 1–12 月适居日历（点击月份看当月真实体感）</span>'
+            + '    <span>📅 1–12 月适居日历</span>'
             + '    <div class="dossier-cal-legend">'
             + '      <span><i class="dossier-cal-dot" style="background:#dcfce7;border:1px solid #86efac"></i>极佳</span>'
             + '      <span><i class="dossier-cal-dot" style="background:#e0f2fe;border:1px solid #7dd3fc"></i>舒适</span>'
@@ -465,8 +465,8 @@
             // CHAPTER 2: 淡旺季房租 + 交互式月花费试算器 & 舍弃压缩成本
             + '<section class="dossier-card" id="sec-cost">'
             + '  <div class="dossier-card-head">'
-            + '    <h2 class="dossier-card-title">💰 二、要花多少钱？淡旺季房租与月花费试算</h2>'
-            + '    <a class="dossier-portal-btn ke" href="' + esc(cityLinks.ke) + '" target="_blank" rel="noopener noreferrer">🔍 查全城实时在租房源 →</a>'
+            + '    <h2 class="dossier-card-title">💰 淡旺季房租与月花费</h2>'
+            + '    <a class="dossier-portal-btn ' + (cityLinks.ke ? 'ke' : 'anjuke') + '" href="' + esc(cityLinks.ke || cityLinks.anjuke) + '" target="_blank" rel="noopener noreferrer">🔍 查全城实时在租房源 →</a>'
             + '  </div>'
             + (d.rent_seasons ? (
               '  <div class="dossier-season-grid">'
@@ -486,7 +486,7 @@
             + '  <div class="dossier-note-bar"><strong>⏰ 最佳签租省钱窗口期：</strong>' + esc(d.rent_seasons.best_sign_window) + '</div>'
             ) : '')
             + (sim ? (
-              '  <div class="dossier-subhead"><span>🧮 旅居月花费试算器：勾选愿意舍弃的项，实时压缩成本</span></div>'
+              '  <div class="dossier-subhead"><span>🧮 旅居月花费试算</span><span class="dossier-card-sub">勾选愿意舍弃的项，实时压缩成本</span></div>'
             + '  <div class="dossier-sim-bar">'
             + '    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">'
             + '      <div class="dossier-seg" id="simPeopleSeg"><button type="button" data-people="1" class="active">单人旅居</button><button type="button" data-people="2">双人同行/夫妻</button></div>'
@@ -503,13 +503,13 @@
             // CHAPTER 3: 住哪几个小区 + 看海选址 + 本地菜市场与买菜物价
             + '<section class="dossier-card" id="sec-living">'
             + '  <div class="dossier-card-head">'
-            + '    <h2 class="dossier-card-title">🏘️ 三、住哪几个小区？看海、查现房与买菜物价</h2>'
-            + '    <span class="dossier-card-sub">定好心仪小区后，直接点按钮看贝壳/安居客现在有多少套在租</span>'
+            + '    <h2 class="dossier-card-title">🏘️ 推荐小区、看海选址与买菜物价</h2>'
+            + '    <span class="dossier-card-sub">定好心仪小区后，直接点按钮看贝壳/安居客当前在租房源</span>'
             + '  </div>'
-            + (d.sea_access ? '<div class="dossier-box sea" style="margin-bottom:16px;"><h3>' + esc(d.sea_access.label) + ' · 住哪里看海最方便？</h3><p style="margin:0;font-size:.87rem;color:#164e63;line-height:1.65;">' + esc(d.sea_access.best_spots) + '</p></div>' : '')
+            + (d.sea_access ? '<div class="dossier-box sea" style="margin-bottom:16px;"><h3>' + esc(d.sea_access.label.split('（')[0]) + ' · 住哪里最方便</h3><p style="margin:0;font-size:.87rem;color:#164e63;line-height:1.65;">' + esc(d.sea_access.best_spots) + '</p></div>' : '')
             + (compHtml ? '<div class="dossier-compound-grid">' + compHtml + '</div>' : '')
             + (marketsHtml ? (
-              '  <div class="dossier-subhead"><span>🥬 本地大菜市场 &amp; 日常买菜物价实查</span><span class="dossier-card-sub">避开景区溢价，像本地人一样逛早市</span></div>'
+              '  <div class="dossier-subhead"><span>🥬 本地菜市场与日常物价</span><span class="dossier-card-sub">避开景区溢价，像本地人一样逛早市</span></div>'
             + '  <div class="dossier-market-grid">'
             + '    <div>' + marketsHtml + '</div>'
             + '    <div><table class="dossier-price-table"><tbody>' + priceRows + '</tbody></table></div>'
@@ -520,7 +520,7 @@
             // CHAPTER 4: 医疗、气候供暖、片区红黑榜、交通与平替城
             + '<section class="dossier-card" id="sec-safety">'
             + '  <div class="dossier-card-head">'
-            + '    <h2 class="dossier-card-title">🏥 四、医疗兜底、气候供暖、片区避坑与交通</h2>'
+            + '    <h2 class="dossier-card-title">🏥 医疗、气候供暖、片区避坑与交通</h2>'
             + '    <span class="dossier-card-sub">退休长住最关键的安全底线与同预算平替选择</span>'
             + '  </div>'
             + '  <div class="dossier-kv-grid">'

@@ -96,7 +96,7 @@
       <view class="city-evaluation card">
         <view class="evaluation-label">
           <text class="label-icon">📅</text>
-          <text>1–12月适居日历（点击月份看体感）</text>
+          <text>1–12 月适居日历</text>
         </view>
         <view style="display:flex;flex-wrap:wrap;gap:10rpx;margin-top:14rpx;">
           <view wx:for="{{dossier.monthly_calendar}}" wx:key="month" data-idx="{{index}}" bindtap="onSelectDossierMonth" style="width:22.5%;box-sizing:border-box;padding:12rpx 6rpx;border-radius:10rpx;text-align:center;border:2rpx solid {{activeMonthIdx === index ? '#2563eb' : 'transparent'}};background:{{item.level === 'best' ? '#dcfce7' : (item.level === 'good' ? '#e0f2fe' : (item.level === 'avoid' ? '#ffe4e6' : '#fef9c3'))}};">
@@ -129,7 +129,7 @@
       <view wx:if="{{dossier.recommended_compounds && dossier.recommended_compounds.length > 0}}" class="city-evaluation card">
         <view class="evaluation-label">
           <text class="label-icon">🏘️</text>
-          <text>推荐具体小区（点此复制去贝壳/安居客查房）</text>
+          <text>推荐具体小区与实时找房</text>
         </view>
         <view wx:for="{{dossier.recommended_compounds}}" wx:key="name" style="margin-top:12rpx;padding:14rpx;border-radius:12rpx;background:#f8fafc;border:1rpx solid #e2e8f0;">
           <view style="display:flex;justify-content:space-between;align-items:center;">

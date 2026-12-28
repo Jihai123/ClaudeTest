@@ -206,6 +206,59 @@ page {
    2. 轮播区域
    ================================ */
 
+.decision-panel {
+  position: relative;
+  margin: -20rpx 0 40rpx;
+  padding: 28rpx 32rpx;
+  background: #fff;
+  border-radius: 32rpx;
+}
+.decision-actions, .decision-tabs { display: flex; }
+.decision-actions navigator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 96rpx;
+  border-radius: 20rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+.decision-match {
+  flex: 1.3;
+  color: white;
+  background: linear-gradient(110deg, #4338ca, #2563eb);
+}
+.decision-compare { flex: 1; margin-left: 12rpx; color: #3730a3; background: #eef2ff; }
+.decision-showcase { margin-top: 32rpx; }
+.decision-tabs { margin: 20rpx 0; justify-content: space-between; }
+.decision-tab {
+  width: 18%;
+  text-align: center;
+  line-height: 60rpx;
+  border-radius: 32rpx;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 26rpx;
+}
+.decision-tab.is-current { background: #4f46e5; color: #fff; }
+.decision-strip { white-space: nowrap; }
+.decision-city {
+  display: inline-block;
+  vertical-align: top;
+  padding: 22rpx;
+  margin-right: 16rpx;
+  width: 316rpx;
+  border-radius: 20rpx;
+  background: linear-gradient(135deg, #eff6ff, #f0fdfa);
+  border: 1rpx solid #dbeafe;
+  font-size: 23rpx;
+  color: #475569;
+}
+.decision-city text { display: block; overflow: hidden; text-overflow: ellipsis; }
+.decision-name { color: #0f172a; font-size: 32rpx; font-weight: 700; }
+.decision-rent { color: #1d4ed8; font-size: 24rpx; margin: 12rpx 0; }
+.decision-city:active { opacity: .75; }
+
 .carousel-section {
   padding: 32rpx 0;
   background: var(--bg-card);
