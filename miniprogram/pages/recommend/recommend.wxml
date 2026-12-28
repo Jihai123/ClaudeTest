@@ -85,6 +85,7 @@
       <button open-type="share" size="mini" type="primary" style="margin:0; border-radius: 30rpx;">转发测试结果</button>
     </view>
 
+    <button wx:if="{{matchedCities.length >= 1}}" class="poster-primary" bindtap="generatePoster">🎨 生成分享海报</button>
     <view wx:if="{{matchedCities.length === 0}}" class="question-card" style="text-align:center; color:#64748b;">
       暂无完全匹配的城市，试试放宽预算或气候条件
     </view>
@@ -126,6 +127,17 @@
 
     <view style="text-align:center; margin-top: 16rpx; padding-bottom: 40rpx;">
       <button bindtap="onGoCompare" size="mini" style="border-radius: 30rpx; background:#f1f5f9; color:#334155;">去对比两座心仪城市</button>
+    </view>
+  </view>
+  <canvas type="2d" id="posterCanvas" class="poster-canvas-hidden" style="width: 750px; height: 1200px;" />
+  <view wx:if="{{posterImagePath}}" class="poster-mask">
+    <view class="poster-dialog">
+      <image class="poster-preview" src="{{posterImagePath}}" mode="aspectFit" show-menu-by-longpress="{{true}}" />
+      <view class="poster-actions">
+        <button class="poster-primary" bindtap="savePoster">保存到相册</button>
+        <button class="poster-secondary" open-type="share">发给微信好友</button>
+      </view>
+      <button class="poster-close" bindtap="closePoster">关闭</button>
     </view>
   </view>
 </view>

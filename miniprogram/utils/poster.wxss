@@ -1,0 +1,11 @@
+.poster-canvas-hidden { position:fixed; left:-1500px; top:0; pointer-events:none; }
+.poster-mask { position:fixed; inset:0; top:0; right:0; bottom:0; left:0; z-index:9999; background:rgba(5,14,48,.82); display:flex; align-items:center; justify-content:center; }
+.poster-dialog { width:640rpx; padding:24rpx; border-radius:36rpx; background:#fff; text-align:center; }
+.poster-preview { display:block; width:100%; height:65vh; }
+.poster-actions { display:flex; margin-top:20rpx; }
+button.poster-primary,button.poster-secondary,button.poster-close { font-size:28rpx; border-radius:22rpx; font-weight:600; }
+button.poster-primary { color:white; background:#2953d8; margin:20rpx auto; }
+.poster-actions button { flex:1; margin:0 8rpx; }
+button.poster-secondary { color:#087057; background:#e1f8ef; }
+button.poster-close { color:#526487; background:white; margin-top:12rpx; }
+button.poster-close::after { border:0; }

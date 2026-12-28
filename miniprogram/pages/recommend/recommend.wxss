@@ -1,3 +1,5 @@
+@import "../../utils/poster.wxss";
+
 /* pages/recommend/recommend.wxss */
 
 /* 容器 */

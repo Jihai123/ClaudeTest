@@ -375,6 +375,7 @@
             </div>
             <div id="radarChart"></div>
         </div>
+        <div data-yiju-mp-bridge="compare"></div>
     </div>
 
     <script>
@@ -570,11 +571,16 @@
                     <div style="font-size: 0.92rem; color: #334155;">
                         <strong>选城参考</strong>：建议结合气候体感、医疗养老配套与实地核查清单综合判断（详见 <a href="/metric-dictionary.html" style="color:#2563eb;">数据说明</a>）。
                     </div>
-                    <button class="btn btn-primary" style="white-space: nowrap;" onclick="copyCompareLink()">📋 复制对比链接分享</button>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap">
+                        ${cities.length >= 2 ? '<button class="btn btn-primary" id="comparePosterBtn" type="button">🎨 生成对比海报图' + (cities.length > 3 ? '（前3座）' : '') + '</button>' : ''}
+                        <button class="btn btn-primary" onclick="copyCompareLink()">📋 复制对比链接分享</button>
+                    </div>
                 </div>
             `;
 
             compareContent.innerHTML = html;
+            const poster = document.getElementById('comparePosterBtn');
+            if (poster) poster.onclick = () => window.YijuPoster.openComparePoster(cities);
         }
 
         // 渲染雷达图
@@ -649,5 +655,7 @@
             loadComparison();
         });
     </script>
+<script src="/js/yiju-poster.js?v=20261228"></script>
+<script src="/js/mp-bridge.js?v=20261228"></script>
 </body>
 </html>

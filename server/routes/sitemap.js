@@ -67,24 +67,35 @@ router.get('/sitemap.xml', async (req, res) => {
     // 精选站内工具与经来源核验的城市资料页。
     // 仅加入已存在的永久静态页，避免Nginx静态与动态sitemap遗漏互相矛盾。
     const guides = [
-      { path: '/city-compare.html', changefreq: 'monthly' },
-      { path: '/verified-city-facts.html', changefreq: 'monthly' },
-      { path: '/zhangye-city-facts-2025.html', changefreq: 'monthly' },
-      { path: '/city-living-checklist.html', changefreq: 'monthly' },
-      { path: '/2025-city-evidence-atlas.html', changefreq: 'monthly' },
-      { path: '/2025-city-living-comparison.html', changefreq: 'monthly' },
-      { path: '/metric-dictionary.html', changefreq: 'monthly' },
-      { path: '/guides/low-rent-livable-cities.html', changefreq: 'monthly' },
-      { path: '/guides/warm-winter-cities.html', changefreq: 'monthly' },
-      { path: '/guides/coastal-livable-cities.html', changefreq: 'monthly' },
-      { path: '/guides/retirement-medical-cities.html', changefreq: 'monthly' }
+      { path: '/recommend.html', changefreq: 'weekly', priority: '0.9' },
+      { path: '/city-compare.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/verified-city-facts.html', changefreq: 'monthly', priority: '0.7' },
+      { path: '/zhangye-city-facts-2025.html', changefreq: 'monthly', priority: '0.7' },
+      { path: '/city-living-checklist.html', changefreq: 'monthly', priority: '0.7' },
+      { path: '/2025-city-evidence-atlas.html', changefreq: 'monthly', priority: '0.7' },
+      { path: '/2025-city-living-comparison.html', changefreq: 'monthly', priority: '0.7' },
+      { path: '/metric-dictionary.html', changefreq: 'monthly', priority: '0.7' },
+      { path: '/guides/low-rent-livable-cities.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/warm-winter-cities.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/coastal-livable-cities.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/retirement-medical-cities.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/weihai-vs-yantai.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/beihai-vs-zhanjiang.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/dali-vs-lijiang.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/panzhihua-vs-jinghong.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/zhuhai-vs-zhongshan-vs-huizhou.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/rent-under-500-cities.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/cool-summer-cities.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/digital-nomad-low-cost-cities.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/yunnan-livable-cities.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/fujian-coastal-cities.html', changefreq: 'monthly', priority: '0.8' }
     ];
     guides.forEach(guide => {
       sitemap += `  <url>
     <loc>${baseURL}${guide.path}</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>${guide.changefreq}</changefreq>
-    <priority>0.7</priority>
+    <priority>${guide.priority || '0.7'}</priority>
   </url>\n`;
     });
 

@@ -44,6 +44,26 @@ function buildRouter({ env = {}, cities = [
   };
 }
 
+function assertDiscoveryUrls(xml, host, previousCount) {
+  const additions = [
+    '/recommend.html',
+    '/guides/weihai-vs-yantai.html',
+    '/guides/beihai-vs-zhanjiang.html',
+    '/guides/dali-vs-lijiang.html',
+    '/guides/panzhihua-vs-jinghong.html',
+    '/guides/zhuhai-vs-zhongshan-vs-huizhou.html',
+    '/guides/rent-under-500-cities.html',
+    '/guides/cool-summer-cities.html',
+    '/guides/digital-nomad-low-cost-cities.html',
+    '/guides/yunnan-livable-cities.html',
+    '/guides/fujian-coastal-cities.html'
+  ];
+  for (const url of additions) {
+    assert.equal(xml.split(`<loc>${host}${url}</loc>`).length - 1, 1, url);
+  }
+  assert.equal((xml.match(/<url>/g) || []).length, previousCount + additions.length);
+}
+
 test('sitemap URL uses canonical Yiju host and W3C valid lastmod dates', async () => {
   const router = buildRouter({ env: { BASE_URL: 'https://tangping.com' } });
   assert.equal(router.endpoint, '/sitemap.xml');
@@ -55,7 +75,7 @@ test('sitemap URL uses canonical Yiju host and W3C valid lastmod dates', async (
   assert.match(response.body, /https:\/\/yiju\.zhibeimao\.com\/city-detail\.html\?id=951/);
   assert.doesNotMatch(response.body, /tangping\.com/);
   assert.match(response.body, /<lastmod>2025-11-30<\/lastmod>/);
-  assert.equal((response.body.match(/<url>/g) || []).length, 17);
+  assertDiscoveryUrls(response.body, 'https://yiju.zhibeimao.com', 17);
   assert.match(response.body, /zhangye-city-facts-2025\.html/);
   assert.match(response.body, /verified-city-facts\.html/);
   assert.match(response.body, /2025-city-living-comparison\.html/);
@@ -89,7 +109,7 @@ test('explicit staging sitemap host can be configured without editing public rob
   const router = buildRouter({ env: { SITEMAP_BASE_URL: 'https://staging.example.org' }, cities: [] });
   const response = await router.get();
   assert.match(response.body, /https:\/\/staging\.example\.org\//);
-  assert.equal((response.body.match(/<url>/g) || []).length, 15);
+  assertDiscoveryUrls(response.body, 'https://staging.example.org', 15);
 });
 
 // D14: the exact, genuinely updated Zhangye city URL gets a precise lastmod;

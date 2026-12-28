@@ -2,8 +2,11 @@
 const api = require('../../utils/api')
 const util = require('../../utils/util')
 
+const poster = require('../../utils/poster')
+
 Page({
   data: {
+    posterImagePath: '',
     cityType: 'china', // china 或 world
     allCities: [],
     availableCities: [],
@@ -118,6 +121,7 @@ Page({
     this.setData({
       allCities: allCities,
       availableCities: cities,
+      compareResult: [],
       selectedCities: newSelectedCities
     })
   },
@@ -163,10 +167,21 @@ Page({
   },
 
   // 分享
+  generatePoster() {
+    poster.generate.call(this, this.data.compareResult, true)
+  },
+
+  savePoster: poster.savePoster,
+
+  closePoster() {
+    this.setData({ posterImagePath: '' })
+  },
+
   onShareAppMessage() {
     const cityNames = this.data.compareResult.map(c => c.name).join(' vs ')
     return {
       title: cityNames ? `${cityNames} 宜居性价比PK对比` : '宜居城市对比工具｜房租、气候、医疗一表看清',
+      ...(this.data.posterImagePath ? { imageUrl: this.data.posterImagePath } : {}),
       path: '/pages/city-compare/city-compare'
     }
   },

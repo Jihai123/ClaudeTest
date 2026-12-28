@@ -2,8 +2,11 @@
 const api = require('../../utils/api')
 const util = require('../../utils/util')
 
+const poster = require('../../utils/poster')
+
 Page({
   data: {
+    posterImagePath: '',
     budgetOptions: [
       { value: 'low', label: '低成本躺平 (≤¥800)', icon: '💰' },
       { value: 'mid', label: '性价比平衡 (≤¥2000)', icon: '💵' },
@@ -98,6 +101,16 @@ Page({
     wx.switchTab({ url: '/pages/city-compare/city-compare' })
   },
 
+  generatePoster() {
+    poster.generate.call(this, this.data.matchedCities, false)
+  },
+
+  savePoster: poster.savePoster,
+
+  closePoster() {
+    this.setData({ posterImagePath: '' })
+  },
+
   onShareAppMessage() {
     const top = this.data.matchedCities[0]
     const title = top
@@ -105,6 +118,7 @@ Page({
       : '30秒测出最适合你的宜居/躺平城市'
     return {
       title,
+      ...(this.data.posterImagePath ? { imageUrl: this.data.posterImagePath } : {}),
       path: '/pages/recommend/recommend'
     }
   },

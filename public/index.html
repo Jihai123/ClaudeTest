@@ -1092,9 +1092,12 @@
             color: var(--white);
         }
 
+        .footer-topics { max-width:1400px; margin:0 auto 22px; padding-bottom:20px; border-bottom:1px solid #ffffff26; color:#cbd5e1; }
+        .footer-topics h2 { font-size:1rem; color:white; margin-bottom:12px; }
         .footer-links {
             display: flex;
-            gap: 1.5rem;
+            flex-wrap: wrap;
+            gap: .65rem 1.25rem;
         }
 
         .footer-link {
@@ -1469,17 +1472,32 @@
 
     <!-- Footer -->
     <footer class="footer">
-        <div class="footer-container">
-            <div class="footer-brand">
-                <span>🏙️</span>
-                <span>宜居城市指南</span>
-            </div>
+        <section class="footer-topics">
+            <h2>热门对比与选城专题</h2>
             <div class="footer-links">
                 <a href="/recommend.html" class="footer-link">30秒选城匹配</a>
                 <a href="/guides/low-rent-livable-cities.html" class="footer-link">低房租宜居小城</a>
                 <a href="/guides/warm-winter-cities.html" class="footer-link">暖冬宜居城市</a>
                 <a href="/guides/coastal-livable-cities.html" class="footer-link">海滨旅居城市</a>
                 <a href="/guides/retirement-medical-cities.html" class="footer-link">养老医疗选城</a>
+                <a href="/guides/weihai-vs-yantai.html" class="footer-link">威海与烟台</a>
+                <a href="/guides/beihai-vs-zhanjiang.html" class="footer-link">北海与湛江</a>
+                <a href="/guides/dali-vs-lijiang.html" class="footer-link">大理与丽江</a>
+                <a href="/guides/panzhihua-vs-jinghong.html" class="footer-link">攀枝花与景洪</a>
+                <a href="/guides/zhuhai-vs-zhongshan-vs-huizhou.html" class="footer-link">珠海、中山与惠州</a>
+                <a href="/guides/rent-under-500-cities.html" class="footer-link">月租500元以内城市</a>
+                <a href="/guides/cool-summer-cities.html" class="footer-link">夏季避暑城市</a>
+                <a href="/guides/digital-nomad-low-cost-cities.html" class="footer-link">数字游民低成本城市</a>
+                <a href="/guides/yunnan-livable-cities.html" class="footer-link">云南宜居城市</a>
+                <a href="/guides/fujian-coastal-cities.html" class="footer-link">福建沿海城市</a>
+            </div>
+        </section>
+        <div class="footer-container">
+            <div class="footer-brand">
+                <span>🏙️</span>
+                <span>宜居城市指南</span>
+            </div>
+            <div class="footer-links">
                 <a href="/verified-city-facts.html" class="footer-link">数据来源</a>
                 <a href="/city-living-checklist.html" class="footer-link">旅居养老选城清单</a>
                 <a href="/2025-city-evidence-atlas.html" class="footer-link">6城28项政府数据</a>
@@ -2152,5 +2170,6 @@
         document.addEventListener('DOMContentLoaded', init);
     </script>
     <script src="city-evidence-explorer.js?v=20261202-1800" defer></script>
+<script src="/js/mp-bridge.js?v=20261228"></script>
 </body>
 </html>

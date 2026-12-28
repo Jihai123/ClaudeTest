@@ -94,8 +94,9 @@
         .progress{font-size:.85rem;color:var(--green);font-weight:600}
         .results{margin-top:8px}
         .result-note{font-size:.85rem;color:var(--muted);margin:6px 0 16px}
-        .share-row{display:flex;justify-content:flex-end;margin-bottom:14px}
+        .share-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-bottom:14px}
         .share-btn{display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--primary);border:1px solid var(--primary);padding:9px 16px;border-radius:10px;font-weight:600;font-size:.88rem;cursor:pointer}
+        #posterBtn{background:var(--primary);color:#fff}
         .share-btn:hover{background:var(--primary-soft)}
         .city-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
         .city-card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .2s,transform .2s}
@@ -240,6 +241,7 @@
     <section class="results" id="results" hidden>
         <h2 id="resultsTitle">匹配结果</h2>
         <div class="share-row">
+            <button class="share-btn" id="posterBtn" type="button" disabled>🎨 生成分享海报图</button>
             <button class="share-btn" id="shareBtn" type="button">📋 复制匹配结果分享</button>
         </div>
         <div class="result-note">「参考月租」为历史字段、口径待核实（见 <a href="/metric-dictionary.html">指标口径字典</a>）；缺少数据不代表城市差。点击卡片区域或链接查看详情。</div>
@@ -271,6 +273,7 @@
         </a>
     </div>
 
+    <div data-yiju-mp-bridge="recommend"></div>
     <footer class="site-footer">
         <div class="footer-links">
             <a href="/">首页</a><a href="/city-compare.html">城市对比</a><a href="/city-living-checklist.html">选城核查清单</a><a href="/metric-dictionary.html">指标口径字典</a>
@@ -307,6 +310,7 @@
 
     var state = { budget: '', climate: '', preference: '' };
     var lastCities = [];
+    var lastLabels = {};
 
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
@@ -333,7 +337,7 @@
         return tags;
     }
     function score(c) {
-        var s = Number(c.layflat_score || c.overall_score || c.world_score || 0);
+        var s = Number(c.match_score || c.layflat_score || c.overall_score || c.world_score || 0);
         return (Number.isFinite(s) && s > 0) ? s.toFixed(1) : '—';
     }
 
@@ -360,6 +364,9 @@
             });
         });
         document.getElementById('matchBtn').addEventListener('click', runMatch);
+        document.getElementById('posterBtn').addEventListener('click', function () {
+            if (lastCities.length) window.YijuPoster.openRecommendPoster(lastCities, lastLabels);
+        });
         document.getElementById('shareBtn').addEventListener('click', shareResults);
     }
 
@@ -394,6 +401,13 @@
         results.hidden = false;
         results.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
+        lastCities = [];
+        document.getElementById('posterBtn').disabled = true;
+        lastLabels = {
+            budget: labelOf('budget', state.budget),
+            climate: labelOf('climate', state.climate),
+            preference: labelOf('preference', state.preference)
+        };
         var q = 'budget=' + encodeURIComponent(state.budget)
             + '&climate=' + encodeURIComponent(state.climate)
             + '&preference=' + encodeURIComponent(state.preference)
@@ -414,6 +428,7 @@
 
         if (cities && cities.length) {
             lastCities = cities;
+            document.getElementById('posterBtn').disabled = false;
             title.textContent = '为你匹配的 ' + cities.length + ' 座候选城市';
             renderResults(cities);
         } else {
@@ -459,7 +474,7 @@
     function shareResults() {
         if (!lastCities.length) { return; }
         var lines = ['易居城市 · 我的宜居城市匹配结果'];
-        lines.push('预算：' + labelOf('budget', state.budget) + ' · 气候：' + labelOf('climate', state.climate) + ' · 诉求：' + labelOf('preference', state.preference));
+        lines.push('预算：' + lastLabels.budget + ' · 气候：' + lastLabels.climate + ' · 诉求：' + lastLabels.preference);
         lines.push('');
         lastCities.forEach(function (c, i) {
             lines.push((i + 1) + '. ' + (c.name || '') + '（' + (c.province || '') + '）｜' + rentLabel(c) + '｜评分 ' + score(c));
@@ -507,5 +522,7 @@
     }
 })();
 </script>
+<script src="/js/yiju-poster.js?v=20261228"></script>
+<script src="/js/mp-bridge.js?v=20261228"></script>
 </body>
 </html>

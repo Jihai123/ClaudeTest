@@ -1,3 +1,5 @@
+@import "../../utils/poster.wxss";
+
 /* pages/city-compare/city-compare.wxss */
 
 /* 选择区域 */

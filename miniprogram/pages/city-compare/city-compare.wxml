@@ -48,6 +48,7 @@
 
   <!-- 对比结果 -->
   <view wx:if="{{compareResult.length > 0}}" class="result-section">
+    <button wx:if="{{compareResult.length >= 2}}" class="poster-primary" bindtap="generatePoster">🎨 生成分享海报</button>
     <!-- 维度对比图表 -->
     <view class="card">
       <view class="card-title">综合评分对比</view>
@@ -155,4 +156,15 @@
 
   <!-- 加载中 -->
   <view wx:if="{{loading}}" class="loading">加载中...</view>
+  <canvas type="2d" id="posterCanvas" class="poster-canvas-hidden" style="width: 750px; height: 1200px;" />
+  <view wx:if="{{posterImagePath}}" class="poster-mask">
+    <view class="poster-dialog">
+      <image class="poster-preview" src="{{posterImagePath}}" mode="aspectFit" show-menu-by-longpress="{{true}}" />
+      <view class="poster-actions">
+        <button class="poster-primary" bindtap="savePoster">保存到相册</button>
+        <button class="poster-secondary" open-type="share">发给微信好友</button>
+      </view>
+      <button class="poster-close" bindtap="closePoster">关闭</button>
+    </view>
+  </view>
 </view>
