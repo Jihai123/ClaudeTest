@@ -40,7 +40,7 @@ function loadDossierIndexSafe() {
 }
 
 function parseDossierRentMid(offRentStr) {
-  const nums = String(offRentStr || '').match(/\d{3,5}/g);
+  const nums = String(offRentStr || '').replace(/[,，]/g, '').match(/\d{3,5}/g);
   if (!nums || nums.length === 0) return null;
   const a = Number(nums[0]);
   const b = nums[1] ? Number(nums[1]) : a;
