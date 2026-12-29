@@ -104,21 +104,22 @@ Page({
     // 精选推荐城市（轮播）
     featuredCities: [],
 
-    // 预算区间
+    // 预算区间（单人参考月租）
     budgetRanges: [
-      { range: '0-500', label: '< ¥500', desc: '极致省钱', count: 0 },
-      { range: '500-800', label: '¥500-800', desc: '经济实惠', count: 0 },
-      { range: '800-1200', label: '¥800-1200', desc: '舒适生活', count: 0 },
-      { range: '1200-9999', label: '> ¥1200', desc: '品质享受', count: 0 }
+      { range: '0-500', label: '500元内', desc: '轻成本宝藏城', count: 0 },
+      { range: '500-1000', label: '500-1000元', desc: '经济舒居之选', count: 0 },
+      { range: '1000-2000', label: '1000-2000元', desc: '成熟宜居城', count: 0 },
+      { range: '2000-5000', label: '2000-5000元', desc: '品质旅居城', count: 0 }
     ],
 
-    // 榜单标签
+    // 榜单标签与清晰定位说明
     rankingTabs: [
-      { type: 'china_general', icon: '🏆', label: '宜居榜' },
-      { type: 'china_layflat', icon: '🏝️', label: '旅居榜' },
-      { type: 'world', icon: '🌍', label: '世界榜' }
+      { type: 'china_general', icon: '🏥', label: '养老定居榜', desc: '侧重医疗配套、四季均衡与长住稳妥' },
+      { type: 'china_layflat', icon: '🌿', label: '旅居度假榜', desc: '侧重气候体感、山海风光与慢生活体验' },
+      { type: 'world', icon: '🌍', label: '海外旅居榜', desc: '精选海外热门宜居与旅居目的地' }
     ],
     currentRankingTab: 'china_general',
+    currentRankingDesc: '侧重医疗配套、四季均衡与长住稳妥',
 
     // 榜单数据缓存
     rankingData: {
@@ -250,10 +251,10 @@ Page({
 
   async loadBudgetCounts() {
     const ranges = [
-      { range: '0-500', label: '< ¥500', desc: '极致省钱' },
-      { range: '500-800', label: '¥500-800', desc: '经济实惠' },
-      { range: '800-1200', label: '¥800-1200', desc: '舒适生活' },
-      { range: '1200-9999', label: '> ¥1200', desc: '品质享受' }
+      { range: '0-500', label: '500元内', desc: '轻成本宝藏城' },
+      { range: '500-1000', label: '500-1000元', desc: '经济舒居之选' },
+      { range: '1000-2000', label: '1000-2000元', desc: '成熟宜居城' },
+      { range: '2000-5000', label: '2000-5000元', desc: '品质旅居城' }
     ]
 
     try {
@@ -327,8 +328,10 @@ Page({
   // 切换榜单
   onRankingTabChange(e) {
     const type = e.currentTarget.dataset.type
+    const matched = this.data.rankingTabs.find(t => t.type === type)
     this.setData({
       currentRankingTab: type,
+      currentRankingDesc: matched ? matched.desc : '',
       currentRankingCities: this.data.rankingData[type] || []
     })
   },
@@ -342,14 +345,14 @@ Page({
       const result = await api.getCities({
         sort: 'overall_score',
         order: 'DESC',
-        limit: 6,
+        limit: 12,
         filters: JSON.stringify({ country: '中国' })
       })
 
-      // 从不同的城市中选取（避免与轮播重复）
-      const cities = (result.cities || [])
-        .slice(0, 6)
-        .map(city => this.processCity(city))
+      // 从第7-12名选取，避免与顶部精选推荐轮播重复
+      const raw = result.cities || []
+      const slice = raw.length > 6 ? raw.slice(6, 12) : raw.slice(0, 6)
+      const cities = slice.map(city => this.processCity(city))
 
       this.setData({ hotCities: cities })
     } catch (error) {
@@ -562,9 +565,11 @@ Page({
 
   onBudgetTap(e) {
     const range = e.currentTarget.dataset.range
+    const label = e.currentTarget.dataset.label || '按月租找城市'
+    const title = `月租 ${label} 城市`
 
     wx.navigateTo({
-      url: `/pages/city-list/city-list?title=按预算找城市&sort=avg_rent&order=ASC&filter=${encodeURIComponent(JSON.stringify({ rent: range }))}`
+      url: `/pages/city-list/city-list?title=${encodeURIComponent(title)}&sort=avg_rent&order=ASC&filter=${encodeURIComponent(JSON.stringify({ rent: range }))}`
     })
   },
 

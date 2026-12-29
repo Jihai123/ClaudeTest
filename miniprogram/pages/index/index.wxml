@@ -128,8 +128,9 @@
     <view class="section-header">
       <view class="section-title-wrap">
         <text class="section-icon">💰</text>
-        <text class="section-title">按预算找城市</text>
+        <text class="section-title">按月租找城市</text>
       </view>
+      <text class="section-hint">单人参考月租</text>
     </view>
 
     <view class="budget-grid">
@@ -139,6 +140,7 @@
         class="budget-card budget-card-{{index}}"
         bindtap="onBudgetTap"
         data-range="{{item.range}}"
+        data-label="{{item.label}}"
       >
         <text class="budget-label">{{item.label}}</text>
         <text class="budget-desc">{{item.desc}}</text>
@@ -169,6 +171,10 @@
         <text class="tab-icon">{{item.icon}}</text>
         <text class="tab-text">{{item.label}}</text>
       </view>
+    </view>
+
+    <view wx:if="{{currentRankingDesc}}" class="ranking-desc-bar">
+      <text>{{currentRankingDesc}}</text>
     </view>
 
     <!-- 榜单列表 -->

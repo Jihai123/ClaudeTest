@@ -297,6 +297,20 @@ page {
   font-weight: 500;
 }
 
+.section-hint {
+  font-size: 23rpx;
+  color: #64748b;
+}
+
+.ranking-desc-bar {
+  margin: -10rpx 0 20rpx;
+  padding: 12rpx 20rpx;
+  background: #f1f5f9;
+  border-radius: 12rpx;
+  font-size: 24rpx;
+  color: #475569;
+}
+
 .city-carousel {
   height: 420rpx;
   padding: 0 12rpx;

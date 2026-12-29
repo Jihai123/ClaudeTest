@@ -2,32 +2,32 @@
 <view class="container">
   <!-- 页面标题 -->
   <view class="page-header">
-    <text class="page-title">宜居城市榜单</text>
-    <text class="page-subtitle">基于多维度评分的综合排名</text>
+    <text class="page-title">易居城市榜单</text>
+    <text class="page-subtitle">{{subtitle}}</text>
   </view>
 
   <!-- 榜单类型切换 - 三个主榜单 -->
   <view class="tab-bar">
     <view
-      class="tab-item {{activeTab === 'world' ? 'active' : ''}}"
-      bindtap="onTabChange"
-      data-tab="world"
-    >
-      <text>🌍 世界榜</text>
-    </view>
-    <view
       class="tab-item {{activeTab === 'china' ? 'active' : ''}}"
       bindtap="onTabChange"
       data-tab="china"
     >
-      <text>🏙️ 中国综合榜</text>
+      <text>🏥 养老定居</text>
     </view>
     <view
       class="tab-item {{activeTab === 'layflat' ? 'active' : ''}}"
       bindtap="onTabChange"
       data-tab="layflat"
     >
-      <text>🏖️ 旅居城市榜</text>
+      <text>🌿 旅居度假</text>
+    </view>
+    <view
+      class="tab-item {{activeTab === 'world' ? 'active' : ''}}"
+      bindtap="onTabChange"
+      data-tab="world"
+    >
+      <text>🌍 海外旅居</text>
     </view>
   </view>
 

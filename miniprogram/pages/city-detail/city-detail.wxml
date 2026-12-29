@@ -46,8 +46,8 @@
           <text class="info-value">{{city.district}}</text>
         </view>
         <view wx:if="{{city.avg_rent && !dossier}}" class="info-item">
-          <text class="info-label">租金</text>
-          <text class="info-value highlight">¥{{city.avg_rent}}/月（参考）</text>
+          <text class="info-label">参考月租</text>
+          <text class="info-value highlight">¥{{city.avg_rent}}/月</text>
         </view>
         <view wx:if="{{dossier}}" class="info-item full-width">
           <text class="info-label">成熟小区一居室月租</text>
@@ -221,7 +221,7 @@
     <view wx:if="{{officialFacts && officialFacts.length > 0}}" class="city-evaluation card">
       <view class="evaluation-label">
         <text class="label-icon">📊</text>
-        <text>官方统计核验资料（{{officialFacts.length}}项）</text>
+        <text>官方统计核验资料</text>
       </view>
       <view class="basic-info" style="margin-top: 16rpx;">
         <view wx:for="{{officialFacts}}" wx:key="key" class="info-item">
@@ -239,7 +239,7 @@
       <view style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14rpx;">
         <view class="evaluation-label" style="margin-bottom:0;">
           <text class="label-icon">✅</text>
-          <text>实地选城核查清单（{{checklistDoneCount}}/6）</text>
+          <text>实地选城核查清单 · {{checklistDoneCount}}/6</text>
         </view>
         <text bindtap="onCopyPendingChecklist" style="font-size: 24rpx; color: #2563eb;">复制待办</text>
       </view>

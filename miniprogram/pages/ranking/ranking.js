@@ -4,7 +4,8 @@ const util = require('../../utils/util')
 
 Page({
   data: {
-    activeTab: 'china',  // 默认显示中国综合榜
+    activeTab: 'china',  // 默认显示养老定居榜
+    subtitle: '侧重医疗配套、四季均衡与长住稳妥',
     cities: [],
     loading: false
   },
@@ -22,11 +23,17 @@ Page({
 
   updateNavTitle() {
     const titles = {
-      china: '中国宜居城市榜 · 易居城市',
-      layflat: '低成本旅居养老榜 · 易居城市',
-      world: '世界宜居城市榜 · 易居城市'
+      china: '养老定居榜 · 易居城市',
+      layflat: '旅居度假榜 · 易居城市',
+      world: '海外旅居榜 · 易居城市'
     }
-    wx.setNavigationBarTitle({ title: titles[this.data.activeTab] || '宜居城市榜单' })
+    const subtitles = {
+      china: '侧重医疗配套、四季均衡与长住稳妥',
+      layflat: '侧重气候体感、山海风光与慢生活体验',
+      world: '精选海外热门宜居与旅居目的地'
+    }
+    this.setData({ subtitle: subtitles[this.data.activeTab] || subtitles.china })
+    wx.setNavigationBarTitle({ title: titles[this.data.activeTab] || '易居城市榜单' })
   },
 
   // 切换榜单类型
@@ -120,17 +127,17 @@ Page({
     switch (activeTab) {
       case 'world':
         displayScore = (city.world_score || 0).toFixed(1)
-        scoreLabel = '宜居指数'
+        scoreLabel = '旅居指数'
         break
 
       case 'china':
         displayScore = (city.overall_score || 0).toFixed(1)
-        scoreLabel = '综合评分'
+        scoreLabel = '定居指数'
         break
 
       case 'layflat':
         displayScore = (city.layflat_score || 0).toFixed(1)
-        scoreLabel = '躺平指数'
+        scoreLabel = '旅居指数'
         // 旅居榜显示月租金作为第二标签
         if (city.avg_rent) {
           return {
@@ -194,9 +201,9 @@ Page({
 
   onShareAppMessage() {
     const map = {
-      china: '中国宜居城市排行榜｜550+城气候、医疗与生活成本真实排行',
-      layflat: '全国低成本旅居养老榜｜千元月租宜居宝藏小城一览',
-      world: '世界宜居城市排行榜｜全球热门旅居与养老城市对比'
+      china: '养老定居榜｜气候、医疗与长住配套综合排行 · 易居城市',
+      layflat: '旅居度假榜｜山海风光、好气候与慢生活城市推荐 · 易居城市',
+      world: '海外旅居榜｜全球热门宜居与旅居目的地对比 · 易居城市'
     }
     return {
       title: map[this.data.activeTab] || map.china,
@@ -206,9 +213,9 @@ Page({
 
   onShareTimeline() {
     const map = {
-      china: '中国宜居城市排行榜 · 易居城市',
-      layflat: '全国低成本旅居养老榜 · 易居城市',
-      world: '世界宜居城市排行榜 · 易居城市'
+      china: '养老定居榜 · 易居城市',
+      layflat: '旅居度假榜 · 易居城市',
+      world: '海外旅居榜 · 易居城市'
     }
     return {
       title: map[this.data.activeTab] || map.china,
