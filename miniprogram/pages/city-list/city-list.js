@@ -15,6 +15,7 @@ Page({
     searchQuery: '',
     filters: {},
     budgetTier: '',
+    hasDossier: false,
     scope: 'china', // 'china' | 'world'
     isCoastal: false,
     listType: '',
@@ -50,8 +51,8 @@ Page({
     this.parseOptions(options)
 
     const navTitle = this.data.searchQuery
-      ? `${this.data.searchQuery}宜居城市 · 易居`
-      : `${this.data.pageTitle || '城市列表'} · 易居城市`
+      ? `${this.data.searchQuery}宜居城市`
+      : `${this.data.pageTitle || '城市列表'} · 宜居城市`
     wx.setNavigationBarTitle({ title: navTitle })
 
     // 加载省份/国家列表
@@ -151,6 +152,14 @@ Page({
       updates.budgetTier = decodeURIComponent(options.budget_tier)
     }
 
+    if (options.scope === 'world' || options.scope === 'china') {
+      updates.scope = options.scope
+    }
+
+    if (options.has_dossier === '1' || options.has_dossier === 'true') {
+      updates.hasDossier = true
+    }
+
     // 沿海城市
     if (options.coastal === 'true') {
       updates.isCoastal = true
@@ -188,67 +197,6 @@ Page({
         })
       }
 
-      // 构建API参数
-      const params = {
-        page: this.data.page,
-        limit: this.data.pageSize,
-        sort: this.data.sortField,
-        order: this.data.sortOrder
-      }
-
-      // 如果指定了榜单类型，添加到参数
-      if (this.data.listType) {
-        params.list_type = this.data.listType
-      }
-
-      // 构建筛选条件
-      const filters = { ...this.data.filters }
-
-      // 只有非世界榜才默认显示中国城市
-      if (!filters.country && this.data.listType !== 'world') {
-        filters.country = '中国'
-      }
-
-      // 省份筛选
-      if (this.data.selectedProvince) {
-        filters.province = this.data.selectedProvince
-      }
-
-      // 地区筛选
-      if (this.data.selectedRegion) {
-        filters.region = this.data.selectedRegion
-      }
-
-      // 处理搜索
-      if (this.data.searchQuery) {
-        const parsedFilters = this.parseSearchKeywords(this.data.searchQuery)
-
-        // 合并关键词筛选
-        if (parsedFilters.keywords) {
-          params.keywords = parsedFilters.keywords.join(',')
-        }
-
-        // 合并数值筛选
-        if (parsedFilters.filter) {
-          Object.assign(filters, parsedFilters.filter)
-        }
-
-        // 合并沿海城市筛选
-        if (parsedFilters.coastal) {
-          this.setData({ isCoastal: true })
-        }
-      }
-
-      // 【重构】处理沿海城市 - 使用数据库标签
-      if (this.data.isCoastal) {
-        filters.coastal = true
-      }
-
-      // 添加筛选参数
-      if (Object.keys(filters).length > 0) {
-        params.filters = JSON.stringify(filters)
-      }
-
       let result
       if (this.data.budgetTier) {
         const isWorld = this.data.scope === 'world'
@@ -262,8 +210,57 @@ Page({
           region: !isWorld ? (this.data.selectedRegion || '') : ''
         })
       } else {
-        // 调用API
-        result = await api.getCities(params)
+        // 全部搜索/筛选统一走 V3 去重目录接口：支持中文、省份、国家、全拼与首字母，修正生活成本极性
+        const v3Params = {
+          page: this.data.page,
+          limit: this.data.pageSize,
+          order: this.data.sortOrder,
+          lite: 1
+        }
+        const sortMap = {
+          overall_score: 'score',
+          layflat_score: 'score',
+          world_score: 'score',
+          living_cost: 'living_cost',
+          air_quality: 'air_quality',
+          medical_facilities: 'medical_facilities',
+          elderly_care: 'elderly_care'
+        }
+        v3Params.sort = sortMap[this.data.sortField] || 'score'
+
+        if (this.data.listType) v3Params.list_type = this.data.listType
+        if (this.data.hasDossier) v3Params.has_dossier = 1
+        if (this.data.selectedProvince) {
+          if (this.data.scope === 'world' || this.data.listType === 'world') {
+            v3Params.country = this.data.selectedProvince
+          } else {
+            v3Params.province = this.data.selectedProvince
+          }
+        }
+        if (this.data.selectedRegion) v3Params.region = this.data.selectedRegion
+
+        // 处理快捷标签传入的筛选
+        const baseFilters = this.data.filters || {}
+        if (baseFilters.elderly_care_min || baseFilters.medical_facilities_min) v3Params.elderly = 1
+        if (baseFilters.air_quality_min) v3Params.high_air = 1
+        if (baseFilters.living_cost_min || baseFilters.living_cost_max) v3Params.low_cost = 1
+
+        let queryCoastal = Boolean(this.data.isCoastal)
+        if (this.data.searchQuery) {
+          const parsed = this.parseSearchKeywords(this.data.searchQuery)
+          if (parsed.coastal) queryCoastal = true
+          if (parsed.low_cost) v3Params.low_cost = 1
+          if (parsed.high_air) v3Params.high_air = 1
+          if (parsed.elderly) v3Params.elderly = 1
+          if (parsed.keywords && parsed.keywords.length > 0) {
+            v3Params.search = parsed.keywords.join(' ')
+            // 搜具体地名时不强限国内，支持搜「清迈」「东京」等海外城
+            v3Params.scope = 'all'
+          }
+        }
+        if (queryCoastal) v3Params.coastal = 1
+
+        result = await api.getV3Catalog(v3Params)
       }
       const cities = result.cities || []
 
@@ -299,64 +296,35 @@ Page({
     }
   },
 
-  // 解析搜索关键词
+  // 解析搜索关键词（修正生活成本极性：低成本/便宜走 low_cost=1，避免反向搜出北上广）
   parseSearchKeywords(query) {
     const result = {
       keywords: [],
-      filter: {},
-      coastal: false
+      coastal: false,
+      low_cost: false,
+      high_air: false,
+      elderly: false
     }
 
-    const keywordMap = {
-      // 【重构】沿海城市 - 使用数据库标签
-      '看海': { coastal: true },
-      '海边': { coastal: true },
-      '沿海': { coastal: true },
-      // 养老相关
-      '养老': { filter: { elderly_care_min: 7 } },
-      '退休': { filter: { elderly_care_min: 7 } },
-      // 旅居相关
-      '旅居': { filter: { air_quality_min: 7, safety_min: 7 } },
-      // 成本相关
-      '性价比': { filter: { living_cost_max: 5 } },
-      '便宜': { filter: { living_cost_max: 5 } },
-      '低成本': { filter: { living_cost_max: 5 } },
-      // 工作相关
-      '数字游民': { filter: { employment_min: 6, living_cost_max: 7 } },
-      '远程工作': { filter: { employment_min: 6 } },
-      '工作': { filter: { employment_min: 6 } },
-      '就业': { filter: { employment_min: 7 } },
-      // 环境相关
-      '空气好': { filter: { air_quality_min: 8 } },
-      '空气': { filter: { air_quality_min: 7 } },
-      '安全': { filter: { safety_min: 8 } },
-      '适合女生': { filter: { safety_min: 8 } },
-      '单身女性': { filter: { safety_min: 9 } }
+    const q = String(query || '').trim()
+    if (/^(看海|海边|沿海|海滨)$/.test(q)) {
+      result.coastal = true
+      return result
+    }
+    if (/^(养老|退休|医疗|看病)$/.test(q)) {
+      result.elderly = true
+      return result
+    }
+    if (/^(性价比|便宜|低成本|轻成本|省钱)$/.test(q)) {
+      result.low_cost = true
+      return result
+    }
+    if (/^(空气好|空气|洗肺)$/.test(q)) {
+      result.high_air = true
+      return result
     }
 
-    // 检查是否匹配关键词
-    let matched = false
-    for (const [keyword, config] of Object.entries(keywordMap)) {
-      if (query.includes(keyword)) {
-        if (config.keywords) {
-          result.keywords.push(...config.keywords)
-        }
-        if (config.filter) {
-          Object.assign(result.filter, config.filter)
-        }
-        if (config.coastal) {
-          result.coastal = true
-        }
-        matched = true
-        break
-      }
-    }
-
-    // 如果没有匹配关键词，直接作为城市名搜索
-    if (!matched) {
-      result.keywords = [query]
-    }
-
+    result.keywords = [q]
     return result
   },
 
@@ -381,12 +349,13 @@ Page({
 
     return {
       ...city,
+      name: city.display_name || city.name,
       display_score: Number(score).toFixed(1),
       overall_score: Number(score).toFixed(1),
       scoreLabel,
       emoji: emotional.emoji,
       mainTag,
-      secondTag,
+      secondTag: city.has_dossier ? '深度实查' : secondTag,
       location: city.province || city.country || ''
     }
   },
@@ -407,7 +376,8 @@ Page({
 
   onClearSearch() {
     this.setData({
-      searchQuery: ''
+      searchQuery: '',
+      isCoastal: false
     })
     this.loadCities(true)
   },
@@ -527,6 +497,13 @@ Page({
     if (this.data.searchQuery) {
       pairs.push(`search=${encodeURIComponent(this.data.searchQuery)}`)
     }
+    if (this.data.budgetTier) {
+      pairs.push(`budget_tier=${encodeURIComponent(this.data.budgetTier)}`)
+      pairs.push(`scope=${encodeURIComponent(this.data.scope || 'china')}`)
+    }
+    if (this.data.hasDossier) {
+      pairs.push('has_dossier=1')
+    }
     if (this.data.listType) {
       pairs.push(`list_type=${encodeURIComponent(this.data.listType)}`)
     }
@@ -547,7 +524,7 @@ Page({
     const label = this.data.searchQuery ? `「${this.data.searchQuery}」相关` : (this.data.pageTitle || '精选宜居')
     const query = this.buildShareQuery()
     return {
-      title: `${label}城市清单｜查淡旺季房租、气候供暖与三甲医院`,
+      title: `${label}城市清单｜查淡旺季房租、气候供暖与三甲医院 · 宜居城市`,
       path: query ? `/pages/city-list/city-list?${query}` : '/pages/city-list/city-list'
     }
   },
@@ -555,7 +532,7 @@ Page({
   onShareTimeline() {
     const label = this.data.searchQuery ? `${this.data.searchQuery}宜居城市` : (this.data.pageTitle || '精选宜居城市')
     return {
-      title: `${label}清单 · 易居城市实查`,
+      title: `${label}清单 · 宜居城市实查`,
       query: this.buildShareQuery()
     }
   }

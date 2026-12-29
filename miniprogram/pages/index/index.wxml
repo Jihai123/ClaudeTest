@@ -52,7 +52,7 @@
     <view wx:if="{{dossierReady}}" class="sec">
       <view class="sec-h">
         <text class="sec-title">热门退休与旅居深度档案</text>
-        <text class="sec-hint">{{dossierCount}} 城实查</text>
+        <text class="sec-link" bindtap="onViewAllDossiers">全部 {{dossierCount}} 城 ›</text>
       </view>
       <scroll-view scroll-x class="chip-scroll">
         <view class="chip-row">

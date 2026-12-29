@@ -169,10 +169,10 @@ const getEmotionalScore = (score) => {
 const getCityPersonality = (city) => {
   const descriptions = []
 
-  // 判断生活成本
-  if (city.living_cost && city.living_cost <= 4) {
+  // 判断生活成本（数据库口径：分数越高表示越亲民/越便宜）
+  if (city.living_cost && city.living_cost >= 7.5) {
     descriptions.push('生活成本低')
-  } else if (city.living_cost >= 7) {
+  } else if (city.living_cost && city.living_cost <= 4.5) {
     descriptions.push('生活成本较高')
   }
 
@@ -267,25 +267,20 @@ const saveImage = (url) => {
   })
 }
 
-// 动态指标展示逻辑（只显示>0且排名前3的）
+// 动态指标展示逻辑（只显示>0且排名前3的；数据库口径全部为越高越友好）
 const getTopDimensions = (city) => {
   const dimensions = [
-    { key: 'air_quality', label: '空气质量', icon: '🌿', value: city.air_quality || 0, color: '#87A878' },
-    { key: 'safety', label: '安全指数', icon: '🛡️', value: city.safety || 0, color: '#4682B4' },
-    { key: 'elderly_care', label: '养老友好', icon: '🏥', value: city.elderly_care || 0, color: '#D4AF37' },
-    { key: 'living_cost', label: '生活成本', icon: '💰', value: city.living_cost || 0, inverted: true, color: '#51CF66' },
-    { key: 'employment', label: '就业机会', icon: '💼', value: city.employment || 0, color: '#FF6B6B' },
-    { key: 'medical_facilities', label: '医疗设施', icon: '⚕️', value: city.medical_facilities || 0, color: '#9370DB' }
+    { key: 'air_quality', label: '空气质量', icon: '🌿', value: Number(city.air_quality || 0), color: '#4E8A5E' },
+    { key: 'safety', label: '安全指数', icon: '🛡️', value: Number(city.safety || 0), color: '#3F7E93' },
+    { key: 'elderly_care', label: '养老友好', icon: '🏥', value: Number(city.elderly_care || 0), color: '#A88A5A' },
+    { key: 'living_cost', label: '性价比高', icon: '💰', value: Number(city.living_cost || 0), color: '#2E6B63' },
+    { key: 'employment', label: '就业机会', icon: '💼', value: Number(city.employment || 0), color: '#C27A4E' },
+    { key: 'medical_facilities', label: '医疗设施', icon: '⚕️', value: Number(city.medical_facilities || 0), color: '#2E6B63' }
   ]
 
   return dimensions
     .filter(d => d.value > 0)
-    .sort((a, b) => {
-      // 生活成本是反向指标，分数越低越好
-      if (a.inverted) return a.value - b.value
-      if (b.inverted) return b.value - a.value
-      return b.value - a.value
-    })
+    .sort((a, b) => b.value - a.value)
     .slice(0, 3)
 }
 
@@ -293,52 +288,36 @@ const getTopDimensions = (city) => {
 const getSemanticTags = (city) => {
   const tags = []
 
-  if ((city.safety || 0) >= 9) {
-    tags.push({ text: '单身女性友好', color: '#87A878' })
+  if ((city.safety || 0) >= 8.5) {
+    tags.push({ text: '安全感强', color: '#4E8A5E' })
   }
 
-  if ((city.air_quality || 0) >= 9) {
-    tags.push({ text: '呼吸天堂', color: '#4682B4' })
+  if ((city.air_quality || 0) >= 8.5) {
+    tags.push({ text: '空气优良', color: '#3F7E93' })
   }
 
-  if ((city.elderly_care || 0) >= 8) {
-    tags.push({ text: '康养胜地', color: '#D4AF37' })
+  if ((city.elderly_care || 0) >= 7.5) {
+    tags.push({ text: '康养友好', color: '#A88A5A' })
   }
 
   if ((city.employment || 0) >= 8) {
-    tags.push({ text: '机会之城', color: '#FF6B6B' })
+    tags.push({ text: '就业活跃', color: '#C27A4E' })
   }
 
-  if ((city.living_cost || 0) <= 3 && (city.overall_score || 0) >= 70) {
-    tags.push({ text: '性价比之王', color: '#51CF66' })
+  const score10 = calibrateScore(city)
+  if ((city.living_cost || 0) >= 8 && score10 >= 7.5) {
+    tags.push({ text: '性价比突出', color: '#2E6B63' })
   }
 
-  if ((city.medical_facilities || 0) >= 8) {
-    tags.push({ text: '医疗完善', color: '#9370DB' })
+  if ((city.medical_facilities || 0) >= 7.5) {
+    tags.push({ text: '医疗完善', color: '#2E6B63' })
   }
 
   return tags.slice(0, 2) // 最多显示2个
 }
 
-// 根据城市名生成封面图（临时方案，实际应该从后端获取）
-const getCityImage = (cityName) => {
-  const cityImages = {
-    '成都': 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=800',
-    '杭州': 'https://images.unsplash.com/photo-1559564484-e48bf5e37589?w=800',
-    '苏州': 'https://images.unsplash.com/photo-1564594022564-4c52cbfda6dd?w=800',
-    '厦门': 'https://images.unsplash.com/photo-1598947195055-a87e0e0fdd7b?w=800',
-    '青岛': 'https://images.unsplash.com/photo-1607002714961-0e3e4b1b7e3f?w=800',
-    '大理': 'https://images.unsplash.com/photo-1581888227599-779811939961?w=800',
-    '丽江': 'https://images.unsplash.com/photo-1599809275671-b5942cabc7a2?w=800',
-    '西安': 'https://images.unsplash.com/photo-1587561449-bda1dc1c8edb?w=800',
-    '上海': 'https://images.unsplash.com/photo-1548919973-5cef591cdbc9?w=800',
-    '北京': 'https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=800',
-    '深圳': 'https://images.unsplash.com/photo-1543731068-391649f6d03d?w=800',
-    '广州': 'https://images.unsplash.com/photo-1529065618223-930025c00eb7?w=800'
-  }
-
-  return cityImages[cityName] || 'https://images.unsplash.com/photo-1514565131-fce0801e5785?w=800'
-}
+// 停用国内易裂图的 Unsplash 外链，由卡片渲染品牌渐变占位
+const getCityImage = () => ''
 
 // 统一 10 分制校准评分（与后端 V3 评分口径一致：消除 0 分、消除海外 100 分制混用、消除躺平榜虚高 overall_score）
 const calibrateScore = (city, preferredListType = '') => {

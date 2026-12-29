@@ -46,7 +46,7 @@ test('approved city has consistent server-rendered metadata at both mounts', asy
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /text\/html; charset=utf-8/i);
     const html = await response.text();
-    const title = '张掖市宜居吗？甘肃省房租、气候、医疗与真实数据｜易居城市';
+    const title = '张掖市宜居吗？甘肃省房租、气候、医疗与真实数据｜宜居城市';
     const url = 'https://yiju.zhibeimao.com/city-detail.html?id=951';
     assert.ok(html.includes(`<title id="pageTitle">${title}</title>`));
     assert.ok(html.includes(`<link rel="canonical" id="canonicalUrl" href="${url}">`));

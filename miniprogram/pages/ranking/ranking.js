@@ -43,9 +43,9 @@ Page({
 
   updateNavTitle() {
     const titles = {
-      china: '养老定居榜 · 易居城市',
-      layflat: '旅居度假榜 · 易居城市',
-      world: '海外旅居榜 · 易居城市'
+      china: '养老定居榜 · 宜居城市',
+      layflat: '旅居度假榜 · 宜居城市',
+      world: '海外旅居榜 · 宜居城市'
     }
     const subtitles = {
       china: '侧重医疗配套、四季均衡与长住稳妥，适合打算长住的家庭',
@@ -53,13 +53,13 @@ Page({
       world: '精选签证友好、生活舒心的海外热门宜居目的地'
     }
     this.setData({ subtitle: subtitles[this.data.activeTab] || subtitles.china })
-    wx.setNavigationBarTitle({ title: titles[this.data.activeTab] || '易居城市榜单' })
+    wx.setNavigationBarTitle({ title: titles[this.data.activeTab] || '宜居城市榜单' })
   },
 
   onTabChange(e) {
     const tab = e.currentTarget.dataset.tab
     if (!tab || tab === this.data.activeTab) return
-    this.setData({ activeTab: tab, activeFilter: 'all' })
+    this.setData({ activeTab: tab, activeFilter: 'all', allCities: [], displayCities: [], loading: true })
     this.updateNavTitle()
     this.loadRanking()
   },
@@ -74,40 +74,41 @@ Page({
     const { allCities, activeFilter } = this.data
     let list = allCities
     if (activeFilter === 'sea') {
-      list = allCities.filter(c =>
-        (c.distance_to_sea != null && Number(c.distance_to_sea) <= 50) ||
-        (Array.isArray(c.tags) && c.tags.some(t => /海|coastal/i.test(`${t.tag_key || ''}${t.tag_name || ''}`)))
-      )
+      list = allCities.filter(c => c.is_coastal === true)
     } else if (activeFilter === 'air') {
       list = allCities.filter(c => Number(c.air_quality || 0) >= 8)
     } else if (activeFilter === 'med') {
-      list = allCities.filter(c => Number(c.medical_facilities || 0) >= 7 || Number(c.elderly_care || 0) >= 7)
+      list = allCities.filter(c => Number(c.medical_facilities || 0) >= 6.5 || Number(c.elderly_care || 0) >= 6.5)
     } else if (activeFilter === 'lowrent') {
-      list = allCities.filter(c => Number(c.avg_rent || 0) > 0 && Number(c.avg_rent) <= 1000)
+      list = allCities.filter(c => c.rent_verified && c.budget_tier === '1')
     }
     this.setData({ displayCities: list })
   },
 
   async loadRanking() {
-    const cacheKey = `yiju_ranking_${this.data.activeTab}`
+    const activeTab = this.data.activeTab
+    const cacheKey = `yiju_ranking_v3_${activeTab}`
+    let hasCached = false
     try {
       const cached = wx.getStorageSync(cacheKey)
       if (Array.isArray(cached) && cached.length > 0) {
-        this.setData({ allCities: cached })
+        hasCached = true
+        this.setData({ allCities: cached, loading: false })
         this.applyFilter()
       }
     } catch (e) {}
 
-    if (this.data.allCities.length === 0) this.setData({ loading: true })
+    if (!hasCached) this.setData({ loading: true })
 
     try {
-      const params = this.getRankingParams()
-      const result = await api.getCities(params)
+      const listType = activeTab === 'world' ? 'world' : (activeTab === 'layflat' ? 'china_layflat' : 'china_general')
+      const result = await api.getV3Catalog({ list_type: listType, limit: 100, lite: 1 })
+      if (this.data.activeTab !== activeTab) return
       const processedCities = (result.cities || []).map((city, index) => this.processCityData(city, index))
       this.setData({ allCities: processedCities, loading: false })
       this.applyFilter()
       try {
-        wx.setStorageSync(cacheKey, processedCities.slice(0, 120))
+        wx.setStorageSync(cacheKey, processedCities.slice(0, 100))
       } catch (e) {}
     } catch (error) {
       console.error('加载榜单失败:', error)
@@ -150,7 +151,8 @@ Page({
 
     return {
       ...city,
-      mainTag,
+      name: city.display_name || city.name,
+      mainTag: city.has_dossier ? '实查档案' : mainTag,
       secondTag,
       rentBadge: util.formatRentLabel(city),
       displayScore,
@@ -170,9 +172,9 @@ Page({
 
   onShareAppMessage() {
     const map = {
-      china: '养老定居榜｜气候、医疗与长住配套综合排行 · 易居城市',
-      layflat: '旅居度假榜｜山海风光、好气候与慢生活城市推荐 · 易居城市',
-      world: '海外旅居榜｜全球热门宜居与旅居目的地对比 · 易居城市'
+      china: '养老定居榜｜气候、医疗与长住配套综合排行 · 宜居城市',
+      layflat: '旅居度假榜｜山海风光、好气候与慢生活城市推荐 · 宜居城市',
+      world: '海外旅居榜｜全球热门宜居与旅居目的地对比 · 宜居城市'
     }
     return {
       title: map[this.data.activeTab] || map.china,
@@ -182,9 +184,9 @@ Page({
 
   onShareTimeline() {
     const map = {
-      china: '养老定居榜 · 易居城市',
-      layflat: '旅居度假榜 · 易居城市',
-      world: '海外旅居榜 · 易居城市'
+      china: '养老定居榜 · 宜居城市',
+      layflat: '旅居度假榜 · 宜居城市',
+      world: '海外旅居榜 · 宜居城市'
     }
     return {
       title: map[this.data.activeTab] || map.china,

@@ -9,20 +9,20 @@
       </view>
       <view class="account-meta">
         <view class="account-name">{{userInfo.nickname || userInfo.username || '微信用户'}}</view>
-        <view class="account-desc">已收藏 {{favoriteCities.length}} 座心仪城市</view>
+        <view class="account-desc">☁️ 已开启云端同步 · 收藏 {{favoriteCities.length}} 城换机不丢</view>
       </view>
       <button class="logout-btn" bindtap="onLogout">退出</button>
     </view>
 
     <view wx:else class="account-guest">
       <view class="guest-row">
-        <view class="account-avatar guest">易</view>
+        <view class="account-avatar guest">宜</view>
         <view class="guest-info">
-          <view class="guest-title">欢迎使用易居城市</view>
-          <view class="guest-desc">无需登录即可查城市、做对比；收藏与核查清单保存在本机</view>
+          <view class="guest-title">欢迎使用宜居城市</view>
+          <view class="guest-desc">登录后可云端同步收藏城市、核查清单与对比列表</view>
         </view>
       </view>
-      <button class="login-btn" bindtap="onLogin">登录账号</button>
+      <button class="login-btn" bindtap="onLogin">登录同步数据</button>
     </view>
   </view>
 
@@ -41,7 +41,8 @@
   <view class="section-card">
     <view class="section-header">
       <text class="section-title">我收藏的城市</text>
-      <text class="section-count">{{favoriteCities.length}} 城</text>
+      <text wx:if="{{favoriteCities.length >= 2}}" class="section-action" bindtap="onCompareFavorites">一键对比 ›</text>
+      <text wx:else class="section-count">{{favoriteCities.length}} 城</text>
     </view>
 
     <view wx:if="{{favoriteCities.length > 0}}" class="city-list">
@@ -97,7 +98,7 @@
       <text class="menu-arrow">›</text>
     </view>
     <view class="menu-row last" bindtap="onAboutTap">
-      <text class="menu-label">关于易居城市</text>
+      <text class="menu-label">关于宜居城市</text>
       <text class="menu-arrow">›</text>
     </view>
   </view>

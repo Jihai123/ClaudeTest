@@ -9,14 +9,14 @@
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>30秒测出你的天选宜居/躺平城市 - 易居城市</title>
-    <meta name="description" content="30秒测出你的天选宜居/躺平城市：选择月租预算、气候偏好与核心生活诉求，匹配最适合你的城市。历史租金仅作参考月租，不臆造城市数据与评分。">
+    <title>30秒测出你的天选宜居/旅居城市 - 宜居城市</title>
+    <meta name="description" content="30秒测出你的天选宜居/旅居城市：选择月租预算、气候偏好与核心生活诉求，匹配最适合你的城市。">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://yiju.zhibeimao.com/recommend.html">
 
     <!-- Open Graph -->
     <meta property="og:type" content="article">
-    <meta property="og:site_name" content="易居城市">
+    <meta property="og:site_name" content="宜居城市">
     <meta property="og:title" content="30秒测出你的天选宜居/躺平城市">
     <meta property="og:description" content="选择月租预算、气候偏好与核心生活诉求，匹配最适合你的城市。">
     <meta property="og:url" content="https://yiju.zhibeimao.com/recommend.html">
@@ -32,8 +32,8 @@
         "description": "选择月租预算、气候偏好与核心生活诉求，匹配最适合你的城市。",
         "datePublished": "2026-12-28",
         "dateModified": "2026-12-28",
-        "author": {"@type": "Organization", "name": "易居城市"},
-        "publisher": {"@type": "Organization", "name": "易居城市", "url": "https://yiju.zhibeimao.com/"},
+        "author": {"@type": "Organization", "name": "宜居城市"},
+        "publisher": {"@type": "Organization", "name": "宜居城市", "url": "https://yiju.zhibeimao.com/"},
         "mainEntityOfPage": {"@type": "WebPage", "@id": "https://yiju.zhibeimao.com/recommend.html"},
         "about": {
             "@type": "ItemList",
@@ -49,7 +49,7 @@
     </script>
 
     <style>
-        :root{--primary:#2563eb;--primary-dark:#1d4ed8;--primary-soft:#eff6ff;--ink:#1e293b;--muted:#64748b;--bg:#f8fafc;--card:#ffffff;--line:#e2e8f0;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;}
+        :root{--primary:#2E6B63;--primary-dark:#1F514A;--primary-soft:#E3EEEA;--ink:#26241F;--muted:#5F5A52;--bg:#F6F2EA;--card:#ffffff;--line:#ECE5D9;--green:#4E8A5E;--green-soft:#E3EFE6;--amber:#C27A4E;--amber-soft:#F7EADF;}
         *{box-sizing:border-box}
         html{scroll-behavior:smooth}
         body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.75;-webkit-font-smoothing:antialiased}
@@ -134,7 +134,7 @@
 <body>
 <header class="site-header">
     <nav class="site-nav">
-        <a class="brand" href="/"><span class="brand-mark">易</span>易居城市</a>
+        <a class="brand" href="/"><span class="brand-mark">宜</span>宜居城市</a>
         <div class="nav-links">
             <a href="/">首页</a>
             <a href="/city-compare.html">城市对比</a>
@@ -164,7 +164,7 @@
         <div class="options" data-group="budget">
             <div class="option" data-value="low" role="button" tabindex="0" aria-pressed="false">
                 <span class="opt-icon">💰</span>
-                <span class="opt-body"><span class="opt-label">低成本躺平</span><span class="opt-sub">预算 ≤ ¥800/月</span></span>
+                <span class="opt-body"><span class="opt-label">低成本轻居</span><span class="opt-sub">已实查淡季 ≤ ¥1000/月</span></span>
             </div>
             <div class="option" data-value="mid" role="button" tabindex="0" aria-pressed="false">
                 <span class="opt-icon">💵</span>
@@ -278,7 +278,7 @@
         <div class="footer-links">
             <a href="/">首页</a><a href="/city-compare.html">城市对比</a><a href="/city-living-checklist.html">选城核查清单</a><a href="/metric-dictionary.html">指标口径字典</a>
         </div>
-        易居城市 · 城市生活与旅居决策平台 · 更新于 2026-12-28<br>
+        宜居城市 · 城市生活与旅居决策平台 · 更新于 2026-12-29<br>
         匹配结果仅供探索，历史租金与评分不构成本站对任何城市生活成本的承诺。
     </footer>
 </div>
@@ -323,8 +323,9 @@
         return c.image_url || '';
     }
     function rentLabel(c) {
+        if (c && c.rent_range_label) return c.rent_range_label;
         var n = Number(c && c.avg_rent);
-        return (Number.isFinite(n) && n > 0) ? ('参考月租 ¥' + n + '/月') : '租金待核实';
+        return (Number.isFinite(n) && n >= 500) ? ('参考月租 ¥' + n + '/月') : '实租详见档案';
     }
     function reasons(c) {
         if (Array.isArray(c.match_reasons) && c.match_reasons.length) {
@@ -337,9 +338,24 @@
         return tags;
     }
     function score(c) {
-        var s = Number(c.match_score || c.layflat_score || c.overall_score || c.world_score || 0);
-        return (Number.isFinite(s) && s > 0) ? s.toFixed(1) : '—';
+        var s = Number(c.calibrated_score || c.match_score || c.layflat_score || c.overall_score || c.world_score || 0);
+        if (!Number.isFinite(s) || s <= 0) return '—';
+        return (s > 10 ? s / 10 : s).toFixed(1);
     }
+    function addCityToCompare(cityId) {
+        var id = Number(cityId);
+        if (!id) return;
+        var list = [];
+        try { list = JSON.parse(localStorage.getItem('compareCities') || '[]'); } catch (_) {}
+        if (!Array.isArray(list)) list = [];
+        if (list.indexOf(id) === -1) {
+            list.push(id);
+            if (list.length > 4) list = list.slice(-4);
+            localStorage.setItem('compareCities', JSON.stringify(list));
+        }
+        window.location.href = '/city-compare.html?ids=' + list.join(',');
+    }
+    window._yijuAddCompare = addCityToCompare;
 
     function initOptions() {
         var groups = document.querySelectorAll('.options[data-group]');
@@ -412,19 +428,17 @@
             + '&climate=' + encodeURIComponent(state.climate)
             + '&preference=' + encodeURIComponent(state.preference)
             + '&limit=6';
-        var candidates = [
-            BASE + '/api/cities/match?' + q,
-            BASE + '/api/cities?list_type=china_layflat&limit=6'
-        ];
-
         var cities = null;
-        for (var i = 0; i < candidates.length; i++) {
-            try {
-                var data = await fetchJson(candidates[i]);
-                var got = data && (data.cities || data.matches || data.data);
-                if (Array.isArray(got) && got.length) { cities = got; break; }
-            } catch (e) { /* try next source */ }
-        }
+        var relaxList = [];
+        try {
+            var data = await fetchJson(BASE + '/api/cities/match?' + q);
+            var got = data && (data.cities || data.matches || data.data);
+            if (Array.isArray(got) && got.length) {
+                cities = got;
+            } else if (data && Array.isArray(data.relax_suggestions)) {
+                relaxList = data.relax_suggestions;
+            }
+        } catch (e) { /* network error */ }
 
         if (cities && cities.length) {
             lastCities = cities;
@@ -433,8 +447,30 @@
             renderResults(cities);
         } else {
             lastCities = [];
-            title.textContent = '匹配结果';
-            grid.innerHTML = '<div class="empty" style="grid-column:1/-1">暂时无法获取匹配结果，请稍后重试，或直接查看下方专题指南。</div>';
+            title.textContent = '当前条件组合暂无完全匹配的城市';
+            var relaxHtml = relaxList.length
+                ? '<div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">'
+                  + relaxList.map(function (item) {
+                      return '<button type="button" class="share-btn" data-relax="' + esc(item.field) + '">' + esc(item.label) + '</button>';
+                  }).join('')
+                  + '</div>'
+                : '';
+            grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><p>同时满足这 3 个条件的实查城市较少，我们不会塞不相关的城市凑数。你可以点击下方放宽其中一项重新匹配：</p>' + relaxHtml + '</div>';
+            grid.querySelectorAll('[data-relax]').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    var field = b.getAttribute('data-relax');
+                    state[field] = 'any';
+                    var grp = document.querySelector('.options[data-group="' + field + '"]');
+                    if (grp) {
+                        grp.querySelectorAll('.option').forEach(function (o) {
+                            var match = o.getAttribute('data-value') === 'any';
+                            o.classList.toggle('selected', match);
+                            o.setAttribute('aria-pressed', match ? 'true' : 'false');
+                        });
+                    }
+                    runMatch();
+                });
+            });
         }
         btn.disabled = false;
         btn.textContent = '重新匹配';
@@ -444,8 +480,8 @@
         var grid = document.getElementById('resultGrid');
         grid.innerHTML = cities.map(function (c, i) {
             var img = imageUrl(c);
-            var name = esc(c.name || ('城市 ' + c.id));
-            var init = esc((c.name || '城').slice(0, 1));
+            var name = esc(c.display_name || c.name || ('城市 ' + c.id));
+            var init = esc((c.display_name || c.name || '城').slice(0, 1));
             var rs = reasons(c);
             var tagHtml = rs.length
                 ? rs.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('')
@@ -463,8 +499,8 @@
                 + '<div class="city-foot"><span class="rent">' + esc(rentLabel(c)) + '</span><span class="score">⭐ ' + score(c) + '</span></div>'
                 + '<div class="city-links">'
                 + '<a href="/city-detail.html?id=' + encodeURIComponent(c.id) + '">城市详情</a>'
-                + '<a href="/city-compare.html">加入对比</a>'
-                + '<a href="/city-living-checklist.html?cityId=' + encodeURIComponent(c.id) + '&cityName=' + encodeURIComponent(c.name || '') + '">核查清单</a>'
+                + '<a href="/city-compare.html?ids=' + encodeURIComponent(c.id) + '" onclick="event.preventDefault();window._yijuAddCompare(' + Number(c.id) + ');">加入对比</a>'
+                + '<a href="/city-living-checklist.html?cityId=' + encodeURIComponent(c.id) + '&cityName=' + encodeURIComponent(c.display_name || c.name || '') + '">核查清单</a>'
                 + '</div>'
                 + '</div>'
                 + '</article>';
@@ -473,7 +509,7 @@
 
     function shareResults() {
         if (!lastCities.length) { return; }
-        var lines = ['易居城市 · 我的宜居城市匹配结果'];
+        var lines = ['宜居城市 · 我的宜居城市匹配结果'];
         lines.push('预算：' + lastLabels.budget + ' · 气候：' + lastLabels.climate + ' · 诉求：' + lastLabels.preference);
         lines.push('');
         lastCities.forEach(function (c, i) {

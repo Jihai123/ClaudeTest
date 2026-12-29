@@ -15,7 +15,7 @@ const redirects = new Map([
 function notFound(res) {
   return res.status(404).type('html').send(`<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="robots" content="noindex"><title>城市未找到｜易居城市</title></head>
+<meta name="robots" content="noindex"><title>城市未找到｜宜居城市</title></head>
 <body><main><h1>找不到这个城市</h1><a href="/">返回首页</a></main></body></html>`);
 }
 
@@ -37,7 +37,7 @@ function describe(city) {
 }
 
 function render(html, city) {
-  const title = `${city.name}宜居吗？${city.province || ''}房租、气候、医疗与真实数据｜易居城市`;
+  const title = `${city.name}宜居吗？${city.province || ''}房租、气候、医疗与真实数据｜宜居城市`;
   const description = describe(city);
   const url = `https://yiju.zhibeimao.com/city-detail.html?id=${city.id}`;
   const schema = {

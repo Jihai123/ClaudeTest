@@ -72,6 +72,16 @@ function ensureV3Schema(db) {
       await db.run(`CREATE INDEX IF NOT EXISTS idx_v3_ratings_city ON city_v3_ratings(city_id, status)`);
       await db.run(`CREATE INDEX IF NOT EXISTS idx_v3_ratings_guest ON city_v3_ratings(city_id, guest_hash, relation)`);
       await db.run(`CREATE INDEX IF NOT EXISTS idx_v3_ratings_user ON city_v3_ratings(city_id, user_id, relation)`);
+      await db.run(`
+        CREATE TABLE IF NOT EXISTS user_city_sync (
+          user_id INTEGER PRIMARY KEY,
+          favorites_json TEXT NOT NULL DEFAULT '[]',
+          checklists_json TEXT NOT NULL DEFAULT '{}',
+          compare_ids_json TEXT NOT NULL DEFAULT '[]',
+          elder_mode INTEGER NOT NULL DEFAULT 0,
+          updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
     })().catch((err) => {
       schemaReadyPromise = null;
       throw err;
@@ -123,6 +133,37 @@ function classifyRatingTier({ isLoggedIn, relation, stayDuration, staySeasons, d
   return { tier: 'user_member', weight: TIER_WEIGHTS.user_member, label: '登录用户' };
 }
 
+function computeIntrinsicLayflatScore(city) {
+  // Purely intrinsic multi-dimension score (NO dossier existence bias):
+  // Climate 30% + Environment (air + nature) 25% + Cost (capped at 9.0 so bogus ¥200 rents cannot inflate) 18%
+  // + Livability/Amenities (elderly + employment + slow_pace) 15% + Medical safety net 12%
+  const climate = Number(city.climate_score || city.climate || 0);
+  const air = Number(city.air_quality || 0);
+  const nature = Number(city.nature || 0);
+  const cost = Number(city.living_cost || city.rent_cost || 0);
+  const med = Number(city.medical_facilities || 0);
+  const elderly = Number(city.elderly_care || 0);
+  const emp = Number(city.employment || 0);
+  const slow = Number(city.slow_pace || 0);
+
+  const hasDims = climate > 0 || air > 0 || med > 0 || elderly > 0 || cost > 0;
+  if (!hasDims) return null;
+
+  const cScore = climate > 0 ? clamp(climate, 4.0, 9.5) : 5.5;
+  const envParts = [air, nature].filter(v => v > 0);
+  const envScore = clamp(envParts.length ? envParts.reduce((a, b) => a + b, 0) / envParts.length : 6.5, 4.0, 9.5);
+  const costScore = clamp(cost > 0 ? Math.min(cost, 9.0) : 7.0, 4.5, 9.0);
+  const amenParts = [elderly, emp, slow].filter(v => v > 0);
+  const amenScore = clamp(amenParts.length ? amenParts.reduce((a, b) => a + b, 0) / amenParts.length : 5.0, 3.5, 9.2);
+  const medScore = clamp(med > 0 ? med : 4.0, 2.5, 9.5);
+
+  let raw = cScore * 0.30 + envScore * 0.25 + costScore * 0.18 + amenScore * 0.15 + medScore * 0.12;
+  if (medScore < 3.5) raw -= (3.5 - medScore) * 0.25;
+  if (cScore < 5.8) raw -= (5.8 - cScore) * 0.20;
+
+  return round1(clamp(raw * 1.08, 5.2, 9.2));
+}
+
 function calibrateRawScore(city) {
   const listType = city.list_type || 'china_general';
   if (listType === 'world') {
@@ -132,8 +173,13 @@ function calibrateRawScore(city) {
     return round1(clamp(w > 0 ? w : BAYESIAN_PRIOR, 5.0, 9.8));
   }
   if (listType === 'china_layflat') {
-    // Always use layflat_score (avoid legacy inflated overall_score=9 on small towns)
+    // Use intrinsic multi-dimension score when DB dimensions exist so fake cheap rents cannot dominate
+    const intrinsic = computeIntrinsicLayflatScore(city);
     const lf = Number(city.layflat_score || 0);
+    if (intrinsic != null && lf > 0) {
+      return round1(clamp(intrinsic * 0.78 + lf * 0.22, 5.0, 9.4));
+    }
+    if (intrinsic != null) return intrinsic;
     if (lf > 0) return round1(clamp(lf, 5.0, 9.5));
     const ov = Number(city.overall_score || BAYESIAN_PRIOR);
     return round1(clamp(ov, 5.0, 9.5));
@@ -305,6 +351,7 @@ async function getCitiesV3ScoresBatch(db, cities) {
 module.exports = {
   TIER_WEIGHTS,
   RANKING_WEIGHTS,
+  computeIntrinsicLayflatScore,
   calibrateRawScore,
   ensureV3Schema,
   classifyRatingTier,

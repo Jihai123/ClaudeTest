@@ -1,12 +1,12 @@
 <!--pages/login/login.wxml-->
-<view class="login-container">
+<view class="login-container {{elderMode ? 'elder-mode' : ''}}">
   <!-- 顶部装饰 -->
   <view class="header">
     <view class="logo">
       <text class="logo-icon">🏠</text>
     </view>
     <text class="title">宜居城市</text>
-    <text class="subtitle">发现你的理想居住地</text>
+    <text class="subtitle">登录后云端同步收藏城市、核查清单与对比方案</text>
   </view>
 
   <!-- 登录方式切换 -->

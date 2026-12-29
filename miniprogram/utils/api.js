@@ -79,6 +79,26 @@ class API {
     return this.get('/cities/by-budget', params)
   }
 
+  // V3 统一去重城市目录/搜索/榜单（支持中文、省份、拼音与首字母）
+  getV3Catalog(params = {}) {
+    return this.get('/cities/v3/catalog', params)
+  }
+
+  // V3 深度多城对比聚合（含实查9维 + 一句话帮你选）
+  getV3Compare(ids = []) {
+    const idStr = Array.isArray(ids) ? ids.join(',') : String(ids || '')
+    return this.get('/cities/v3/compare', { ids: idStr })
+  }
+
+  // 登录用户云端同步
+  getUserSync() {
+    return this.get('/cities/user-sync')
+  }
+
+  saveUserSync(payload = {}) {
+    return this.put('/cities/user-sync', payload)
+  }
+
   // 获取城市V3评分与统计
   getCityV3Ratings(id) {
     return this.get(`/cities/${id}/v3-ratings`)

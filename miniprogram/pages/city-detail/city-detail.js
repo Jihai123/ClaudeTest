@@ -111,9 +111,31 @@ Page({
       }
       wx.setStorageSync('favoriteCities', next)
       this.setData({ isFavorite: !exists })
+      if (app.globalData.token && app.syncCloudUserData) {
+        app.syncCloudUserData('replace')
+      }
     } catch (e) {
       util.showToast('操作失败')
     }
+  },
+
+  onAddToCompare() {
+    const cityId = Number(this.data.cityId || (this.data.city && this.data.city.id))
+    if (!cityId) return
+    let ids = []
+    try {
+      ids = wx.getStorageSync('compareCityIds') || []
+    } catch (e) {}
+    if (!Array.isArray(ids)) ids = []
+    ids = ids.map(Number).filter(n => Number.isInteger(n) && n > 0)
+    if (!ids.includes(cityId)) {
+      ids.push(cityId)
+      if (ids.length > 4) ids = ids.slice(-4)
+    }
+    try {
+      wx.setStorageSync('pendingCompareIds', ids)
+    } catch (e) {}
+    wx.switchTab({ url: '/pages/city-compare/city-compare' })
   },
 
   saveRecentVisitItem(city, scoreText) {
@@ -156,6 +178,9 @@ Page({
       wx.setStorageSync(`yiju_checklist_${this.data.cityId}`, saved)
     } catch (err) {}
     this.setData({ checklistItems, checklistDoneCount })
+    if (app.globalData.token && app.syncCloudUserData) {
+      app.syncCloudUserData('replace')
+    }
   },
 
   onCopyPendingChecklist() {
@@ -288,7 +313,7 @@ Page({
 
       if (city.name) {
         wx.setNavigationBarTitle({
-          title: `${city.name}养老旅居实查 · 易居城市`
+          title: `${city.display_name || city.name}养老旅居实查 · 宜居城市`
         })
       }
 
@@ -377,7 +402,7 @@ Page({
 
   // 原生转发直接带上「综合分 + 双人月花销/淡季月租」
   onShareAppMessage() {
-    const cityName = (this.data.dossier && this.data.dossier.name) || this.data.city.name || '易居城市'
+    const cityName = (this.data.dossier && this.data.dossier.name) || this.data.city.display_name || this.data.city.name || '宜居城市'
     const score = this.data.v3Display.combined || this.data.city.display_score || '8.0'
     const d = this.data.dossier
     if (d) {
@@ -400,10 +425,10 @@ Page({
   },
 
   onShareTimeline() {
-    const cityName = (this.data.dossier && this.data.dossier.name) || this.data.city.name || '易居城市'
+    const cityName = (this.data.dossier && this.data.dossier.name) || this.data.city.display_name || this.data.city.name || '宜居城市'
     const score = this.data.v3Display.combined || this.data.city.display_score || '8.0'
     return {
-      title: `${cityName}综合分${score} · 退休旅居深度档案 · 易居城市`,
+      title: `${cityName}综合分${score} · 退休旅居深度档案 · 宜居城市`,
       query: `id=${this.data.cityId}`
     }
   }

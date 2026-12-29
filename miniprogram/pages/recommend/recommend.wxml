@@ -1,8 +1,8 @@
-<!--pages/recommend/recommend.wxml-->
-<view class="container">
+<!--pages/recommend/recommend.wxml - V3 Warm Editorial + Elder Mode-->
+<view class="container {{elderMode ? 'elder-mode' : ''}}">
   <view class="page-header">
     <text class="page-title">30秒测出你的天选宜居城市</text>
-    <text class="page-subtitle">结合真实气候、参考房租与官方核验资料智能匹配</text>
+    <text class="page-subtitle">结合真实冬季气候、已实查淡季房租与三甲配套智能匹配</text>
   </view>
 
   <view class="questionnaire">
@@ -79,56 +79,68 @@
   </view>
 
   <!-- 匹配结果区 -->
-  <view wx:if="{{hasMatched}}" style="margin-top: 28rpx;">
-    <view style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16rpx; padding: 0 8rpx;">
-      <text style="font-size: 32rpx; font-weight: 700; color: #0f172a;">为你匹配到 {{matchedCities.length}} 座城市</text>
-      <button open-type="share" size="mini" type="primary" style="margin:0; border-radius: 30rpx;">转发测试结果</button>
+  <view wx:if="{{hasMatched}}" class="result-section">
+    <view class="result-head">
+      <text class="result-title">为你匹配到 {{matchedCities.length}} 座城市</text>
+      <button open-type="share" size="mini" class="mini-share-btn">转发结果</button>
     </view>
 
     <button wx:if="{{matchedCities.length >= 1}}" class="poster-primary" bindtap="generatePoster">🎨 生成分享海报</button>
-    <view wx:if="{{matchedCities.length === 0}}" class="question-card" style="text-align:center; color:#64748b;">
-      暂无完全匹配的城市，试试放宽预算或气候条件
+
+    <view wx:if="{{matchedCities.length === 0}}" class="question-card empty-relax">
+      <view class="empty-relax-txt">同时满足这 3 个条件的实查城市较少，我们不塞无关城市凑数。可一键放宽其中一项再测：</view>
+      <view class="relax-list">
+        <view
+          wx:for="{{relaxSuggestions}}"
+          wx:key="field"
+          class="relax-chip"
+          bindtap="onRelaxCondition"
+          data-field="{{item.field}}"
+        >{{item.label}}</view>
+      </view>
     </view>
 
     <view
       wx:for="{{matchedCities}}"
       wx:key="id"
-      class="question-card"
-      style="margin-bottom: 20rpx; padding: 24rpx;"
+      class="question-card match-card"
       data-id="{{item.id}}"
       bindtap="onTapCity"
     >
-      <view style="display:flex; justify-content:space-between; align-items:flex-start;">
-        <view style="flex:1;">
-          <view style="display:flex; align-items:center; gap: 12rpx;">
-            <text style="font-size: 34rpx; font-weight: 700; color: #1e293b;">{{item.name}}</text>
-            <text wx:if="{{item.province}}" style="font-size: 24rpx; color: #64748b;">{{item.province}}</text>
+      <view class="match-top">
+        <view class="match-info">
+          <view class="match-name-row">
+            <text class="match-name">{{item.display_name || item.name}}</text>
+            <text wx:if="{{item.province}}" class="match-prov">{{item.province}}</text>
           </view>
-          <view style="margin-top: 10rpx; display:flex; flex-wrap:wrap; gap: 12rpx; font-size: 24rpx;">
-            <text style="color:#2563eb; font-weight:600;">{{item.rent_text}}</text>
-            <text wx:if="{{item.temp_text}}" style="color:#475569;">· {{item.temp_text}}</text>
+          <view class="match-meta-row">
+            <text class="match-rent">{{item.rent_text}}</text>
+            <text wx:if="{{item.temp_text}}" class="match-temp">· {{item.temp_text}}</text>
           </view>
         </view>
-        <view style="background:#eff6ff; color:#2563eb; padding: 8rpx 18rpx; border-radius: 16rpx; font-weight: 700; font-size: 28rpx;">
-          {{item.display_score}}分
-        </view>
+        <view class="match-score-pill">{{item.display_score}}分</view>
       </view>
 
-      <view wx:if="{{item.match_reasons.length > 0}}" style="margin-top: 14rpx; display:flex; flex-wrap:wrap; gap: 10rpx;">
+      <view wx:if="{{item.match_reasons.length > 0}}" class="reason-list">
         <text
           wx:for="{{item.match_reasons}}"
           wx:for-item="reason"
           wx:key="*this"
-          style="background:#f1f5f9; color:#334155; font-size: 22rpx; padding: 6rpx 14rpx; border-radius: 10rpx;"
+          class="reason-chip"
         >{{reason}}</text>
       </view>
-      <view style="margin-top: 14rpx; font-size: 22rpx; color: #94a3b8;">点击查看详情、官方核验资料与6项实地核查清单 →</view>
+
+      <view class="match-foot">
+        <text class="match-hint">查看深度档案与小区 ›</text>
+        <text class="match-cmp-btn" catchtap="onAddCompare" data-id="{{item.id}}">⚖️ 加入对比</text>
+      </view>
     </view>
 
-    <view style="text-align:center; margin-top: 16rpx; padding-bottom: 40rpx;">
-      <button bindtap="onGoCompare" size="mini" style="border-radius: 30rpx; background:#f1f5f9; color:#334155;">去对比两座心仪城市</button>
+    <view wx:if="{{matchedCities.length >= 2}}" class="compare-all-wrap">
+      <button class="compare-all-btn" bindtap="onCompareTopTwo">一键对比前两座推荐城</button>
     </view>
   </view>
+
   <canvas type="2d" id="posterCanvas" class="poster-canvas-hidden" style="width: 750px; height: 1200px;" />
   <view wx:if="{{posterImagePath}}" class="poster-mask">
     <view class="poster-dialog">

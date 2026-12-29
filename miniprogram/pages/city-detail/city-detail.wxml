@@ -296,12 +296,15 @@
     </view>
   </view>
 
-  <!-- 底部悬浮操作栏（收藏 + 分享给家人） -->
+  <!-- 底部悬浮操作栏（收藏 + 加入对比 + 分享） -->
   <view wx:if="{{!loading}}" class="fab-bar">
     <view class="fab-btn ghost {{isFavorite ? 'fav-on' : ''}}" bindtap="onToggleFavorite">
-      <text>{{isFavorite ? '★ 已收藏' : '☆ 收藏城市'}}</text>
+      <text>{{isFavorite ? '★ 已收藏' : '☆ 收藏'}}</text>
     </view>
-    <button class="fab-btn pri" open-type="share">转发给家人朋友</button>
+    <view class="fab-btn ghost" bindtap="onAddToCompare">
+      <text>⚖️ 对比</text>
+    </view>
+    <button class="fab-btn pri" open-type="share">转发给家人</button>
   </view>
 
   <!-- 底部半屏抽屉：V3 评分透明说明 -->
@@ -314,13 +317,13 @@
       </view>
       <scroll-view scroll-y class="dr-body">
         <view class="dr-formula">
-          <text class="dr-p">综合分由客观五维数据和真实口碑共同决定</text>
+          <text class="dr-p">综合分以客观五维数据为基底，并随官网实住口碑样本动态加权融合</text>
           <view class="dr-eq">
-            <view class="eq-col"><text class="eq-num pri">{{v3Display.combined}}</text><text class="eq-lbl">综合分</text></view>
-            <text class="eq-op">=</text>
+            <view class="eq-col"><text class="eq-num pri">{{v3Display.combined}}</text><text class="eq-lbl">当前综合分</text></view>
+            <text class="eq-op">｜</text>
             <view class="eq-col"><text class="eq-num">{{v3Display.objective}}</text><text class="eq-lbl">客观五维</text></view>
-            <text class="eq-op">+</text>
-            <view class="eq-col"><text class="eq-num accent">{{v3Display.reputation}}</text><text class="eq-lbl">真实口碑</text></view>
+            <text class="eq-op">·</text>
+            <view class="eq-col"><text class="eq-num accent">{{v3Display.reputation}}</text><text class="eq-lbl">口碑参考</text></view>
           </view>
         </view>
 
@@ -335,13 +338,13 @@
         </view>
 
         <view class="dr-sec">
-          <view class="dr-h4">不同身份的评价权重</view>
+          <view class="dr-h4">不同样本的口碑权重</view>
           <view class="wtier-row">
-            <view class="wtier-box"><text class="wt-num">0.35</text><text class="wt-lbl">游客住过或去过</text></view>
-            <view class="wtier-box"><text class="wt-num pri">1.00</text><text class="wt-lbl">登录用户评价</text></view>
-            <view class="wtier-box"><text class="wt-num accent">1.80</text><text class="wt-lbl">实住深度用户</text></view>
+            <view class="wtier-box"><text class="wt-num">0.35</text><text class="wt-lbl">短住去过</text></view>
+            <view class="wtier-box"><text class="wt-num pri">1.00</text><text class="wt-lbl">登录用户</text></view>
+            <view class="wtier-box"><text class="wt-num accent">1.80</text><text class="wt-lbl">实住深度</text></view>
           </view>
-          <text class="dr-p">点击「想去」仅计入热度，不影响分数。实住深度用户通过写清居住时长、季节、片区月租与真实感受来认证，不收集合同与证件。</text>
+          <text class="dr-p">实住样本需写清居住时长、季节、片区月租与真实感受，不收集合同与证件，防刷分更客观。</text>
         </view>
 
         <view class="dr-sec">

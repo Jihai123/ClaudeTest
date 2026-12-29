@@ -1,170 +1,161 @@
-<!--pages/city-compare/city-compare.wxml-->
-<view class="container">
-  <view class="page-title">城市对比</view>
-  <view class="page-desc">选择2-5个城市进行对比分析</view>
-
-  <!-- 城市选择 -->
-  <view class="selection-section card">
-    <view class="card-title">选择城市</view>
-
-    <!-- 标签切换 -->
-    <view class="tabs">
-      <view class="tab {{cityType === 'china' ? 'active' : ''}}" bindtap="onTabChange" data-type="china">
-        中国城市
-      </view>
-      <view class="tab {{cityType === 'world' ? 'active' : ''}}" bindtap="onTabChange" data-type="world">
-        国际城市
-      </view>
-    </view>
-
-    <view class="cities-grid">
-      <view
-        wx:for="{{availableCities}}"
-        wx:key="id"
-        class="city-checkbox {{item.selected ? 'selected' : ''}}"
-        bindtap="onCitySelect"
-        data-id="{{item.id}}"
-      >
-        <view class="checkbox-icon">{{item.selected ? '✓' : ''}}</view>
-        <text class="city-name">{{item.name}}</text>
-        <text class="city-province" wx:if="{{item.province && item.province !== 'null'}}">{{item.province}}</text>
-      </view>
-    </view>
-
-    <view class="selection-info">
-      已选择 {{selectedCities.length}} 个城市
-      <text wx:if="{{selectedCities.length >= 2}}" class="text-success"> (可以对比)</text>
-      <text wx:else class="text-secondary"> (至少选择2个)</text>
-    </view>
-
-    <button
-      class="btn btn-primary btn-block"
-      disabled="{{selectedCities.length < 2}}"
-      bindtap="onCompare"
-    >
-      开始对比
-    </button>
+<!--pages/city-compare/city-compare.wxml - V3 Smart Multi-City Comparison-->
+<view class="cmp-page {{elderMode ? 'elder-mode' : ''}}">
+  <!-- 顶部标题 -->
+  <view class="cmp-head">
+    <view class="cmp-title">城市横向对比</view>
+    <view class="cmp-sub">挑 2 至 4 座备选城，房租、供暖、看海、三甲与劝退点一屏看清</view>
   </view>
 
-  <!-- 对比结果 -->
-  <view wx:if="{{compareResult.length > 0}}" class="result-section">
-    <button wx:if="{{compareResult.length >= 2}}" class="poster-primary" bindtap="generatePoster">🎨 生成分享海报</button>
-    <!-- 维度对比图表 -->
-    <view class="card">
-      <view class="card-title">综合评分对比</view>
-      <view class="score-bars">
+  <!-- 热门组合一键 PK -->
+  <view class="cmp-card">
+    <view class="card-h">热门旅居组合一键 PK</view>
+    <scroll-view scroll-x class="preset-scroll">
+      <view class="preset-row">
         <view
-          wx:for="{{compareResult}}"
-          wx:key="id"
-          class="score-bar-item"
-        >
-          <view class="city-name-small">{{item.name}}</view>
-          <view class="bar-container">
-            <view class="bar-fill" style="{{item.barStyle}}"></view>
-            <text class="bar-value">{{item.overall_score}}</text>
-          </view>
-        </view>
+          wx:for="{{presets}}"
+          wx:key="label"
+          class="preset-chip"
+          bindtap="onTapPreset"
+          data-ids="{{item.ids}}"
+        >{{item.label}}</view>
       </view>
+    </scroll-view>
+
+    <!-- 一键导入收藏 -->
+    <view wx:if="{{favoriteCount > 0}}" class="fav-import-row" bindtap="onImportFavorites">
+      <text class="fav-import-txt">★ 导入我收藏的城市（{{favoriteCount}} 城）</text>
+      <text class="fav-import-go">一键对比 ›</text>
+    </view>
+  </view>
+
+  <!-- 已选城市与搜索添加 -->
+  <view class="cmp-card">
+    <view class="card-h-row">
+      <text class="card-h">已选城市 {{selectedIds.length}}/4</text>
+      <text wx:if="{{selectedIds.length > 0}}" class="clear-link" bindtap="onClearAll">清空</text>
     </view>
 
-    <!-- 详细数据对比表 -->
-    <view class="card">
-      <view class="card-title">详细数据对比</view>
-      <scroll-view scroll-x class="compare-table">
-        <view class="table">
+    <view wx:if="{{selectedCities.length > 0}}" class="picked-row">
+      <view wx:for="{{selectedCities}}" wx:key="id" class="picked-pill">
+        <text class="picked-name">{{item.display_name || item.name}}</text>
+        <text class="picked-x" bindtap="onRemoveCity" data-id="{{item.id}}">×</text>
+      </view>
+    </view>
+    <view wx:else class="picked-empty">点上方热门组合，或在下方搜城市加入对比</view>
+
+    <!-- 实时搜索选城 -->
+    <view class="search-box">
+      <text class="search-ico">🔍</text>
+      <input
+        class="search-inp"
+        placeholder="搜城市名、省份或拼音添加对比"
+        value="{{searchQuery}}"
+        bindinput="onSearchInput"
+        confirm-type="search"
+        bindconfirm="onSearchConfirm"
+      />
+      <text wx:if="{{searchQuery}}" class="search-clr" bindtap="onClearSearch">✕</text>
+    </view>
+
+    <view wx:if="{{searchResults.length > 0}}" class="cand-grid">
+      <view
+        wx:for="{{searchResults}}"
+        wx:key="id"
+        class="cand-chip {{item.picked ? 'on' : ''}}"
+        bindtap="onToggleCandidate"
+        data-id="{{item.id}}"
+      >
+        <text class="cand-name">{{item.display_name || item.name}}</text>
+        <text class="cand-sub">{{item.province || item.country}} · {{item.scoreText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 对比结果区 -->
+  <view wx:if="{{loading}}" class="loading-box">正在加载深度对比档案...</view>
+
+  <view wx:if="{{!loading && compareCities.length >= 2}}" class="result-wrap">
+    <!-- 一句话帮你选 -->
+    <view wx:if="{{verdict && verdict.summary}}" class="verdict-card">
+      <view class="verdict-tag">一句话帮你选</view>
+      <view class="verdict-text">{{verdict.summary}}</view>
+    </view>
+
+    <!-- 核心维度横排对照表 -->
+    <view class="cmp-card table-card">
+      <view class="card-h">核心生活与成本横排对照</view>
+      <scroll-view scroll-x class="tbl-scroll">
+        <view class="tbl">
           <!-- 表头 -->
-          <view class="table-row header">
-            <view class="table-cell">指标</view>
-            <view wx:for="{{compareResult}}" wx:key="id" class="table-cell">
-              {{item.name}}
+          <view class="tbl-row tbl-head">
+            <view class="tbl-cell lbl-cell">对比项</view>
+            <view
+              wx:for="{{compareCities}}"
+              wx:key="id"
+              class="tbl-cell city-col-head"
+              bindtap="onGoDetail"
+              data-id="{{item.id}}"
+            >
+              <text class="col-city-name">{{item.display_name || item.name}}</text>
+              <text class="col-city-score">{{item.scoreText}} 分</text>
             </view>
           </view>
 
-          <!-- 各项维度 -->
-          <view class="table-row">
-            <view class="table-cell label">综合评分</view>
-            <view wx:for="{{compareResult}}" wx:key="id" class="table-cell">
-              {{item.overall_score || 0}}
-            </view>
-          </view>
-
-          <view class="table-row">
-            <view class="table-cell label">生活成本</view>
-            <view wx:for="{{compareResult}}" wx:key="id" class="table-cell">
-              {{item.living_cost || 0}}
-            </view>
-          </view>
-
-          <view class="table-row">
-            <view class="table-cell label">空气质量</view>
-            <view wx:for="{{compareResult}}" wx:key="id" class="table-cell">
-              {{item.air_quality || 0}}
-            </view>
-          </view>
-
-          <view class="table-row">
-            <view class="table-cell label">医疗设施</view>
-            <view wx:for="{{compareResult}}" wx:key="id" class="table-cell">
-              {{item.medical_facilities || 0}}
-            </view>
-          </view>
-
-          <view class="table-row">
-            <view class="table-cell label">就业机会</view>
-            <view wx:for="{{compareResult}}" wx:key="id" class="table-cell">
-              {{item.employment || 0}}
-            </view>
-          </view>
-
-          <view class="table-row">
-            <view class="table-cell label">安全指数</view>
-            <view wx:for="{{compareResult}}" wx:key="id" class="table-cell">
-              {{item.safety || 0}}
-            </view>
-          </view>
-
-          <view class="table-row">
-            <view class="table-cell label">适合养老</view>
-            <view wx:for="{{compareResult}}" wx:key="id" class="table-cell">
-              {{item.elderly_care || 0}}
-            </view>
-          </view>
-
-          <view class="table-row">
-            <view class="table-cell label">人口</view>
-            <view wx:for="{{compareResult}}" wx:key="id" class="table-cell">
-              {{item.population_text}}
-            </view>
-          </view>
-
-          <view class="table-row">
-            <view class="table-cell label">GDP</view>
-            <view wx:for="{{compareResult}}" wx:key="id" class="table-cell">
-              {{item.gdp_text}}
+          <!-- 各实操维度行 -->
+          <view wx:for="{{compareRows}}" wx:key="label" class="tbl-row">
+            <view class="tbl-cell lbl-cell">{{item.label}}</view>
+            <view wx:for="{{item.values}}" wx:for-item="val" wx:key="cityId" class="tbl-cell val-cell {{val.highlight ? 'hl' : ''}}">
+              <text>{{val.text}}</text>
             </view>
           </view>
         </view>
       </scroll-view>
     </view>
-  </view>
 
-  <!-- 空状态 -->
-  <view wx:if="{{!loading && availableCities.length === 0}}" class="empty">
-    <view class="empty-icon">🏙️</view>
-    <text class="empty-text">暂无可对比的城市</text>
-  </view>
-
-  <!-- 加载中 -->
-  <view wx:if="{{loading}}" class="loading">加载中...</view>
-  <canvas type="2d" id="posterCanvas" class="poster-canvas-hidden" style="width: 750px; height: 1200px;" />
-  <view wx:if="{{posterImagePath}}" class="poster-mask">
-    <view class="poster-dialog">
-      <image class="poster-preview" src="{{posterImagePath}}" mode="aspectFit" show-menu-by-longpress="{{true}}" />
-      <view class="poster-actions">
-        <button class="poster-primary" bindtap="savePoster">保存到相册</button>
-        <button class="poster-secondary" open-type="share">发给微信好友</button>
+    <!-- 推荐小区一键复制看在租 -->
+    <view wx:if="{{hasAnyCompounds}}" class="cmp-card">
+      <view class="card-h">推荐小区 · 点击复制去贝壳或安居客查在租</view>
+      <view wx:for="{{compareCities}}" wx:key="id" wx:if="{{item.compounds && item.compounds.length > 0}}" class="comp-group">
+        <view class="comp-city-title">{{item.display_name || item.name}}</view>
+        <view
+          wx:for="{{item.compounds}}"
+          wx:for-item="cp"
+          wx:key="name"
+          class="comp-item"
+          bindtap="onCopyCompound"
+          data-city="{{item.display_name || item.name}}"
+          data-district="{{cp.district}}"
+          data-name="{{cp.name}}"
+        >
+          <view class="comp-top">
+            <text class="comp-name">{{cp.name}}</text>
+            <text class="comp-copy">复制小区名</text>
+          </view>
+          <view class="comp-meta">{{cp.district}} · {{cp.rent || '实租详见房源'}}{{cp.highlight ? ' · ' + cp.highlight : ''}}</view>
+        </view>
       </view>
-      <button class="poster-close" bindtap="closePoster">关闭</button>
+    </view>
+
+    <!-- 底部操作：生成海报 + 转发给家人 -->
+    <view class="share-actions">
+      <button class="act-btn ghost" bindtap="generatePoster">生成对比海报</button>
+      <button class="act-btn pri" open-type="share">转发这份对比</button>
     </view>
   </view>
+
+  <view wx:elif="{{!loading && compareCities.length === 1}}" class="hint-card">
+    已选 1 座城，再选 1 座就能生成完整横排对比与选城结论
+  </view>
+
+  <!-- 海报预览弹层 -->
+  <view wx:if="{{posterImagePath}}" class="poster-mask" bindtap="closePoster">
+    <view class="poster-dialog" catchtap="stopPropagation">
+      <image class="poster-img" src="{{posterImagePath}}" mode="widthFix" />
+      <view class="poster-btns">
+        <button class="act-btn ghost" bindtap="closePoster">关闭</button>
+        <button class="act-btn pri" bindtap="savePoster">保存到相册</button>
+      </view>
+    </view>
+  </view>
+  <canvas type="2d" id="posterCanvas" class="poster-canvas"></canvas>
 </view>

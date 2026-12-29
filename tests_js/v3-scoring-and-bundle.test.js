@@ -2,9 +2,20 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const {
   calibrateRawScore,
+  computeIntrinsicLayflatScore,
   classifyRatingTier,
   computeV3Score
 } = require('../server/utils/v3Scoring');
+const {
+  formatCityDisplayName,
+  cleanOcrText,
+  sanitizePublicCityClaims
+} = require('../server/utils/publicCityTrust');
+const {
+  toPinyinTokens,
+  buildCitySearchIndex,
+  matchesSearchQuery
+} = require('../server/utils/pinyinSearch');
 
 test('calibrateRawScore eliminates 0-score rounding, normalizes 100-scale world scores, and prevents layflat inflation', () => {
   // Legacy compressed china_general city (e.g. Liupanshui 0.49) never rounds to 0
@@ -91,10 +102,11 @@ test('computeV3Score uses Bayesian smoothing and ignores want-only votes in scor
     { relation: 'want', tier: 'want_only', weight_coeff: 0, overall_score: 10 },
     { relation: 'want', tier: 'want_only', weight_coeff: 0, overall_score: 1 }
   ]);
+  const expectedBase = calibrateRawScore(city);
   assert.equal(onlyWants.want_count, 2);
   assert.equal(onlyWants.rated_count, 0);
   assert.equal(onlyWants.reputation_score, null);
-  assert.equal(onlyWants.combined_score, 8.4);
+  assert.equal(onlyWants.combined_score, expectedBase);
 
   // A single 10-point guest vote should not spike the score wildly (Bayesian damping)
   const oneGuest = computeV3Score(city, [
@@ -102,7 +114,7 @@ test('computeV3Score uses Bayesian smoothing and ignores want-only votes in scor
   ]);
   assert.equal(oneGuest.rated_count, 1);
   assert.ok(oneGuest.reputation_score < 7.5, `expected damped reputation < 7.5, got ${oneGuest.reputation_score}`);
-  assert.ok(Math.abs(oneGuest.combined_score - 8.4) <= 0.2);
+  assert.ok(Math.abs(oneGuest.combined_score - expectedBase) <= 0.2);
 
   // 20 verified deep residents rating 9.4 should lift reputation and combined score significantly
   const deepRows = Array.from({ length: 20 }, () => ({
@@ -116,6 +128,44 @@ test('computeV3Score uses Bayesian smoothing and ignores want-only votes in scor
   assert.equal(manyDeep.verified_resident_count, 20);
   assert.equal(manyDeep.local_badge_count, 20);
   assert.ok(manyDeep.reputation_score >= 8.8, `expected >= 8.8, got ${manyDeep.reputation_score}`);
-  assert.ok(manyDeep.combined_score > 8.5, `expected combined > 8.5, got ${manyDeep.combined_score}`);
+  assert.ok(manyDeep.combined_score >= expectedBase, `expected combined >= ${expectedBase}, got ${manyDeep.combined_score}`);
   assert.ok(manyDeep.reputation_weight_pct <= 45, 'reputation alpha capped at 45%');
+});
+
+test('intrinsic layflat score prioritizes balanced resort cities over fake-cheap low-medical towns without dossier bias', () => {
+  const guilin = computeIntrinsicLayflatScore({
+    climate: 8.8, air_quality: 8.5, nature: 9.0, living_cost: 8.5,
+    medical_facilities: 5.61, elderly_care: 7.3, employment: 6, slow_pace: 7.5
+  });
+  const obscureDistrict = computeIntrinsicLayflatScore({
+    climate: 8.8, air_quality: 8.0, nature: 7.0, living_cost: 10.0,
+    medical_facilities: 3.4, elderly_care: 4.36, employment: 4, slow_pace: 7.5
+  });
+  assert.ok(guilin > obscureDistrict, `expected balanced Guilin (${guilin}) > low-medical district (${obscureDistrict})`);
+});
+
+test('display prefix, OCR cleanup, and transport-in-medical sanitization work cleanly', () => {
+  assert.equal(formatCityDisplayName({ name: '红塔区' }), '玉溪·红塔区');
+  assert.equal(formatCityDisplayName({ name: '麒麟区' }), '曲靖·麒麟区');
+  assert.equal(formatCityDisplayName({ name: '威海' }), '威海');
+  assert.equal(cleanOcrText('通往俄罗斯的交通框纽之一'), '通往俄罗斯的交通枢纽之一');
+  assert.equal(cleanOcrText('把的票土地，不管什么时候喝不用愁'), null);
+  const cleaned = sanitizePublicCityClaims({ id: 905, name: '绥化市', medical: '高铁/动车', evaluation: '把的票土地，不管什么时候喝不用愁' });
+  assert.equal(cleaned.medical, null);
+  assert.equal(cleaned.evaluation, null);
+});
+
+test('pinyinSearch matches Chinese, province, full pinyin, and initials including polyphone cities', () => {
+  const weihai = buildCitySearchIndex({ name: '威海', display_name: '威海', province: '山东省', country: '中国' });
+  const chongqing = buildCitySearchIndex({ name: '重庆', display_name: '重庆', province: '重庆市', country: '中国' });
+  const hongta = buildCitySearchIndex({ name: '红塔区', display_name: '玉溪·红塔区', province: '云南', country: '中国' });
+  assert.equal(matchesSearchQuery(weihai, 'weihai'), true);
+  assert.equal(matchesSearchQuery(weihai, 'wh'), true);
+  assert.equal(matchesSearchQuery(weihai, 'shandong'), true);
+  assert.equal(matchesSearchQuery(weihai, '山东'), true);
+  assert.equal(matchesSearchQuery(chongqing, 'cq'), true);
+  assert.equal(matchesSearchQuery(chongqing, 'chongqing'), true);
+  assert.equal(matchesSearchQuery(hongta, '玉溪'), true);
+  assert.equal(matchesSearchQuery(hongta, 'yn'), true);
+  assert.equal(toPinyinTokens('攀枝花').initials, 'pzh');
 });

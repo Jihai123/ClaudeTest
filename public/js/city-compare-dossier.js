@@ -43,12 +43,12 @@
             '.cmp-quick-bar{background:#fff;border-radius:16px;padding:18px 20px;margin-bottom:20px;box-shadow:0 4px 16px rgba(15,23,42,.06);border:1px solid #e2e8f0}',
             '.cmp-quick-title{font-size:.96rem;font-weight:800;color:#0f172a;margin-bottom:10px}',
             '.cmp-selector{margin-top:16px;padding-top:16px;border-top:1px solid #e2e8f0}',
-            '.cmp-selector .cmp-preset-btn[aria-pressed=true],.cmp-selector .cmp-start{background:#1d4ed8;border-color:#1d4ed8;color:white}',
+            '.cmp-selector .cmp-preset-btn[aria-pressed=true],.cmp-selector .cmp-start{background:#2E6B63;border-color:#2E6B63;color:white}',
             '.cmp-selector button:disabled{opacity:.5;cursor:default}',
-            '.cmp-selector-footer{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:#475569;font-size:.85rem}',
+            '.cmp-selector-footer{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:#5F5A52;font-size:.85rem}',
             '.cmp-preset-row{display:flex;flex-wrap:wrap;gap:8px}',
-            '.cmp-preset-btn{border:1px solid #cbd5e1;background:#f8fafc;color:#1e293b;padding:7px 14px;border-radius:999px;font-size:.84rem;font-weight:600;cursor:pointer;text-decoration:none;transition:all .15s}',
-            '.cmp-preset-btn:hover{border-color:#2563eb;color:#1d4ed8;background:#eff6ff;text-decoration:none}',
+            '.cmp-preset-btn{border:1px solid #D8CFC0;background:#FBF8F3;color:#26241F;padding:7px 14px;border-radius:999px;font-size:.84rem;font-weight:600;cursor:pointer;text-decoration:none;transition:all .15s}',
+            '.cmp-preset-btn:hover{border-color:#2E6B63;color:#2E6B63;background:#E3EEEA;text-decoration:none}',
             '.cmp-matrix-wrap{margin-top:22px;background:#fff;border-radius:16px;padding:22px;box-shadow:0 6px 22px rgba(15,23,42,.07);border:1px solid #e2e8f0}',
             '.cmp-matrix-head{margin-bottom:14px}',
             '.cmp-matrix-head h3{font-size:1.22rem;font-weight:800;color:#0f172a;margin:0 0 4px}',
@@ -173,7 +173,7 @@
             }
 
             var headers = '<th>决策维度</th>' + pairs.map(function (x) {
-                return '<th>' + esc(x.city.name) + (x.d ? ' <span style="font-size:.72rem;background:#d1fae5;color:#065f46;padding:2px 7px;border-radius:999px;">实查V2</span>' : '') + '</th>';
+                return '<th>' + esc(x.city.display_name || x.city.name) + (x.d ? ' <span style="font-size:.72rem;background:#E3EEEA;color:#2E6B63;padding:2px 7px;border-radius:999px;">实查档案</span>' : '') + '</th>';
             }).join('');
 
             function row(label, fn) {
@@ -186,7 +186,7 @@
                     return '<strong>' + esc(d.sea_access.label) + '</strong><div style="font-size:.78rem;color:#475569;margin-top:4px;">' + esc(d.sea_access.best_spots) + '</div>';
                 }),
                 row('🟢 淡季房租', function (c, d) {
-                    if (!d || !d.rent_seasons) return c.avg_rent ? '参考 ¥' + esc(c.avg_rent) + '/月' : '以实时房源为准';
+                    if (!d || !d.rent_seasons) return Number(c.avg_rent) >= 500 ? '参考 ¥' + esc(c.avg_rent) + '/月' : '以实时房源为准';
                     var o = d.rent_seasons.off_season;
                     return '<div style="font-size:.78rem;color:#15803d;font-weight:700;">' + esc(o.months) + '</div>1居：<strong>' + esc(o.rent_1br) + '</strong><br>2居：<strong>' + esc(o.rent_2br) + '</strong>';
                 }),

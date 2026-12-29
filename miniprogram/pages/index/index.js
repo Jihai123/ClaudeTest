@@ -4,28 +4,10 @@ const api = require('../../utils/api')
 const util = require('../../utils/util')
 const app = getApp()
 
-const HOME_CACHE_KEY = 'yiju_home_bundle_v4'
+const HOME_CACHE_KEY = 'yiju_home_bundle_v5'
 
-const CITY_IMAGES = {
-  '北京': 'https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=800&h=600&fit=crop',
-  '上海': 'https://images.unsplash.com/photo-1538428494232-9c0d8a3ab403?w=800&h=600&fit=crop',
-  '广州': 'https://images.unsplash.com/photo-1583001809873-a128495da655?w=800&h=600&fit=crop',
-  '深圳': 'https://images.unsplash.com/photo-1598711796884-f221383f7a7b?w=800&h=600&fit=crop',
-  '成都': 'https://images.unsplash.com/photo-1590650046871-92c887180603?w=800&h=600&fit=crop',
-  '杭州': 'https://images.unsplash.com/photo-1600054800747-be294a6a0d26?w=800&h=600&fit=crop',
-  '苏州': 'https://images.unsplash.com/photo-1567706054965-4d25339ce9a5?w=800&h=600&fit=crop',
-  '南京': 'https://images.unsplash.com/photo-1599571234909-29ed5d1321d6?w=800&h=600&fit=crop',
-  '厦门': 'https://images.unsplash.com/photo-1569949381669-ecf31ae8e613?w=800&h=600&fit=crop',
-  '青岛': 'https://images.unsplash.com/photo-1548991422-02ba3a9fe29a?w=800&h=600&fit=crop',
-  '三亚': 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&h=600&fit=crop',
-  '珠海': 'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&h=600&fit=crop',
-  '大连': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&h=600&fit=crop',
-  '威海': 'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?w=800&h=600&fit=crop',
-  '大理': 'https://images.unsplash.com/photo-1537531383496-f4749c6e5d74?w=800&h=600&fit=crop',
-  '丽江': 'https://images.unsplash.com/photo-1591122947157-26bad3a117d2?w=800&h=600&fit=crop',
-  '昆明': 'https://images.unsplash.com/photo-1590650516494-0c8e4a4dd67e?w=800&h=600&fit=crop',
-  '桂林': 'https://images.unsplash.com/photo-1528164344705-47542687000d?w=800&h=600&fit=crop'
-}
+// 停用国内易裂图的 Unsplash 外链，由卡片优雅渐变占位兜底
+const CITY_IMAGES = {}
 
 const getGradientIndex = (cityName) => {
   const s = String(cityName || '')
@@ -391,6 +373,12 @@ Page({
     }
   },
 
+  onViewAllDossiers() {
+    wx.navigateTo({
+      url: `/pages/city-list/city-list?has_dossier=1&title=${encodeURIComponent('深度实查档案城市')}`
+    })
+  },
+
   onViewMore(e) {
     const type = e.currentTarget.dataset.type
     const title = type === 'featured' ? '精选宜居城市' : '全部高分城市'
@@ -407,14 +395,14 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '易居城市｜550+城气候、房租、医疗实查，退休与旅居选城一次想清楚',
+      title: '宜居城市｜全国与海外气候、房租、医疗实查，退休与旅居选城一次想清楚',
       path: '/pages/index/index'
     }
   },
 
   onShareTimeline() {
     return {
-      title: '易居城市 · 全国退休与旅居深度档案与多城对比',
+      title: '宜居城市 · 全国退休与旅居深度档案与多城对比',
       query: ''
     }
   }

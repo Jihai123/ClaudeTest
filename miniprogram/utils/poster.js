@@ -1,6 +1,6 @@
-const navy = '#132454'
-const blue = '#2953d8'
-const mint = '#75f5d6'
+const navy = '#1D4943'
+const blue = '#2E6B63'
+const mint = '#D7EFE8'
 
 function draw(canvas, cities, compare) {
   canvas.width = 750
@@ -30,27 +30,31 @@ function draw(canvas, cities, compare) {
     ctx.fillText(label, x, y)
   }
   const gradient = ctx.createLinearGradient(0, 0, 750, 1200)
-  gradient.addColorStop(0, navy)
-  gradient.addColorStop(0.55, '#374ac5')
-  gradient.addColorStop(1, '#101f55')
+  gradient.addColorStop(0, '#1D4943')
+  gradient.addColorStop(0.55, '#2E6B63')
+  gradient.addColorStop(1, '#1A3E39')
   ctx.fillStyle = gradient
   ctx.fillRect(0, 0, 750, 1200)
-  text(compare ? '易居城市 · 多维对比报告' : '易居城市 · 30秒选城报告', 46, 66, 28, mint, 660)
+  text(compare ? '宜居城市 · 多维对比报告' : '宜居城市 · 30秒选城报告', 46, 66, 28, mint, 660)
   text(compare ? '2026 宜居城市硬核 PK' : '我的天选宜居城市', 44, 151, 60, 'white', 666)
 
   function rating(c) {
-    const value = Number(c.display_score || c.overall_score || c.layflat_score || c.world_score)
-    return value > 0 && isFinite(value) ? value.toFixed(1) : '—'
+    const value = Number(c.calibrated_score || c.display_score || c.match_score || c.overall_score || c.layflat_score || c.world_score)
+    if (!(value > 0 && isFinite(value))) return '—'
+    return (value > 10 ? value / 10 : value).toFixed(1)
   }
   function stats(c) {
-    const rent = c.avg_rent > 0 ? '¥' + c.avg_rent + '/月' : '待核实'
-    const temp = c.avg_temp == null || c.avg_temp === '' ? '暂无' : c.avg_temp + '℃'
-    return '参考月租 ' + rent + '     ·     年均气温 ' + temp
+    const rent = (c.rent_range_label && !/待实查/.test(c.rent_range_label))
+      ? c.rent_range_label
+      : (c.avg_rent >= 500 ? '参考 ¥' + c.avg_rent + '/月' : '实租详见档案')
+    const climate = c.winter_heating || (c.avg_temp != null && c.avg_temp !== '' ? '年均 ' + c.avg_temp + '℃' : (c.climate || ''))
+    return climate ? `${rent}  ·  ${climate}` : rent
   }
   function row(c, i, y, height) {
     panel(36, y, 678, height, 'white')
     const roomy = height > 320
-    const name = compare ? c.name : '0' + (i+1) + '   ' + c.name
+    const cityLabel = c.display_name || c.name || ''
+    const name = compare ? cityLabel : '0' + (i+1) + '   ' + cityLabel
     text(name, 68, y+(roomy ? 68 : 43), roomy ? 50 : 34, navy, 404)
     text('评分 ' + rating(c), 680, y+(roomy ? 68 : 43), roomy ? 34 : 28, blue, 185, 'right')
     text(stats(c), 68, y+(roomy ? 150 : 91), roomy ? 29 : 24, '#506182', 615)
@@ -78,7 +82,7 @@ function draw(canvas, cities, compare) {
     panel(70, 254, 142, 52, '#ffde89')
     text('TOP 01', 141, 280, 26, navy, 125, 'center')
     text('评分 ' + rating(hero) + ' / 10', 676, 280, 29, blue, 300, 'right')
-    text(hero.name, 68, 375, 74, navy, 412)
+    text(hero.display_name || hero.name, 68, 375, 74, navy, 412)
     text(hero.province || '', 678, 386, 28, '#506182', 185, 'right')
     text(stats(hero), 70, 460, 27, blue, 610)
     const reasons = Array.isArray(hero.match_reasons) ? hero.match_reasons : []

@@ -1,11 +1,12 @@
 /* pages/login/login.wxss */
 .login-container {
   min-height: 100vh;
-  background: linear-gradient(180deg, #e8f4f8 0%, #ffffff 100%);
+  background: linear-gradient(180deg, #F6F2EA 0%, #FFFFFF 100%);
   padding: 60rpx 40rpx;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  color: #26241F;
 }
 
 /* 顶部 */

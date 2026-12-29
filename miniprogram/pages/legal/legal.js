@@ -1,6 +1,9 @@
 // pages/legal/legal.js
+const app = getApp()
+
 Page({
   data: {
+    elderMode: false,
     activeTab: 'privacy',
     updatedDate: '2026年12月29日',
     canOpenWechatPrivacy: false
@@ -9,10 +12,15 @@ Page({
   onLoad(options) {
     const type = options && options.type === 'user' ? 'user' : 'privacy'
     this.setData({
+      elderMode: Boolean(app.globalData.elderMode),
       activeTab: type,
       canOpenWechatPrivacy: typeof wx.openPrivacyContract === 'function'
     })
     this.updateTitle(type)
+  },
+
+  onShow() {
+    this.setData({ elderMode: Boolean(app.globalData.elderMode) })
   },
 
   updateTitle(type) {

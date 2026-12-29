@@ -1,5 +1,5 @@
 <!--pages/legal/legal.wxml-->
-<view class="legal-page">
+<view class="legal-page {{elderMode ? 'elder-mode' : ''}}">
   <view class="legal-tabs">
     <view
       class="legal-tab {{activeTab === 'user' ? 'active' : ''}}"
@@ -20,12 +20,12 @@
   <scroll-view scroll-y class="legal-scroll">
     <!-- 用户服务协议 -->
     <view wx:if="{{activeTab === 'user'}}" class="legal-card">
-      <view class="doc-title">易居城市用户服务协议</view>
+      <view class="doc-title">宜居城市用户服务协议</view>
       <view class="doc-meta">更新日期：{{updatedDate}}</view>
 
       <view class="doc-section">
         <view class="section-heading">服务说明</view>
-        <text class="section-body">欢迎使用「易居城市」微信小程序。本小程序为用户提供全国及海外城市的宜居数据查询、气候体感参考、淡旺季租金与生活成本参考、多城横向对比以及个人本地收藏与实地核查清单等实用信息服务。</text>
+        <text class="section-body">欢迎使用「宜居城市」微信小程序。本小程序为用户提供全国及海外城市的宜居数据查询、气候体感参考、淡旺季租金与生活成本参考、多城横向对比以及个人收藏与实地核查清单等实用信息服务。</text>
       </view>
 
       <view class="doc-section">
@@ -46,17 +46,17 @@
 
     <!-- 隐私政策 -->
     <view wx:else class="legal-card">
-      <view class="doc-title">易居城市隐私政策</view>
+      <view class="doc-title">宜居城市隐私政策</view>
       <view class="doc-meta">更新日期：{{updatedDate}}</view>
 
       <view class="doc-section">
         <view class="section-heading">我们的隐私保护原则</view>
-        <text class="section-body">「易居城市」尊重并严格保护您的个人信息安全。我们遵循合法、正当、必要和诚信原则，仅在您明确触发对应功能并自主授权同意后，才收集或使用实现该功能所必需的最少信息。</text>
+        <text class="section-body">「宜居城市」尊重并严格保护您的个人信息安全。我们遵循合法、正当、必要和诚信原则，仅在您明确触发对应功能并自主授权同意后，才收集或使用实现该功能所必需的最少信息。</text>
       </view>
 
       <view class="doc-section">
         <view class="section-heading">信息收集与使用场景</view>
-        <text class="section-body">1. 账号登录：您可不登录直接使用全部浏览与对比功能。仅当您主动勾选同意本政策并点击登录时，我们会获取您的微信登录凭证以建立账号会话；您自愿填写的头像与昵称仅用于个人中心展示。\n2. 本地收藏与核查清单：您收藏的城市、最近浏览记录及实地核查清单勾选状态仅保存在您的设备本地缓存中，不会上传至第三方。\n3. 剪贴板写入：仅当您主动点击「复制查在租」或「复制待办」按钮时，调用系统剪贴板写入对应文本，我们不会主动读取您的剪贴板内容。\n4. 保存图片到相册：仅当您在城市对比页主动点击「保存海报」并同意相册写入权限后，将生成的对比图保存至您的手机相册。</text>
+        <text class="section-body">1. 账号登录：您可不登录直接使用全部浏览与对比功能。仅当您主动勾选同意本政策并点击登录时，我们会获取您的微信登录凭证以建立账号会话；您自愿填写的头像与昵称仅用于个人中心展示。\n2. 收藏与核查清单同步：未登录时您的收藏、浏览与实地核查清单仅保存在设备本地；登录后将加密同步至您本人的云端账号，方便换机找回，绝不共享给第三方。\n3. 剪贴板写入：仅当您主动点击「复制小区名」或「复制待办」按钮时，调用系统剪贴板写入对应文本，我们不会主动读取您的剪贴板内容。\n4. 保存图片到相册：仅当您在城市对比页主动点击「保存海报」并同意相册写入权限后，将生成的对比图保存至您的手机相册。</text>
       </view>
 
       <view class="doc-section">

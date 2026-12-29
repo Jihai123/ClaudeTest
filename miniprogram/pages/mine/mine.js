@@ -6,7 +6,7 @@ Page({
   data: {
     elderMode: false,
     userInfo: null,
-    avatarLetter: '易',
+    avatarLetter: '宜',
     favoriteCities: [],
     recentCities: []
   },
@@ -26,14 +26,19 @@ Page({
 
   refreshAll() {
     const userInfo = app.globalData.userInfo || null
-    const rawName = (userInfo && (userInfo.nickname || userInfo.username)) || '易'
+    const rawName = (userInfo && (userInfo.nickname || userInfo.username)) || '宜'
     this.setData({
       elderMode: Boolean(app.globalData.elderMode),
       userInfo,
-      avatarLetter: String(rawName).charAt(0) || '易'
+      avatarLetter: String(rawName).charAt(0) || '宜'
     })
     this.loadFavoriteCities()
     this.loadRecentCitiesLocal()
+    if (app.globalData.token && app.syncCloudUserData) {
+      app.syncCloudUserData('merge').then(() => {
+        this.loadFavoriteCities()
+      })
+    }
   },
 
   onToggleElderMode(e) {
@@ -74,7 +79,22 @@ Page({
       wx.setStorageSync('favoriteCities', next)
     } catch (err) {}
     this.setData({ favoriteCities: next })
+    if (app.globalData.token && app.syncCloudUserData) {
+      app.syncCloudUserData('replace')
+    }
     util.showToast('已取消收藏')
+  },
+
+  onCompareFavorites() {
+    const ids = this.data.favoriteCities.map(c => Number(c.id)).filter(Boolean).slice(0, 4)
+    if (ids.length < 2) {
+      util.showToast('请至少收藏 2 座城市再对比')
+      return
+    }
+    try {
+      wx.setStorageSync('pendingCompareIds', ids)
+    } catch (e) {}
+    wx.switchTab({ url: '/pages/city-compare/city-compare' })
   },
 
   onClearRecent() {
@@ -100,7 +120,7 @@ Page({
     const confirmed = await util.showConfirm('确定要退出登录吗？')
     if (!confirmed) return
     app.clearUserInfo()
-    this.setData({ userInfo: null, avatarLetter: '易' })
+    this.setData({ userInfo: null, avatarLetter: '宜' })
     util.showToast('已退出登录', 'success')
   },
 
@@ -119,8 +139,8 @@ Page({
 
   onAboutTap() {
     wx.showModal({
-      title: '关于易居城市',
-      content: '易居城市致力于提供客观、实用的退休与旅居选城参考，涵盖全国及海外城市气候、租金、医疗与多城横向对比。官方网站：yiju.zhibeimao.com',
+      title: '关于宜居城市',
+      content: '宜居城市致力于提供客观、实用的退休与旅居选城参考，涵盖全国及海外城市气候、租金、医疗与多城横向对比。官方网站：yiju.zhibeimao.com',
       showCancel: false,
       confirmText: '知道了'
     })

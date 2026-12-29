@@ -4,6 +4,7 @@ const api = require('../../utils/api')
 
 Page({
   data: {
+    elderMode: false,
     loading: false,
     // 登录方式: 'wechat' | 'password'
     loginType: 'wechat',
@@ -19,6 +20,11 @@ Page({
   },
 
   onLoad() {
+    this.setData({ elderMode: Boolean(app.globalData.elderMode) })
+  },
+
+  onShow() {
+    this.setData({ elderMode: Boolean(app.globalData.elderMode) })
   },
 
   // 切换登录方式
@@ -119,8 +125,11 @@ Page({
     try {
       const result = await api.login(username, password)
 
-      // 保存登录状态
+      // 保存登录状态并立即合并云端收藏与核查清单
       app.setUserInfo(result.user, result.token)
+      if (app.syncCloudUserData) {
+        await app.syncCloudUserData('merge')
+      }
 
       wx.showToast({
         title: '登录成功',
@@ -173,8 +182,11 @@ Page({
       // 3. 调用服务器登录接口
       const result = await api.wechatLogin(loginRes.code, userInfo)
 
-      // 4. 保存登录状态
+      // 4. 保存登录状态并立即合并云端收藏与核查清单
       app.setUserInfo(result.user, result.token)
+      if (app.syncCloudUserData) {
+        await app.syncCloudUserData('merge')
+      }
 
       wx.showToast({
         title: '登录成功',

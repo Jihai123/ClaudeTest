@@ -44,23 +44,23 @@
         }
 
         :root {
-            --primary: #667eea;
-            --secondary: #764ba2;
-            --success: #48bb78;
-            --danger: #f56565;
-            --warning: #ed8936;
-            --dark: #2d3748;
-            --gray: #718096;
-            --light-gray: #f7fafc;
-            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            --gradient-2: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-            --shadow: 0 4px 6px rgba(0,0,0,0.1);
-            --shadow-xl: 0 20px 25px rgba(0,0,0,0.15);
+            --primary: #2E6B63;
+            --secondary: #3D8278;
+            --success: #4E8A5E;
+            --danger: #B9765A;
+            --warning: #C27A4E;
+            --dark: #26241F;
+            --gray: #5F5A52;
+            --light-gray: #F6F2EA;
+            --gradient-1: linear-gradient(135deg, #2E6B63 0%, #3D8278 100%);
+            --gradient-2: linear-gradient(135deg, #C27A4E 0%, #A88A5A 100%);
+            --shadow: 0 4px 12px rgba(60,48,30,0.08);
+            --shadow-xl: 0 20px 25px rgba(60,48,30,0.12);
         }
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            background: #F6F2EA;
             color: var(--dark);
             line-height: 1.6;
             min-height: 100vh;
@@ -441,15 +441,26 @@
             }
         }
 
+        // 同步 URL ?ids=，避免移除/清空后刷新或重新读取 URL 时原地复活
+        function syncCompareUrl(cities) {
+            try {
+                const nextUrl = cities.length > 0
+                    ? `${window.location.pathname}?ids=${cities.join(',')}`
+                    : window.location.pathname;
+                window.history.replaceState(null, '', nextUrl);
+            } catch (_) {}
+        }
+
         // 保存对比城市列表
         function saveCompareCities(cities) {
             localStorage.setItem('compareCities', JSON.stringify(cities));
+            syncCompareUrl(cities);
         }
 
         // 移除城市
         function removeCity(cityId) {
             let cities = getCompareCities();
-            cities = cities.filter(id => id !== cityId);
+            cities = cities.filter(id => Number(id) !== Number(cityId));
             saveCompareCities(cities);
             loadComparison();
         }
@@ -458,6 +469,7 @@
         function clearComparison() {
             if (confirm('确定要清空所有对比城市吗?')) {
                 localStorage.removeItem('compareCities');
+                syncCompareUrl([]);
                 loadComparison();
             }
         }
@@ -481,13 +493,22 @@
             }
 
             try {
-                // 获取城市数据
-                const cities = await Promise.all(
+                // 优先调用 V3 深度对比聚合接口（统一校准分、实查淡季区间与一句话帮你选结论）
+                let v3Payload = null;
+                try {
+                    v3Payload = await apiRequest(`/api/cities/v3/compare?ids=${cityIds.join(',')}`);
+                } catch (_) {}
+                const rawCities = await Promise.all(
                     cityIds.map(id => apiRequest(`/api/cities/${id}`))
                 );
+                const v3Map = new Map((v3Payload && Array.isArray(v3Payload.cities) ? v3Payload.cities : []).map(c => [Number(c.id), c]));
+                const cities = rawCities.map(c => {
+                    const extra = v3Map.get(Number(c.id));
+                    return extra ? { ...c, ...extra, population: c.population, avg_temp: c.avg_temp, climate: c.climate } : c;
+                });
 
                 // 渲染对比数据
-                renderComparison(cities);
+                renderComparison(cities, v3Payload && v3Payload.verdict ? v3Payload.verdict : null);
 
                 // 渲染雷达图
                 if (cities.length >= 2) {
@@ -510,35 +531,53 @@
         }
 
         // 渲染对比数据
-        function renderComparison(cities) {
+        function renderComparison(cities, verdict) {
             const compareContent = document.getElementById('compareContent');
 
-            // Historical rent values lack verified provenance; do not rank by lowest price.
-            const scores = cities.map(c => c.layflat_score || c.overall_score || c.world_score || 0);
+            const getUnifiedScore = (c) => {
+                const raw = Number(c.calibrated_score || c.layflat_score || c.overall_score || c.world_score || 0);
+                if (!Number.isFinite(raw) || raw <= 0) return 0;
+                return raw > 10 ? Math.round((raw / 10) * 10) / 10 : Math.round(raw * 10) / 10;
+            };
+            const getHonestRent = (c) => {
+                if (c.rent_range_label) return c.rent_range_label;
+                const n = Number(c.avg_rent || 0);
+                if (n >= 500) return '¥' + n + '/月';
+                return '实租详见档案';
+            };
+            const scores = cities.map(getUnifiedScore);
             const bestScore = Math.max(...scores);
 
+            const verdictBanner = verdict && verdict.summary
+                ? `<div style="margin-bottom:1.25rem;background:#E3EEEA;border:1px solid #B7D4CC;border-radius:14px;padding:1rem 1.25rem;color:#1F4E47;font-size:0.96rem;">
+                    <strong>一句话帮你选：</strong>${verdict.summary}
+                   </div>`
+                : '';
+
             const html = `
+                ${verdictBanner}
                 <div class="compare-grid">
                     ${cities.map((city, index) => {
-                        const score = city.layflat_score || city.overall_score || city.world_score || 0;
+                        const score = getUnifiedScore(city);
                         const isBestScore = score === bestScore && score > 0;
+                        const displayName = city.display_name || city.name;
 
                         return `
                             <div class="city-compare-card ${index === 0 ? 'highlight' : ''}">
                                 <button class="remove-btn" onclick="removeCity(${city.id})" title="移除">×</button>
-                                <div class="city-name-large">${city.name}</div>
-                                <div class="city-province">${city.province || ''}</div>
+                                <div class="city-name-large">${displayName}</div>
+                                <div class="city-province">${city.province || city.country || ''}</div>
 
                                 <div class="compare-metric">
-                                    <div class="metric-label">月租金</div>
-                                    <div class="metric-value">${city.avg_rent ? '¥' + city.avg_rent + '/月' : '—'}</div>
+                                    <div class="metric-label">月租参考</div>
+                                    <div class="metric-value" style="font-size: 1.15rem;">${getHonestRent(city)}</div>
                                     <small>历史参考，实际以当地房源为准</small>
                                 </div>
 
                                 <div class="compare-metric">
-                                    <div class="metric-label">躺平指数</div>
+                                    <div class="metric-label">综合校准分</div>
                                     <div class="metric-value ${isBestScore ? 'best' : ''}">
-                                        ${score.toFixed(1)} 分
+                                        ${score > 0 ? score.toFixed(1) + ' 分' : '—'}
                                         ${isBestScore ? '<span class="best-badge">最高</span>' : ''}
                                     </div>
                                 </div>

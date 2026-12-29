@@ -79,12 +79,12 @@
 
 .search-input {
   flex: 1;
-  font-size: 28rpx;
-  color: #1F2937;
+  font-size: var(--fs-sm, 28rpx);
+  color: #26241F;
 }
 
 .search-input::placeholder {
-  color: #9CA3AF;
+  color: #8E887E;
 }
 
 .clear-icon {
@@ -99,43 +99,43 @@
   background: #ffffff;
   padding: 20rpx 32rpx;
   margin-bottom: 2rpx;
-  border-bottom: 1rpx solid #F3F4F6;
+  border-bottom: 1rpx solid #ECE5D9;
 }
 
 .filter-item {
   display: flex;
   align-items: center;
   padding: 16rpx 24rpx;
-  background: #F7F8FA;
-  border-radius: 8rpx;
-  font-size: 26rpx;
-  color: #6B7280;
+  background: #FBF8F3;
+  border-radius: 12rpx;
+  font-size: var(--fs-xs, 26rpx);
+  color: #5F5A52;
   margin-right: 20rpx;
 }
 
 .filter-item.active {
-  background: rgba(135, 168, 120, 0.15);
-  color: #87A878;
-  font-weight: 500;
+  background: #E3EEEA;
+  color: #2E6B63;
+  font-weight: 600;
 }
 
 .filter-arrow {
-  font-size: 20rpx;
+  font-size: var(--fs-xs, 22rpx);
   margin-left: 8rpx;
-  color: #9CA3AF;
+  color: #8E887E;
 }
 
 .filter-clear {
   padding: 16rpx 24rpx;
-  font-size: 26rpx;
-  color: #EF4444;
+  font-size: var(--fs-xs, 26rpx);
+  color: #C27A4E;
 }
 
 /* 排序栏 */
 .sort-bar {
   display: flex;
   background: #ffffff;
-  padding: 24rpx 32rpx;
+  padding: 20rpx 32rpx;
   margin-bottom: 16rpx;
 }
 
@@ -145,11 +145,11 @@
   align-items: center;
   justify-content: center;
   padding: 16rpx 0;
-  font-size: 26rpx;
-  color: #6B7280;
-  border-radius: 8rpx;
-  transition: all 0.3s;
-  margin-right: 16rpx;
+  font-size: var(--fs-xs, 26rpx);
+  color: #5F5A52;
+  border-radius: 12rpx;
+  transition: all 0.2s;
+  margin-right: 14rpx;
 }
 
 .sort-item:last-child {
@@ -157,14 +157,14 @@
 }
 
 .sort-item.active {
-  color: #87A878;
-  font-weight: 600;
-  background: rgba(135, 168, 120, 0.1);
+  color: #2E6B63;
+  font-weight: 700;
+  background: #E3EEEA;
 }
 
 .sort-arrow {
   margin-left: 4rpx;
-  font-size: 24rpx;
+  font-size: var(--fs-xs, 24rpx);
 }
 
 /* 城市列表 */
@@ -206,33 +206,34 @@
 }
 
 .city-item-name {
-  font-size: 32rpx;
-  font-weight: 600;
-  color: #1F2937;
+  font-size: var(--fs-md, 32rpx);
+  font-weight: 700;
+  color: #26241F;
   margin-right: 12rpx;
 }
 
 .city-item-location {
-  font-size: 24rpx;
-  color: #9CA3AF;
+  font-size: var(--fs-xs, 24rpx);
+  color: #8E887E;
 }
 
 .city-item-tags {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
 }
 
 .city-tag {
-  font-size: 22rpx;
-  color: #87A878;
-  background: rgba(135, 168, 120, 0.1);
+  font-size: var(--fs-xs, 24rpx);
+  color: #2E6B63;
+  background: #E3EEEA;
   padding: 6rpx 16rpx;
-  border-radius: 20rpx;
-  margin-right: 12rpx;
+  border-radius: 999rpx;
 }
 
 .city-tag.secondary {
-  color: #6B7280;
-  background: #F3F4F6;
+  color: #C27A4E;
+  background: #F7EADF;
 }
 
 /* 右侧评分 */
@@ -245,22 +246,22 @@
 }
 
 .city-score {
-  font-size: 40rpx;
+  font-size: var(--fs-xl, 42rpx);
   font-weight: 700;
-  color: #87A878;
-  margin-bottom: 8rpx;
+  color: #2E6B63;
+  margin-bottom: 6rpx;
 }
 
 .city-emoji {
-  font-size: 32rpx;
+  font-size: var(--fs-md, 32rpx);
 }
 
 /* 加载中 */
 .loading {
   text-align: center;
   padding: 80rpx 0;
-  color: #9CA3AF;
-  font-size: 28rpx;
+  color: #8E887E;
+  font-size: var(--fs-sm, 28rpx);
 }
 
 /* 空状态 */
@@ -276,21 +277,22 @@
 }
 
 .empty-text {
-  font-size: 28rpx;
-  color: #9CA3AF;
+  font-size: var(--fs-sm, 28rpx);
+  color: #8E887E;
 }
 
 /* 加载更多 */
 .load-more {
   text-align: center;
   padding: 40rpx 0;
-  color: #87A878;
-  font-size: 28rpx;
+  color: #2E6B63;
+  font-size: var(--fs-sm, 28rpx);
+  font-weight: 600;
 }
 
 .no-more {
   text-align: center;
   padding: 40rpx 0;
-  color: #9CA3AF;
-  font-size: 24rpx;
+  color: #8E887E;
+  font-size: var(--fs-xs, 24rpx);
 }

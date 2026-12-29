@@ -39,23 +39,23 @@
         }
 
         :root {
-            --primary: #6366f1;
-            --primary-dark: #4f46e5;
-            --primary-light: #818cf8;
-            --secondary: #f59e0b;
-            --success: #10b981;
-            --danger: #ef4444;
+            --primary: #2E6B63;
+            --primary-dark: #1F514A;
+            --primary-light: #3D8278;
+            --secondary: #C27A4E;
+            --success: #4E8A5E;
+            --danger: #B9765A;
 
-            --gray-50: #f9fafb;
-            --gray-100: #f3f4f6;
-            --gray-200: #e5e7eb;
-            --gray-300: #d1d5db;
-            --gray-400: #9ca3af;
-            --gray-500: #6b7280;
-            --gray-600: #4b5563;
-            --gray-700: #374151;
-            --gray-800: #1f2937;
-            --gray-900: #111827;
+            --gray-50: #F6F2EA;
+            --gray-100: #EFE9DD;
+            --gray-200: #ECE5D9;
+            --gray-300: #D8CFC0;
+            --gray-400: #8E887E;
+            --gray-500: #5F5A52;
+            --gray-600: #4B463F;
+            --gray-700: #38342E;
+            --gray-800: #26241F;
+            --gray-900: #1C1A16;
 
             --white: #ffffff;
             --black: #000000;
@@ -1655,6 +1655,16 @@
         // ===== Load Data =====
         async function loadFeaturedCities() {
             try {
+                const data = await fetchAPI('/api/cities/v3/catalog?list_type=china_general&limit=9');
+                if (data.cities && data.cities.length) {
+                    state.featuredCities = data.cities;
+                    renderFeaturedCities();
+                    return;
+                }
+            } catch (error) {
+                console.warn('V3精选加载降级:', error);
+            }
+            try {
                 const data = await fetchAPI('/api/cities/hot?type=featured&limit=9');
                 if (data.cities) {
                     state.featuredCities = data.cities;
@@ -1689,17 +1699,14 @@
                     limit: state.limit
                 });
 
-                // 搜索时不限制榜单类型，让用户能找到所有匹配的城市
+                // 搜索时不限制榜单类型，支持中文、省份、全拼与首字母，覆盖国内与海外
                 if (state.filters.search) {
                     params.append('search', state.filters.search);
-                    // 搜索时临时移除榜单限制
                 } else {
-                    // 无搜索时按当前选中的榜单筛选
                     params.append('list_type', state.currentList);
                 }
 
-                // These controls used to update UI state but never reach the API.
-                // Send only explicitly selected filters; the API owns filtering and pagination.
+                // Keep legacy filter serialization for compatibility + map directly to V3 catalog params
                 const activeFilters = {};
                 for (const key of ['rent', 'region', 'tier']) {
                     if (state.filters[key]) activeFilters[key] = state.filters[key];
@@ -1708,7 +1715,18 @@
                     activeFilters.features = state.filters.features;
                 }
                 if (Object.keys(activeFilters).length) params.append('filters', JSON.stringify(activeFilters));
-                const data = await fetchAPI(`/api/cities?${params}`);
+
+                if (state.filters.region) params.append('region', state.filters.region);
+                if (state.filters.rent === '0-1000') params.append('budget_tier', '1');
+                else if (state.filters.rent === '1000-2000') params.append('budget_tier', '2');
+                else if (state.filters.rent === '2000-3000' || state.filters.rent === '3000+') params.append('budget_tier', '3');
+                const feats = Array.isArray(state.filters.features) ? state.filters.features : [];
+                if (feats.includes('coastal')) params.append('coastal', '1');
+                if (feats.includes('air_quality')) params.append('high_air', '1');
+                if (feats.includes('elderly_friendly') || feats.includes('medical')) params.append('elderly', '1');
+                if (state.filters.quickFilter === 'lowCost') params.append('low_cost', '1');
+
+                const data = await fetchAPI(`/api/cities/v3/catalog?${params}`);
 
                 if (data.cities && data.cities.length > 0) {
                     state.cities = reset ? data.cities : [...state.cities, ...data.cities];
@@ -1733,13 +1751,17 @@
         // Missing legacy fields are unknown, not zero and not a negative city rating.
         function visibleRating(value) {
             const n = Number(value);
-            return value !== null && value !== undefined && n > 0 && Number.isFinite(n) ? n.toFixed(1) : '—';
+            if (value === null || value === undefined || !Number.isFinite(n) || n <= 0) return '—';
+            const scaled = n > 10 ? n / 10 : n;
+            return scaled.toFixed(1);
         }
         function visibleRent(city) {
-            // Show the existing historical value as recorded. A missing value is
-            // an operations sourcing task, never a guessed or placeholder number.
+            if (city && city.rent_range_label) {
+                if (/待实查/.test(city.rent_range_label)) return null;
+                return { value: city.rent_range_label, suffix: '' };
+            }
             const n = Number(city && city.avg_rent);
-            return Number.isFinite(n) && n > 0
+            return Number.isFinite(n) && n > 0 && n >= 500
                 ? {value: '¥' + n, suffix: '/月·历史参考'}
                 : null;
         }
@@ -1758,26 +1780,28 @@
         function renderFeaturedCities() {
             const track = document.getElementById('carouselTrack');
             track.innerHTML = state.featuredCities.map((city, index) => {
-                const score = visibleRating(city.layflat_score || city.overall_score);
+                const score = visibleRating(city.calibrated_score || city.layflat_score || city.overall_score);
                 const rent = visibleRent(city);
                 const imageUrl = getCityImageUrl(city);
                 const gradient = getGradientStyle(index);
+                const displayName = city.display_name || city.name;
 
                 const tags = visibleCityTags(city, 2);
+                if (city.has_dossier) tags.unshift('已实查档案');
                 if (!tags.length && city.air_quality >= 7) tags.push('空气好');
 
                 return `
                     <div class="featured-card" data-city-id="${city.id}">
                         <div class="featured-card-image" style="background: ${gradient}">
-                            <input type="checkbox" class="compare-checkbox" data-city-id="${city.id}" data-city-name="${city.name}">
+                            <input type="checkbox" class="compare-checkbox" data-city-id="${city.id}" data-city-name="${displayName}">
                             <label class="compare-checkbox-label"></label>
-                            <div class="featured-card-placeholder">${city.name[0]}</div>
-                            <img src="${imageUrl}" alt="${city.name}" loading="eager" style="opacity:1">
-                            <div class="featured-card-badge">精选</div>
+                            <div class="featured-card-placeholder">${displayName[0]}</div>
+                            <img src="${imageUrl}" alt="${displayName}" loading="eager" style="opacity:1">
+                            <div class="featured-card-badge">${city.has_dossier ? '实查精选' : '精选'}</div>
                             <div class="featured-card-score">⭐ ${score}</div>
                         </div>
                         <div class="featured-card-content">
-                            <div class="featured-card-name">${city.name}</div>
+                            <div class="featured-card-name">${displayName}</div>
                             <div class="featured-card-location">${city.province || ''}</div>
                             <div class="featured-card-info">
                                 ${rent ? '<div class="featured-card-price">' + rent.value + '<span>' + rent.suffix + '</span></div>' : ''}
@@ -1827,21 +1851,25 @@
                 const index = startIndex + i;
                 const rank = index + 1;
 
-                let score;
-                if (state.currentList === 'china_layflat') {
-                    score = city.layflat_score || city.overall_score || 0;
-                } else if (state.currentList === 'world') {
-                    score = city.world_score || city.overall_score || 0;
-                } else {
-                    score = city.overall_score || 0;
+                let score = city.calibrated_score;
+                if (!score) {
+                    if (state.currentList === 'china_layflat') {
+                        score = city.layflat_score || city.overall_score || 0;
+                    } else if (state.currentList === 'world') {
+                        score = city.world_score || city.overall_score || 0;
+                    } else {
+                        score = city.overall_score || 0;
+                    }
                 }
                 score = visibleRating(score);
 
+                const displayName = city.display_name || city.name;
                 const rent = visibleRent(city);
                 const imageUrl = getCityImageUrl(city);
                 const gradient = getGradientStyle(index);
 
                 const tags = visibleCityTags(city, 3);
+                if (city.has_dossier) tags.unshift('已实查档案');
                 if (!tags.length) {
                     if (city.air_quality >= 7) tags.push('空气好');
                     if (city.elderly_care >= 7) tags.push('适合养老');
@@ -1866,17 +1894,17 @@
                 card.dataset.cityId = city.id;
                 card.innerHTML = `
                     <div class="city-card-image" style="background: ${gradient}">
-                        <input type="checkbox" class="compare-checkbox" data-city-id="${city.id}" data-city-name="${city.name}">
+                        <input type="checkbox" class="compare-checkbox" data-city-id="${city.id}" data-city-name="${displayName}">
                         <label class="compare-checkbox-label"></label>
-                        <div class="city-card-placeholder">${city.name[0]}</div>
-                        <img src="${imageUrl}" alt="${city.name}" loading="lazy" style="opacity:1">
+                        <div class="city-card-placeholder">${displayName[0]}</div>
+                        <img src="${imageUrl}" alt="${displayName}" loading="lazy" style="opacity:1">
                         <div class="city-card-rank ${rankClass}" style="${state.filters.search || state.currentList === 'china_layflat' ? 'display:none' : ''}">${rank}</div>
                         <div class="city-card-score">⭐ ${score}</div>
                     </div>
                     <div class="city-card-body">
                         <div class="city-card-header">
                             <div>
-                                <div class="city-card-name">${city.name}</div>
+                                <div class="city-card-name">${displayName}</div>
                                 <div class="city-card-location">${city.province || city.country || ''}</div>
                                 ${imageCredit}
                             </div>
@@ -2020,15 +2048,19 @@
 
         // ===== Quick Filter Handler =====
         function handleQuickFilter(type) {
-            // 根据快捷筛选类型跳转到对应页面或设置筛选
-            // 注意：这些筛选不受当前榜单限制，会搜索所有城市
+            // 每次切换快捷标签前，先清掉上一次残留的筛选与搜索词，避免隐性叠加
+            state.filters.rent = null;
+            state.filters.features = [];
+            state.filters.search = '';
+            const searchInput = document.getElementById('heroSearchInput');
+            if (searchInput) searchInput.value = '';
+            document.querySelectorAll('.budget-card').forEach(c => c.classList.remove('active'));
+
             switch (type) {
                 case 'recommend':
-                    // 跳转到推荐页面
                     window.location.href = 'recommend.html';
                     break;
                 case 'lowCost':
-                    // 切换到躺平榜并按租金筛选
                     state.currentList = 'china_layflat';
                     state.filters.rent = '0-1000';
                     updateActiveTab('china_layflat');
@@ -2036,7 +2068,6 @@
                     document.getElementById('ranking').scrollIntoView({ behavior: 'smooth' });
                     break;
                 case 'elderly':
-                    // 切换到综合宜居榜并筛选养老城市
                     state.currentList = 'china_general';
                     state.filters.features = ['elderly_friendly'];
                     updateActiveTab('china_general');
@@ -2044,7 +2075,6 @@
                     document.getElementById('ranking').scrollIntoView({ behavior: 'smooth' });
                     break;
                 case 'employment':
-                    // 切换到综合宜居榜并筛选就业城市
                     state.currentList = 'china_general';
                     state.filters.features = ['employment'];
                     updateActiveTab('china_general');
@@ -2052,13 +2082,11 @@
                     document.getElementById('ranking').scrollIntoView({ behavior: 'smooth' });
                     break;
                 case 'airQuality':
-                    // 不限制榜单，筛选空气好的城市
                     state.filters.features = ['air_quality'];
                     loadCities(true);
                     document.getElementById('ranking').scrollIntoView({ behavior: 'smooth' });
                     break;
                 case 'coastal':
-                    // 切换到综合宜居榜并筛选沿海城市
                     state.currentList = 'china_general';
                     state.filters.features = ['coastal'];
                     updateActiveTab('china_general');
@@ -2146,9 +2174,13 @@
                     document.querySelectorAll('.ranking-tab').forEach(t => t.classList.remove('active'));
                     tab.classList.add('active');
                     state.currentList = tab.dataset.list;
-                    // 切换榜单时重置筛选
+                    // 切换榜单时重置筛选与搜索词
                     state.filters.rent = null;
                     state.filters.features = [];
+                    state.filters.quickFilter = null;
+                    state.filters.search = '';
+                    const searchInput = document.getElementById('heroSearchInput');
+                    if (searchInput) searchInput.value = '';
                     document.querySelectorAll('.budget-card').forEach(c => c.classList.remove('active'));
                     document.querySelectorAll('.quick-tag').forEach(t => t.classList.remove('active'));
                     loadCities(true);
@@ -2194,8 +2226,54 @@
                 loadCities(false);
             });
 
-            // Login Modal
+            // Mobile Menu Toggle
+            const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+            if (mobileMenuBtn) {
+                mobileMenuBtn.addEventListener('click', () => {
+                    const navMenu = document.querySelector('.nav-menu');
+                    if (navMenu) {
+                        const isOpen = navMenu.style.display === 'flex';
+                        navMenu.style.display = isOpen ? '' : 'flex';
+                        navMenu.style.flexDirection = isOpen ? '' : 'column';
+                        navMenu.style.position = isOpen ? '' : 'absolute';
+                        navMenu.style.top = isOpen ? '' : '64px';
+                        navMenu.style.left = isOpen ? '' : '0';
+                        navMenu.style.right = isOpen ? '' : '0';
+                        navMenu.style.background = isOpen ? '' : '#ffffff';
+                        navMenu.style.padding = isOpen ? '' : '12px 20px';
+                        navMenu.style.boxShadow = isOpen ? '' : '0 8px 24px rgba(0,0,0,0.08)';
+                    }
+                });
+            }
+
+            // Login Modal & Auth Submit
+            function refreshAuthButton() {
+                const loginBtn = document.getElementById('loginBtn');
+                if (!loginBtn) return;
+                const token = localStorage.getItem('token');
+                let user = null;
+                try { user = JSON.parse(localStorage.getItem('userInfo') || 'null'); } catch (_) {}
+                if (token && user && user.username) {
+                    loginBtn.textContent = user.username + '（退出）';
+                    loginBtn.dataset.loggedIn = '1';
+                } else {
+                    loginBtn.textContent = '登录';
+                    loginBtn.dataset.loggedIn = '';
+                }
+            }
+            refreshAuthButton();
+
             document.getElementById('loginBtn').addEventListener('click', () => {
+                const btn = document.getElementById('loginBtn');
+                if (btn.dataset.loggedIn === '1') {
+                    if (confirm('确定退出当前登录账号？')) {
+                        localStorage.removeItem('token');
+                        localStorage.removeItem('userInfo');
+                        refreshAuthButton();
+                        showNotification('已退出登录');
+                    }
+                    return;
+                }
                 document.getElementById('loginModal').classList.add('show');
             });
             document.getElementById('closeLoginModal').addEventListener('click', () => {
@@ -2206,10 +2284,48 @@
                     document.getElementById('loginModal').classList.remove('show');
                 }
             });
+            const loginForm = document.getElementById('loginForm');
+            if (loginForm) {
+                loginForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const username = (document.getElementById('loginUsername')?.value || '').trim();
+                    const password = document.getElementById('loginPassword')?.value || '';
+                    if (!username || !password) {
+                        showNotification('请填写用户名和密码', 'error');
+                        return;
+                    }
+                    try {
+                        const res = await fetch(`${API_BASE}/api/auth/login`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ username, password })
+                        });
+                        const data = await res.json();
+                        if (!res.ok || !data.token) {
+                            throw new Error(data.error || data.message || '登录失败');
+                        }
+                        localStorage.setItem('token', data.token);
+                        if (data.user) localStorage.setItem('userInfo', JSON.stringify(data.user));
+                        document.getElementById('loginModal').classList.remove('show');
+                        refreshAuthButton();
+                        showNotification('登录成功');
+                    } catch (err) {
+                        showNotification(err.message || '登录失败，请检查账号密码', 'error');
+                    }
+                });
+            }
 
-            // View All Ranking
-            document.getElementById('viewAllRanking').addEventListener('click', () => {
-                window.location.href = 'city-ranking.html';
+            // View All Ranking (scroll cleanly to full interactive ranking instead of dead 404 link)
+            document.getElementById('viewAllRanking').addEventListener('click', (e) => {
+                e.preventDefault();
+                state.filters.search = '';
+                state.filters.rent = null;
+                state.filters.features = [];
+                state.filters.quickFilter = null;
+                const searchInput = document.getElementById('heroSearchInput');
+                if (searchInput) searchInput.value = '';
+                loadCities(true);
+                document.getElementById('ranking').scrollIntoView({ behavior: 'smooth' });
             });
 
             // Compare Float Button

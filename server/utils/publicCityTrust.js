@@ -39,11 +39,64 @@ function sanitizePublicTags(tags, cityId) {
   });
 }
 
+const CITY_DISPLAY_PREFIX_MAP = Object.freeze({
+  '红塔区': '玉溪·红塔区',
+  '麒麟区': '曲靖·麒麟区',
+  '安宁区': '昆明·安宁市',
+  '元江城区': '玉溪·元江',
+  '昌乐区': '潍坊·昌乐',
+  '即墨区': '青岛·即墨区',
+  '崇川区': '南通·崇川区',
+  '长寿区': '重庆·长寿区',
+  '文登区': '威海·文登区',
+  '博山区': '淄博·博山区',
+  '黄岛区': '青岛·黄岛区',
+  '宝坻区': '天津·宝坻区',
+  '吴江区': '苏州·吴江区',
+  '密云区': '北京·密云区',
+  '大兴安岭地区': '大兴安岭'
+});
+
+function formatCityDisplayName(city) {
+  if (!city) return '';
+  const raw = String(city.name || '').trim();
+  if (!raw) return '';
+  if (CITY_DISPLAY_PREFIX_MAP[raw]) return CITY_DISPLAY_PREFIX_MAP[raw];
+  return raw;
+}
+
+function cleanOcrText(text) {
+  if (typeof text !== 'string' || !text.trim()) return text;
+  const trimmed = text.trim();
+  // Remove completely garbled OCR sentences from legacy seed imports
+  if (/把的票土地|不管什么时候喝不用愁/.test(trimmed)) return null;
+  return trimmed
+    .replace(/交通框纽/g, '交通枢纽')
+    .replace(/宜后程度/g, '宜居程度')
+    .replace(/宜后圣地/g, '宜居圣地')
+    .replace(/跳板之$/g, '跳板之一')
+    .replace(/飞机司铁/g, '飞机高铁')
+    .replace(/铁\/动/g, '高铁/动车');
+}
+
 function sanitizePublicCityClaims(city) {
   if (!city || typeof city !== 'object') return city;
   const safe = { ...city };
   const id = Number(city.id);
   const notices = [];
+  safe.display_name = formatCityDisplayName(safe);
+
+  // Sanitize OCR typos in descriptive text fields
+  for (const field of ['evaluation', 'notes', 'slogan']) {
+    if (typeof safe[field] === 'string') {
+      safe[field] = cleanOcrText(safe[field]);
+    }
+  }
+  // Guard against column-shifted transport strings accidentally stored in medical field
+  if (typeof safe.medical === 'string' && /(高铁|动车|飞机|司铁|铁\/动)/.test(safe.medical)) {
+    safe.medical = null;
+  }
+
   if (id === 1076) {
     for (const field of ['evaluation', 'slogan']) {
       if (typeof safe[field] === 'string' && safe[field].includes('南岳衡山')) {
@@ -79,4 +132,13 @@ function sanitizePublicCityClaims(city) {
   if (notices.length) safe.public_data_quality_note = [...new Set(notices)].join('；');
   return safe;
 }
-module.exports = { EDITORIAL_HOLD_CITY_IDS, UNVERIFIED_COASTAL_CITY_IDS, isEditoriallyHeld, sanitizePublicTags, sanitizePublicCityClaims };
+module.exports = {
+  EDITORIAL_HOLD_CITY_IDS,
+  UNVERIFIED_COASTAL_CITY_IDS,
+  CITY_DISPLAY_PREFIX_MAP,
+  formatCityDisplayName,
+  cleanOcrText,
+  isEditoriallyHeld,
+  sanitizePublicTags,
+  sanitizePublicCityClaims
+};

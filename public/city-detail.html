@@ -46,18 +46,18 @@
         }
 
         :root {
-            --primary-color: #667eea;
-            --secondary-color: #764ba2;
-            --success-color: #48bb78;
-            --text-primary: #2d3748;
-            --text-secondary: #718096;
-            --bg-light: #f7fafc;
+            --primary-color: #2E6B63;
+            --secondary-color: #3D8278;
+            --success-color: #4E8A5E;
+            --text-primary: #26241F;
+            --text-secondary: #5F5A52;
+            --bg-light: #F6F2EA;
             --bg-white: #ffffff;
-            --border-color: #e2e8f0;
-            --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
-            --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
-            --shadow-lg: 0 10px 15px rgba(0,0,0,0.1);
-            --shadow-xl: 0 20px 25px rgba(0,0,0,0.15);
+            --border-color: #ECE5D9;
+            --shadow-sm: 0 1px 3px rgba(60,48,30,0.08);
+            --shadow-md: 0 4px 10px rgba(60,48,30,0.08);
+            --shadow-lg: 0 10px 18px rgba(60,48,30,0.10);
+            --shadow-xl: 0 20px 25px rgba(60,48,30,0.12);
             --radius-sm: 8px;
             --radius-md: 12px;
             --radius-lg: 16px;
@@ -609,7 +609,10 @@
                     ⭐ <span id="cityScore">0.0</span> 分
                 </div>
                 <div class="city-tags" id="cityTags"></div>
-                <div style="margin-top:16px;"><a id="cityChecklistLink" class="btn btn-primary" href="city-living-checklist.html" hidden>查看6项实地核查清单</a></div>
+                <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+                    <a id="cityChecklistLink" class="btn btn-primary" href="city-living-checklist.html" hidden>查看6项实地核查清单</a>
+                    <button type="button" id="headerCompareBtn" class="btn btn-outline">⚖️ 加入对比</button>
+                </div>
             </div>
 
             <div id="decisionDossierSection" style="display:none" aria-label="退休与旅居实查决策档案"></div>
@@ -786,25 +789,55 @@
 
         // 渲染城市头部
         function renderCityHeader() {
-            document.getElementById('cityName').textContent = cityData.name;
+            const displayName = cityData.display_name || cityData.name;
+            document.getElementById('cityName').textContent = displayName;
             const checklistLink = document.getElementById('cityChecklistLink');
             if (typeof cityData.name === 'string' && cityData.name.trim()) {
                 checklistLink.href = 'city-living-checklist.html?city=' + encodeURIComponent(cityData.name.trim());
                 checklistLink.hidden = false;
             }
             document.getElementById('citySlogan').textContent = cityData.slogan || cityData.location_intro || cityData.evaluation || '宜居之城';
+            const compareBtn = document.getElementById('headerCompareBtn');
+            if (compareBtn) {
+                compareBtn.onclick = function () {
+                    let ids = [];
+                    try { ids = JSON.parse(localStorage.getItem('compareCities') || '[]'); } catch (_) {}
+                    const cid = Number(cityData.id);
+                    if (cid && !ids.includes(cid)) {
+                        ids.push(cid);
+                        if (ids.length > 4) ids = ids.slice(-4);
+                        localStorage.setItem('compareCities', JSON.stringify(ids));
+                    }
+                    window.location.href = 'city-compare.html?ids=' + ids.join(',');
+                };
+            }
             const trustNotice = document.getElementById('cityTrustNotice');
             trustNotice.textContent = cityData.public_data_quality_note || '';
             trustNotice.style.display = cityData.public_data_quality_note ? 'block' : 'none';
 
-            const score = cityData.layflat_score || cityData.overall_score || cityData.world_score;
-            document.getElementById('cityScore').textContent =
-                Number.isFinite(Number(score)) && Number(score) > 0 ? Number(score).toFixed(1) : '待核验';
+            const rawScore = Number(cityData.calibrated_score || cityData.layflat_score || cityData.overall_score || cityData.world_score || 0);
+            const displayScore = Number.isFinite(rawScore) && rawScore > 0
+                ? (rawScore > 10 ? (rawScore / 10).toFixed(1) : rawScore.toFixed(1))
+                : '—';
+            document.getElementById('cityScore').textContent = displayScore;
+
+            // Sync header score with V3 Bayesian score so top badge and V3 ring never contradict
+            fetch(`${getApiBase()}/api/cities/${cityId}/v3-ratings`)
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    if (data && data.v3_score && Number(data.v3_score.combined_score) > 0) {
+                        document.getElementById('cityScore').textContent = Number(data.v3_score.combined_score).toFixed(1);
+                    }
+                    if (data && data.display_name) {
+                        document.getElementById('cityName').textContent = data.display_name;
+                    }
+                })
+                .catch(() => {});
 
             // 【新增】动态更新SEO标签
             updateSEOTags();
 
-            // 城市元信息 - 展示所有字段
+            // 城市元信息 - 屏蔽历史单点脏月租(<500)与串列交通词
             const meta = document.getElementById('cityMeta');
             const metaItems = [];
 
@@ -813,13 +846,13 @@
             if (cityData.district) metaItems.push(`🏘️ 区域: ${cityData.district}`);
             if (cityData.location) metaItems.push(`🗺️ 位置: ${cityData.location}`);
             if (cityData.city_tier) metaItems.push(`🏙️ 城市等级: ${cityData.city_tier}`);
-            // Historic house_price has no verified unit; omit quietly rather than fabricating or showing dev warnings.
-            // Display existing rent as concise reference alongside annual average temperature.
-            if (cityData.avg_rent) metaItems.push(`💰 参考月租: ¥${cityData.avg_rent}/月`);
+            if (cityData.avg_rent) metaItems.push(...(Number(cityData.avg_rent) >= 500 ? [`💰 参考月租: ¥${cityData.avg_rent}/月`] : []));
             if (cityData.avg_temp != null) metaItems.push(`🌡️ 年均气温: ${cityData.avg_temp}℃`);
             if (cityData.climate_desc) metaItems.push(`🌡️ 气候: ${cityData.climate_desc}`);
-            if (cityData.layflat_level) metaItems.push(`😌 躺平等级: ${cityData.layflat_level}`);
-            if (cityData.medical) metaItems.push(`🏥 医疗: ${cityData.medical}`);
+            if (cityData.layflat_level) metaItems.push(`😌 旅居节奏: ${cityData.layflat_level}`);
+            if (cityData.medical && !/(高铁|动车|飞机|司铁|铁\/动)/.test(String(cityData.medical))) {
+                metaItems.push(`🏥 医疗: ${cityData.medical}`);
+            }
             if (cityData.suitable_for) metaItems.push(`👥 适合人群: ${cityData.suitable_for}`);
             if (cityData.population) metaItems.push(`👥 人口: ${formatNumber(cityData.population)}`);
 
@@ -998,6 +1031,11 @@
                 Number.isFinite(Number(cityData[d.key])) && Number(cityData[d.key]) > 0
             );
             if (available.length < dimensions.length) {
+                if (available.length === 0) {
+                    const sec = chartHost.closest('section');
+                    if (sec) sec.style.display = 'none';
+                    return;
+                }
                 // Render clean visual progress bars for available dimensions (never fabricate missing axes).
                 chartHost.style.height = 'auto';
                 chartHost.style.minHeight = '120px';

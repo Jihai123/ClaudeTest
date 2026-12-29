@@ -1,14 +1,16 @@
 (function () {
   'use strict';
-  const ink = '#112354', blue = '#284cdc', mint = '#66f4d2', muted = '#536584';
-  const colors = [blue, '#008376', '#7743cc'];
+  const ink = '#26241F', blue = '#2E6B63', mint = '#D7EFE8', muted = '#5F5A52';
+  const colors = ['#2E6B63', '#C27A4E', '#3F7E93'];
 
   function score(c) {
-    const n = Number(c.match_score || c.layflat_score || c.overall_score || c.world_score);
-    return n > 0 && isFinite(n) ? n.toFixed(1) : '—';
+    const n = Number(c.calibrated_score || c.match_score || c.layflat_score || c.overall_score || c.world_score);
+    if (!(n > 0 && isFinite(n))) return '—';
+    return (n > 10 ? n / 10 : n).toFixed(1);
   }
   function rent(c) {
-    return c.avg_rent > 0 && isFinite(c.avg_rent) ? '¥' + c.avg_rent + '/月' : '待核实';
+    if (c && c.rent_range_label && !/待实查/.test(c.rent_range_label)) return c.rent_range_label;
+    return c.avg_rent >= 500 && isFinite(c.avg_rent) ? '参考 ¥' + c.avg_rent + '/月' : '实租详见档案';
   }
   function temp(c) {
     return c.avg_temp != null && c.avg_temp !== '' && isFinite(c.avg_temp) ? c.avg_temp + '℃' : '暂无';
@@ -47,21 +49,21 @@
       text(s, x+w/2, y+26, size || 24, fg, w-24, 'center');
     }
     const bg = ctx.createLinearGradient(0, 0, 750, 1180);
-    bg.addColorStop(0, '#101c54');
-    bg.addColorStop(.44, '#3047be');
-    bg.addColorStop(1, '#121f58');
+    bg.addColorStop(0, '#1D4943');
+    bg.addColorStop(.48, '#2E6B63');
+    bg.addColorStop(1, '#1B3F3A');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 750, 1280);
     for (let r = 64; r < 360; r += 32) {
       ctx.beginPath();
       ctx.arc(706, 52, r, 0, Math.PI*2);
-      ctx.strokeStyle = 'rgba(166,218,255,.16)';
+      ctx.strokeStyle = 'rgba(215,239,232,.16)';
       ctx.lineWidth = 2;
       ctx.stroke();
     }
     box(48, 52, 28, 28, 14, mint);
     box(57, 61, 10, 10, 5, ink);
-    text(compare ? '易居城市 · 多维对比报告' : '易居城市 · 30秒选城报告', 90, 67, 27, mint, 600);
+    text(compare ? '宜居城市 · 多维对比报告' : '宜居城市 · 30秒选城报告', 90, 67, 27, mint, 600);
     text(compare ? '2026 宜居城市硬核 PK' : '我的天选宜居城市', 46, 151, 62, '#fff', 665);
     const prefs = ['budget','climate','preference'].map(k => labels[k]).filter(Boolean);
     text(compare ? '城市评分与四项生活指标  /  10 分制' : prefs.join('  ·  ') || '从生活成本到四季体感，找到心仪的家', 50, 222, 25, '#dbe8ff', 650, 'left', 500);
@@ -72,7 +74,7 @@
       box(36, 268, 678, 454, 34, '#fff');
       pill('TOP 01', 70, 302, 142, '#ffdf86', ink);
       pill('评分 ' + score(hero) + ' / 10', 450, 302, 230, '#edf1ff', blue);
-      text(hero.name, 70, 422, 76, ink, 343);
+      text(hero.display_name || hero.name, 70, 422, 76, ink, 343);
       text(hero.province || hero.country || '', 74, 490, 26, muted, 330);
       text('匹配度 ' + match + '%', 680, 422, 39, blue, 248, 'right');
       box(448, 467, 230, 13, 7, '#e5eaf7');
@@ -97,7 +99,7 @@
         const y = 742+i*144;
         box(36, y, 678, 128, 24, '#f6f8ff');
         text('0'+(i+2), 68, y+64, 39, blue, 56);
-        text(c.name, 146, y+42, 34, ink, 230);
+        text(c.display_name || c.name, 146, y+42, 34, ink, 230);
         text(c.province || c.country || '', 146, y+90, 23, muted, 225);
         text('评分 ' + score(c), 676, y+41, 28, blue, 248, 'right');
         text(rent(c)+'   ·   '+temp(c), 676, y+90, 24, ink, 292, 'right');
@@ -109,7 +111,7 @@
         const x = 36 + slot*i, w = slot-12, mid = x+w/2, accent = colors[i];
         box(x, 268, w, 748, 28, '#fff');
         box(mid-32, 289, 64, 8, 4, accent);
-        text(c.name, mid, 345, 39, ink, w-26, 'center');
+        text(c.display_name || c.name, mid, 345, 39, ink, w-26, 'center');
         text(c.province || c.country || '', mid, 391, 22, muted, w-26, 'center');
         pill('评分 '+score(c), x+18, 425, w-36, accent, '#fff', 27);
         [rent(c), temp(c)].forEach((s,j) => {
@@ -154,7 +156,7 @@
     modal.className = 'yiju-poster';
     modal.setAttribute('aria-label','分享海报');
     modal.innerHTML = '<style>.yiju-poster::backdrop{background:#061135cc}.yiju-poster a,.yiju-poster button{display:block;box-sizing:border-box;width:100%;padding:12px;border-radius:12px;border:0;background:#edf2ff;color:#2445b5;font:bold 16px sans-serif;cursor:pointer;text-decoration:none;margin-top:8px}.yiju-poster a{background:#284cdc;color:white}.yiju-poster button:first-of-type{position:absolute;right:8px;top:0;width:36px;padding:8px;border-radius:50%;box-shadow:0 2px 10px #11235433}</style>' +
-      '<button aria-label="关闭">✕</button><img alt="易居城市分享海报" style="display:block;max-height:60vh;max-width:100%;margin:auto;border-radius:14px;-webkit-touch-callout:default">' +
+      '<button aria-label="关闭">✕</button><img alt="宜居城市分享海报" style="display:block;max-height:60vh;max-width:100%;margin:auto;border-radius:14px;-webkit-touch-callout:default">' +
       '<p style="margin:10px 0;font:13px/1.5 sans-serif;color:#536584">手机端也可直接长按上方海报保存或转发到微信群/朋友圈</p>' +
       '<a download="yiju-city-poster.png">⬇️ 保存海报图片</a><button aria-live="polite">复制小程序名「宜居城市」</button>';
     modal.querySelector('img').src = modal.querySelector('a').href = url;
