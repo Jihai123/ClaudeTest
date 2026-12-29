@@ -1,9 +1,11 @@
 // pages/city-list/city-list.js
 const api = require('../../utils/api')
 const util = require('../../utils/util')
+const app = getApp()
 
 Page({
   data: {
+    elderMode: false,
     // 页面信息
     pageTitle: '城市列表',
     isSearchMode: false,
@@ -13,10 +15,11 @@ Page({
     searchQuery: '',
     filters: {},
     budgetTier: '',
+    scope: 'china', // 'china' | 'world'
     isCoastal: false,
-    listType: '',  // 榜单类型: world, china_general, china_layflat
+    listType: '',
 
-    // 省份/地区筛选
+    // 省份/国家/地区筛选
     provinceOptions: [{ name: '全部省份', value: '' }],
     selectedProvince: '',
     selectedProvinceIndex: 0,
@@ -42,6 +45,7 @@ Page({
       wx.showShareMenu({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] })
     }
     this.rawOptions = options || {}
+    this.setData({ elderMode: Boolean(app.globalData.elderMode) })
     // 解析页面参数
     this.parseOptions(options)
 
@@ -50,26 +54,65 @@ Page({
       : `${this.data.pageTitle || '城市列表'} · 易居城市`
     wx.setNavigationBarTitle({ title: navTitle })
 
-    // 加载省份列表
+    // 加载省份/国家列表
     this.loadProvinces()
 
+    // 尝试本机缓存瞬时渲染，再刷新
+    this.tryInstantBudgetCache()
     // 加载城市数据
     this.loadCities(true)
   },
 
-  // 加载省份列表
+  onShow() {
+    this.setData({ elderMode: Boolean(app.globalData.elderMode) })
+  },
+
+  tryInstantBudgetCache() {
+    if (!this.data.budgetTier) return
+    try {
+      const key = `yiju_budget_v2_${this.data.scope}_${this.data.budgetTier}`
+      const cached = wx.getStorageSync(key)
+      if (cached && Array.isArray(cached.cities) && cached.cities.length > 0) {
+        this.setData({
+          cities: cached.cities,
+          totalCount: cached.total || cached.cities.length,
+          hasMore: cached.cities.length < (cached.total || 0)
+        })
+      }
+    } catch (e) {}
+  },
+
+  // 切换国内 / 海外范围
+  onScopeChange(e) {
+    const scope = e.currentTarget.dataset.scope === 'world' ? 'world' : 'china'
+    if (scope === this.data.scope) return
+    this.setData({
+      scope,
+      selectedProvince: '',
+      selectedProvinceIndex: 0,
+      selectedRegion: '',
+      selectedRegionIndex: 0,
+      cities: []
+    })
+    this.loadProvinces()
+    this.tryInstantBudgetCache()
+    this.loadCities(true)
+  },
+
+  // 加载省份或国家列表
   async loadProvinces() {
     try {
-      const result = await api.getProvinces({ list_type: this.data.listType })
+      const isWorld = this.data.scope === 'world' || this.data.listType === 'world'
+      const result = await api.getProvinces({ list_type: isWorld ? 'world' : (this.data.listType || 'china_general') })
       if (result && result.items) {
-        const provinceOptions = [{ name: '全部省份', value: '' }]
+        const provinceOptions = [{ name: isWorld ? '全部国家' : '全部省份', value: '' }]
         result.items.forEach(p => {
           provinceOptions.push({ name: p, value: p })
         })
         this.setData({ provinceOptions })
       }
     } catch (error) {
-      console.error('加载省份列表失败:', error)
+      console.error('加载地区选项失败:', error)
     }
   },
 
@@ -208,11 +251,15 @@ Page({
 
       let result
       if (this.data.budgetTier) {
+        const isWorld = this.data.scope === 'world'
         result = await api.getCitiesByBudget({
           tier: this.data.budgetTier,
+          scope: this.data.scope,
           page: this.data.page,
           limit: this.data.pageSize,
-          province: this.data.selectedProvince || ''
+          province: !isWorld ? (this.data.selectedProvince || '') : '',
+          country: isWorld ? (this.data.selectedProvince || '') : '',
+          region: !isWorld ? (this.data.selectedRegion || '') : ''
         })
       } else {
         // 调用API
@@ -234,6 +281,16 @@ Page({
         loading: false,
         emptyText: this.data.searchQuery ? `未找到"${this.data.searchQuery}"相关城市` : '暂无符合条件的城市'
       })
+
+      // 首页无筛选第一页写入本地缓存，下次秒开
+      if (reset && this.data.budgetTier && !this.data.selectedProvince && !this.data.selectedRegion && allCities.length > 0) {
+        try {
+          wx.setStorageSync(`yiju_budget_v2_${this.data.scope}_${this.data.budgetTier}`, {
+            total: realTotal,
+            cities: allCities
+          })
+        } catch (e) {}
+      }
 
     } catch (error) {
       console.error('加载城市列表失败:', error)
@@ -317,9 +374,9 @@ Page({
     const topDimensions = util.getTopDimensions(city)
     let mainTag = topDimensions.length > 0 ? topDimensions[0].label : '宜居城市'
     const secondTag = topDimensions.length > 1 ? topDimensions[1].label : ''
-    const rentVal = city.effective_rent || city.avg_rent
-    if (rentVal) {
-      mainTag = `参考月租 ¥${rentVal}`
+    const rentLabel = util.formatRentLabel(city)
+    if (rentLabel) {
+      mainTag = rentLabel
     }
 
     return {

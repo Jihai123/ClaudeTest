@@ -19,9 +19,11 @@ const {
 
 const HOME_BUNDLE_TTL_MS = 5 * 60 * 1000;
 let homeBundleCache = { expiresAt: 0, payload: null };
+let budgetCatalogCache = { expiresAt: 0, catalog: null };
 
 function invalidateHomeBundleCache() {
   homeBundleCache = { expiresAt: 0, payload: null };
+  budgetCatalogCache = { expiresAt: 0, catalog: null };
 }
 
 let cachedDossierIndex = null;
@@ -39,43 +41,153 @@ function loadDossierIndexSafe() {
   return { cities: [], aliases: {} };
 }
 
-function parseDossierRentMid(offRentStr) {
-  const nums = String(offRentStr || '').replace(/[,，]/g, '').match(/\d{3,5}/g);
+function parseDossierRentRange(offRentStr) {
+  const cleaned = String(offRentStr || '').replace(/[,，]/g, '');
+  const nums = cleaned.match(/\d{3,5}/g);
   if (!nums || nums.length === 0) return null;
   const a = Number(nums[0]);
   const b = nums[1] ? Number(nums[1]) : a;
   if (!Number.isFinite(a) || a <= 0) return null;
-  return Math.round((a + b) / 2);
+  const lo = Math.min(a, b);
+  const hi = Math.max(a, b);
+  const mid = Math.round((lo + hi) / 2);
+  const label = lo === hi ? `实查淡季 ¥${lo}/月` : `实查淡季 ¥${lo}-${hi}/月`;
+  return { lo, hi, mid, label };
 }
 
 function buildDossierRentMap() {
   const idx = loadDossierIndexSafe();
   const map = new Map();
   for (const d of (idx.cities || [])) {
-    const mid = parseDossierRentMid(d.off_rent_1br);
-    if (mid) {
-      map.set(Number(d.city_id), { rent: mid, off_rent_1br: d.off_rent_1br, couple_budget: d.monthly_budget_couple || '' });
-      if (d.name) map.set(String(d.name).replace(/市$/, ''), { rent: mid, off_rent_1br: d.off_rent_1br, couple_budget: d.monthly_budget_couple || '' });
+    const parsed = parseDossierRentRange(d.off_rent_1br);
+    if (parsed) {
+      const info = {
+        ...parsed,
+        city_id: Number(d.city_id),
+        off_rent_1br: d.off_rent_1br,
+        couple_budget: d.monthly_budget_couple || ''
+      };
+      map.set(Number(d.city_id), info);
+      if (d.name) map.set(String(d.name).replace(/市$/, ''), info);
     }
   }
   return map;
 }
 
-function resolveEffectiveRent(city, dossierRentMap) {
+function buildHonestRentMeta(city, dossierRentMap) {
   const byId = dossierRentMap.get(Number(city.id));
-  if (byId) return byId.rent;
   const cleanName = String(city.name || '').replace(/市$/, '');
-  const byName = dossierRentMap.get(cleanName);
-  if (byName) return byName.rent;
+  const dInfo = byId || dossierRentMap.get(cleanName) || null;
+  if (dInfo) {
+    const tier = dInfo.mid <= 1000 ? '1' : (dInfo.mid <= 2000 ? '2' : '3');
+    return {
+      rent_verified: true,
+      effective_rent: dInfo.mid,
+      rent_range_label: dInfo.label,
+      budget_tier: tier,
+      couple_budget: dInfo.couple_budget || ''
+    };
+  }
   const dbRent = Number(city.avg_rent || 0);
-  return dbRent > 0 ? Math.round(dbRent) : null;
+  if (dbRent >= 500) {
+    const lo = Math.max(500, Math.floor((dbRent * 0.85) / 100) * 100);
+    const hi = Math.max(lo + 200, Math.ceil((dbRent * 1.15) / 100) * 100);
+    return {
+      rent_verified: false,
+      effective_rent: Math.round(dbRent),
+      rent_range_label: `参考 ¥${lo}-${hi}/月`,
+      budget_tier: null,
+      couple_budget: ''
+    };
+  }
+  if (dbRent > 0) {
+    return {
+      rent_verified: false,
+      effective_rent: null,
+      rent_range_label: '低成本小城 · 实租待实查',
+      budget_tier: null,
+      couple_budget: ''
+    };
+  }
+  return {
+    rent_verified: false,
+    effective_rent: null,
+    rent_range_label: '',
+    budget_tier: null,
+    couple_budget: ''
+  };
 }
 
-function classifyBudgetTier(rent) {
-  if (!rent || rent <= 0) return null;
-  if (rent <= 1000) return '1';
-  if (rent <= 2000) return '2';
-  return '3';
+const REGION_PROVINCES = {
+  '华东': ['上海', '江苏', '浙江', '安徽', '福建', '江西', '山东'],
+  '华南': ['广东', '广西', '海南'],
+  '华北': ['北京', '天津', '河北', '山西', '内蒙古'],
+  '西南': ['重庆', '四川', '贵州', '云南', '西藏'],
+  '西北': ['陕西', '甘肃', '青海', '宁夏', '新疆'],
+  '东北': ['辽宁', '吉林', '黑龙江'],
+  '华中': ['河南', '湖北', '湖南']
+};
+
+async function getBudgetCatalog() {
+  const now = Date.now();
+  if (budgetCatalogCache.catalog && now < budgetCatalogCache.expiresAt) {
+    return budgetCatalogCache.catalog;
+  }
+  const rows = await db.query(`
+    SELECT c.id, c.name, c.province, c.country, c.list_type, c.slogan, c.climate,
+           c.avg_rent, c.avg_temp, c.distance_to_sea, c.population,
+           c.overall_score, c.layflat_score, c.world_score,
+           cd.living_cost, cd.air_quality, cd.medical_facilities,
+           cd.employment, cd.safety, cd.elderly_care, cd.climate as climate_score
+    FROM cities c
+    LEFT JOIN city_dimensions cd ON cd.city_id = c.id
+    WHERE c.status = 'approved'
+  `);
+
+  const dossierRentMap = buildDossierRentMap();
+  const chinaMap = new Map();
+  const worldMap = new Map();
+
+  for (const r of rows) {
+    const isWorld = r.list_type === 'world' || (r.country && r.country !== '中国');
+    const rentMeta = buildHonestRentMeta(r, dossierRentMap);
+    const calibrated = calibrateRawScore(r);
+    const cleanName = String(r.name || '').replace(/市$/, '');
+    const candidate = {
+      ...sanitizePublicCityClaims(r),
+      ...rentMeta,
+      calibrated_score: calibrated,
+      has_dossier: rentMeta.rent_verified
+    };
+
+    const targetMap = isWorld ? worldMap : chinaMap;
+    const prev = targetMap.get(cleanName);
+    if (
+      !prev ||
+      (candidate.has_dossier && !prev.has_dossier) ||
+      (candidate.has_dossier === prev.has_dossier && candidate.calibrated_score > prev.calibrated_score)
+    ) {
+      targetMap.set(cleanName, candidate);
+    }
+  }
+
+  const sortFn = (a, b) => {
+    if (b.calibrated_score !== a.calibrated_score) return b.calibrated_score - a.calibrated_score;
+    return (a.effective_rent || 99999) - (b.effective_rent || 99999);
+  };
+
+  const china = [...chinaMap.values()].sort(sortFn);
+  const world = [...worldMap.values()].sort(sortFn);
+  const tierCounts = { '1': 0, '2': 0, '3': 0, china: china.length, world: world.length, all: china.length };
+  for (const c of china) {
+    if (c.rent_verified && c.budget_tier) {
+      tierCounts[c.budget_tier] += 1;
+    }
+  }
+
+  const catalog = { china, world, tierCounts };
+  budgetCatalogCache = { expiresAt: now + HOME_BUNDLE_TTL_MS, catalog };
+  return catalog;
 }
 
 async function attachCityCardData(city) {
@@ -96,7 +208,7 @@ async function attachCityCardData(city) {
   city.licensed_photo = photo ? null : getLicensedPhoto(city.id);
 }
 
-// 【V2.2 性能优化】小程序/Web 首页单请求聚合包（服务端内存缓存 5 分钟，消灭 11+ 并发冷启动）
+// 【V2.2 性能优化】小程序/Web 首页单请求聚合包（服务端内存缓存 5 分钟，同时预热按月租目录缓存）
 router.get('/home-bundle', async (req, res) => {
   try {
     const now = Date.now();
@@ -117,31 +229,18 @@ router.get('/home-bundle', async (req, res) => {
     `;
 
     const [
-      allApprovedRows,
+      catalog,
       generalRows,
       layflatRows,
       worldRows
     ] = await Promise.all([
-      db.query(`SELECT id, name, list_type, avg_rent FROM cities WHERE status = 'approved'`),
+      getBudgetCatalog(),
       db.query(`${baseSelect} AND c.list_type = 'china_general' ORDER BY c.overall_score DESC, c.id ASC LIMIT 16`),
       db.query(`${baseSelect} AND c.list_type = 'china_layflat' ORDER BY c.layflat_score DESC, c.id ASC LIMIT 10`),
       db.query(`${baseSelect} AND c.list_type = 'world' ORDER BY c.world_score DESC, c.id ASC LIMIT 10`)
     ]);
 
     const dossierRentMap = buildDossierRentMap();
-    const seenRentNames = new Set();
-    const tierCounts = { '1': 0, '2': 0, '3': 0, all: allApprovedRows.length };
-    for (const row of allApprovedRows) {
-      const cleanName = String(row.name || '').replace(/市$/, '');
-      const effRent = resolveEffectiveRent(row, dossierRentMap);
-      const t = classifyBudgetTier(effRent);
-      if (t && !seenRentNames.has(cleanName)) {
-        seenRentNames.add(cleanName);
-        tierCounts[t] += 1;
-      }
-    }
-
-    // Featured picks: top calibrated china_general cities (preferring iconic livable cities with clean covers)
     const featuredRaw = generalRows.slice(0, 6);
     const hotRaw = generalRows.length > 6 ? generalRows.slice(6, 12) : generalRows.slice(0, 6);
 
@@ -159,8 +258,7 @@ router.get('/home-bundle', async (req, res) => {
     for (const c of uniqueCities) {
       const clean = sanitizePublicCityClaims(c);
       clean.v3_score = v3Map.get(c.id) || null;
-      const effRent = resolveEffectiveRent(c, dossierRentMap);
-      if (effRent) clean.effective_rent = effRent;
+      Object.assign(clean, buildHonestRentMeta(c, dossierRentMap));
       enrichedById.set(c.id, clean);
     }
     const pick = (list) => list.map(c => enrichedById.get(c.id)).filter(Boolean);
@@ -168,8 +266,8 @@ router.get('/home-bundle', async (req, res) => {
     const dossierIdx = loadDossierIndexSafe();
     const payload = {
       generated_at: new Date().toISOString(),
-      totalCities: allApprovedRows.length,
-      budgetCounts: tierCounts,
+      totalCities: catalog.china.length + catalog.world.length,
+      budgetCounts: catalog.tierCounts,
       featured: pick(featuredRaw),
       hot: pick(hotRaw),
       rankings: {
@@ -189,61 +287,44 @@ router.get('/home-bundle', async (req, res) => {
   }
 });
 
-// 【V2.2.1】统一按月租档位查城市（融合 Top 80 深度档案淡季实查月租 + 数据库参考月租，按城市名去重）
+// 【V2.2.2 方案A】服务端内存缓存加速（5-6秒->毫秒级）+ 仅展示已实查淡季区间 + 国内/海外分离筛选
 router.get('/by-budget', async (req, res) => {
   try {
     const tier = String(req.query.tier || 'all');
+    const scope = String(req.query.scope || 'china') === 'world' ? 'world' : 'china';
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.max(1, Math.min(50, parseInt(req.query.limit, 10) || 20));
     const province = String(req.query.province || '').trim();
+    const country = String(req.query.country || '').trim();
+    const region = String(req.query.region || '').trim();
 
-    const rows = await db.query(`
-      SELECT c.id, c.name, c.province, c.country, c.list_type, c.slogan, c.climate,
-             c.avg_rent, c.avg_temp, c.distance_to_sea, c.population,
-             c.overall_score, c.layflat_score, c.world_score,
-             cd.living_cost, cd.air_quality, cd.medical_facilities,
-             cd.employment, cd.safety, cd.elderly_care, cd.climate as climate_score
-      FROM cities c
-      LEFT JOIN city_dimensions cd ON cd.city_id = c.id
-      WHERE c.status = 'approved'
-    `);
+    const catalog = await getBudgetCatalog();
+    let list = scope === 'world' ? catalog.world : catalog.china;
 
-    const dossierRentMap = buildDossierRentMap();
-    const byCleanName = new Map();
-    for (const r of rows) {
-      if (province && r.province !== province) continue;
-      const effRent = resolveEffectiveRent(r, dossierRentMap);
-      const t = classifyBudgetTier(effRent);
-      if (tier !== 'all' && t !== tier) continue;
-
-      const calibrated = calibrateRawScore(r);
-      const cleanName = String(r.name || '').replace(/市$/, '');
-      const hasDossier = dossierRentMap.has(Number(r.id));
-      const candidate = {
-        ...sanitizePublicCityClaims(r),
-        effective_rent: effRent,
-        calibrated_score: calibrated,
-        has_dossier: hasDossier
-      };
-
-      const prev = byCleanName.get(cleanName);
-      if (!prev || (candidate.has_dossier && !prev.has_dossier) || (candidate.has_dossier === prev.has_dossier && candidate.calibrated_score > prev.calibrated_score)) {
-        byCleanName.set(cleanName, candidate);
+    if (tier !== 'all') {
+      // 方案A：月租三档只返回已做深度实查的真实区间城市，彻底杜绝 ¥200 等历史单点脏数
+      list = list.filter(c => c.rent_verified && c.budget_tier === tier);
+    }
+    if (scope === 'china') {
+      if (province) list = list.filter(c => c.province === province);
+      if (region && REGION_PROVINCES[region]) {
+        const set = new Set(REGION_PROVINCES[region]);
+        list = list.filter(c => set.has(c.province));
       }
+    } else if (country) {
+      list = list.filter(c => c.country === country);
     }
 
-    const allMatched = [...byCleanName.values()].sort((a, b) => {
-      if (b.calibrated_score !== a.calibrated_score) return b.calibrated_score - a.calibrated_score;
-      return (a.effective_rent || 99999) - (b.effective_rent || 99999);
-    });
-
-    const total = allMatched.length;
+    const total = list.length;
     const start = (page - 1) * limit;
-    const slice = allMatched.slice(start, start + limit);
+    const slice = list.slice(start, start + limit);
 
+    res.set('Cache-Control', 'public, max-age=180');
     res.json({
       tier,
+      scope,
       total,
+      counts: catalog.tierCounts,
       cities: slice,
       pagination: {
         total,

@@ -368,6 +368,20 @@ const calibrateScore = (city, preferredListType = '') => {
   return 7.2
 }
 
+// 统一可信月租区间标签（严禁直接展示 <500 的历史单点脏数如 ¥200）
+const formatRentLabel = (city) => {
+  if (!city) return ''
+  if (city.rent_range_label) return city.rent_range_label
+  const dbRent = Number(city.avg_rent || 0)
+  if (dbRent >= 500) {
+    const lo = Math.max(500, Math.floor((dbRent * 0.85) / 100) * 100)
+    const hi = Math.max(lo + 200, Math.ceil((dbRent * 1.15) / 100) * 100)
+    return `参考 ¥${lo}-${hi}/月`
+  }
+  if (dbRent > 0) return '低成本小城 · 实租待实查'
+  return ''
+}
+
 module.exports = {
   formatNumber,
   formatDate,
@@ -388,5 +402,6 @@ module.exports = {
   getTopDimensions,
   getSemanticTags,
   getCityImage,
-  calibrateScore
+  calibrateScore,
+  formatRentLabel
 }

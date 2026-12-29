@@ -61,9 +61,9 @@
             <text class="b-lbl">成熟小区一居室参考月租</text>
             <text class="b-val accent">{{dossier.living_cost.rent_1br_mature}}</text>
           </view>
-          <view wx:elif="{{city.avg_rent}}" class="basic-item">
+          <view wx:elif="{{city.rentBadge}}" class="basic-item full">
             <text class="b-lbl">参考月租</text>
-            <text class="b-val accent">¥{{city.avg_rent}}/月</text>
+            <text class="b-val accent">{{city.rentBadge}}</text>
           </view>
           <view wx:if="{{city.avg_temp != null}}" class="basic-item">
             <text class="b-lbl">年均气温</text>

@@ -1,9 +1,23 @@
 <!--pages/city-list/city-list.wxml-->
-<view class="container">
+<view class="container {{elderMode ? 'elder-mode' : ''}}">
   <!-- 页面标题 -->
   <view class="page-header">
     <text class="page-title">{{pageTitle}}</text>
-    <text class="result-count" wx:if="{{!loading}}">共 {{totalCount}} 个城市</text>
+    <text class="result-count" wx:if="{{!loading || cities.length > 0}}">共 {{totalCount}} 座城市</text>
+  </view>
+
+  <!-- 国内 / 海外范围切换（全部城市视图时显示） -->
+  <view wx:if="{{budgetTier === 'all'}}" class="scope-switch">
+    <view
+      class="scope-pill {{scope === 'china' ? 'on' : ''}}"
+      data-scope="china"
+      bindtap="onScopeChange"
+    >国内城市</view>
+    <view
+      class="scope-pill {{scope === 'world' ? 'on' : ''}}"
+      data-scope="world"
+      bindtap="onScopeChange"
+    >海外城市</view>
   </view>
 
   <!-- 搜索栏（如果是搜索模式） -->
@@ -24,7 +38,7 @@
 
   <!-- 筛选条件 -->
   <view class="filter-bar">
-    <!-- 省份/地区筛选 -->
+    <!-- 省份/国家筛选 -->
     <picker
       mode="selector"
       range="{{provinceOptions}}"
@@ -33,13 +47,14 @@
       bindchange="onProvinceChange"
     >
       <view class="filter-item {{selectedProvince ? 'active' : ''}}">
-        <text>{{selectedProvince || '选择省份'}}</text>
+        <text>{{selectedProvince || (scope === 'world' ? '选择国家' : '选择省份')}}</text>
         <text class="filter-arrow">▼</text>
       </view>
     </picker>
 
-    <!-- 地区筛选 -->
+    <!-- 地区筛选（仅国内城市显示） -->
     <picker
+      wx:if="{{scope !== 'world'}}"
       mode="selector"
       range="{{regionOptions}}"
       value="{{selectedRegionIndex}}"
@@ -57,8 +72,8 @@
     </view>
   </view>
 
-  <!-- 排序选项 -->
-  <view class="sort-bar">
+  <!-- 排序选项（非月租预设列表时显示） -->
+  <view wx:if="{{!budgetTier}}" class="sort-bar">
     <view
       class="sort-item {{sortField === 'overall_score' ? 'active' : ''}}"
       bindtap="onSortChange"

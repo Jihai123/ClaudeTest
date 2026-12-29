@@ -237,6 +237,7 @@ Page({
       const processedCity = {
         ...city,
         display_score: v3Display.combined,
+        rentBadge: util.formatRentLabel(city),
         population_text: city.population ? util.formatNumber(city.population) : '未知'
       }
 

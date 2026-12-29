@@ -4,7 +4,7 @@ const api = require('../../utils/api')
 const util = require('../../utils/util')
 const app = getApp()
 
-const HOME_CACHE_KEY = 'yiju_home_bundle_v3'
+const HOME_CACHE_KEY = 'yiju_home_bundle_v4'
 
 const CITY_IMAGES = {
   '北京': 'https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=800&h=600&fit=crop',
@@ -50,10 +50,10 @@ Page({
 
     featuredCities: [],
     budgetRanges: [
-      { range: '1', tier: '轻居', label: '1000元内', desc: '轻成本宝藏小城', count: 160 },
-      { range: '2', tier: '舒居', label: '1000-2000元', desc: '热门旅居性价比', count: 55 },
-      { range: '3', tier: '品质', label: '2000元以上', desc: '成熟配套大城', count: 25 },
-      { range: 'all', tier: '不设限', label: '全部城市', desc: '先看哪里好再算钱', count: 554 }
+      { range: '1', tier: '轻居 · 已实查', label: '1000元内', desc: '淡季实查宝藏小城', count: 37 },
+      { range: '2', tier: '舒居 · 已实查', label: '1000-2000元', desc: '热门旅居性价比', count: 38 },
+      { range: '3', tier: '品质 · 已实查', label: '2000元以上', desc: '成熟配套品质城', count: 5 },
+      { range: 'all', tier: '不设限', label: '国内全部', desc: '含海外切换全库查', count: 363 }
     ],
 
     rankingTabs: [
@@ -153,10 +153,10 @@ Page({
   applyBundle(bundle) {
     const bc = bundle.budgetCounts || {}
     const budgetRanges = [
-      { range: '1', tier: '轻居', label: '1000元内', desc: '轻成本宝藏小城', count: bc['1'] ?? 160 },
-      { range: '2', tier: '舒居', label: '1000-2000元', desc: '热门旅居性价比', count: bc['2'] ?? 55 },
-      { range: '3', tier: '品质', label: '2000元以上', desc: '成熟配套大城', count: bc['3'] ?? 25 },
-      { range: 'all', tier: '不设限', label: '全部城市', desc: '先看哪里好再算钱', count: bc.all ?? (bundle.totalCities || 554) }
+      { range: '1', tier: '轻居 · 已实查', label: '1000元内', desc: '淡季实查宝藏小城', count: bc['1'] ?? 37 },
+      { range: '2', tier: '舒居 · 已实查', label: '1000-2000元', desc: '热门旅居性价比', count: bc['2'] ?? 38 },
+      { range: '3', tier: '品质 · 已实查', label: '2000元以上', desc: '成熟配套品质城', count: bc['3'] ?? 5 },
+      { range: 'all', tier: '不设限', label: '国内全部', desc: '含海外切换全库查', count: bc.china ?? bc.all ?? 363 }
     ]
 
     const featuredCities = (bundle.featured || []).slice(0, 5).map(c => this.processCity(c, true, 'overall_score'))
@@ -264,6 +264,7 @@ Page({
       ...city,
       displayScore,
       scoreSummary,
+      rentBadge: util.formatRentLabel(city),
       mainTag,
       displayTags,
       gradientIndex: getGradientIndex(city.name),

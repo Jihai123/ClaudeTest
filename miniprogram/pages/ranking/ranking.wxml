@@ -58,7 +58,7 @@
         <view class="rtags">
           <text class="rtag green">{{item.mainTag}}</text>
           <text wx:if="{{item.secondTag}}" class="rtag">{{item.secondTag}}</text>
-          <text wx:if="{{item.avg_rent}}" class="rtag warm">参考月租 ¥{{item.avg_rent}}</text>
+          <text wx:if="{{item.rentBadge}}" class="rtag warm">{{item.rentBadge}}</text>
         </view>
       </view>
     </view>

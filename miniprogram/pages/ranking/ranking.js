@@ -152,6 +152,7 @@ Page({
       ...city,
       mainTag,
       secondTag,
+      rentBadge: util.formatRentLabel(city),
       displayScore,
       scoreLabel
     }

@@ -89,7 +89,7 @@
     <view class="sec">
       <view class="sec-h">
         <text class="sec-title">按月租找城市</text>
-        <text class="sec-hint">单人参考月租</text>
+        <text class="sec-hint">已实查淡季一居区间</text>
       </view>
       <view class="budget-grid">
         <view
@@ -140,7 +140,7 @@
               <text class="fn-city">{{item.name}}</text>
               <text class="fn-prov">{{item.province}}</text>
             </view>
-            <view wx:if="{{item.effective_rent || item.avg_rent}}" class="fhero-badge">淡季月租约 ¥{{item.effective_rent || item.avg_rent}}</view>
+            <view wx:if="{{item.rentBadge}}" class="fhero-badge">{{item.rentBadge}}</view>
           </view>
           <view class="fbody">
             <view class="score-line">
@@ -200,7 +200,7 @@
             </view>
             <view class="rsub-row">
               <text class="v3-tag green">{{item.mainTag}}</text>
-              <text wx:if="{{item.avg_rent}}" class="v3-tag">参考月租 ¥{{item.avg_rent}}</text>
+              <text wx:if="{{item.rentBadge}}" class="v3-tag">{{item.rentBadge}}</text>
             </view>
           </view>
         </view>
