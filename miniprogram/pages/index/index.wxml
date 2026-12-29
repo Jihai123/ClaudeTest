@@ -1,321 +1,261 @@
-<!--pages/index/index.wxml-->
-<view class="page-container">
-
-  <!-- 1. Hero区域 - 全屏视觉冲击 -->
-  <view class="hero-section">
-    <view class="hero-bg"></view>
-    <view class="hero-content">
-      <text class="hero-title">找到你的理想城市</text>
-      <text class="hero-subtitle">{{totalCities}}+ 城市数据 · 真实评分 · 智能推荐</text>
-
-      <!-- 搜索框 -->
-      <view class="search-container">
-        <view class="search-box">
-          <icon class="search-icon" type="search" size="18" color="#9CA3AF" />
-          <input
-            class="search-input"
-            placeholder="搜索城市 / 拼音 / 首字母"
-            value="{{searchQuery}}"
-            bindinput="onSearchInput"
-            confirm-type="search"
-            bindconfirm="onSearchConfirm"
-          />
-          <icon wx:if="{{searchQuery}}" class="clear-icon" type="clear" size="16" color="#9CA3AF" bindtap="onClearSearch" />
-        </view>
-      </view>
-
-      <!-- 快捷筛选标签 -->
-      <view class="quick-tags">
-        <view
-          wx:for="{{quickTags}}"
-          wx:key="type"
-          class="quick-tag {{item.active ? 'active' : ''}}"
-          bindtap="onQuickTagTap"
-          data-type="{{item.type}}"
-        >
-          <text class="tag-icon">{{item.icon}}</text>
-          <text class="tag-text">{{item.label}}</text>
-        </view>
-      </view>
-    </view>
+<!--pages/index/index.wxml - V3 Warm Editorial Redesign-->
+<view class="v3-page {{elderMode ? 'elder-mode' : ''}}">
+  <!-- 顶部问候与搜索 -->
+  <view class="greet-wrap">
+    <view class="greet-title">找到下一座想长住的城市</view>
+    <view class="greet-sub">{{totalCities}}+ 城市实查 · 看气候、算花销、挑小区</view>
   </view>
 
-  <view class="decision-panel">
-    <view class="decision-actions">
-      <navigator url="/pages/recommend/recommend" class="decision-match">🎯 30秒测出你的天选宜居城</navigator>
-      <navigator url="/pages/city-compare/city-compare" open-type="switchTab" class="decision-compare">⚖️ 待选城市硬核对比</navigator>
-    </view>
-    <view wx:if="{{dossierReady}}" class="decision-showcase">
-      <text class="section-title">🧭 热门退休与旅居深度档案</text>
-      <view class="decision-tabs">
-        <view wx:for="{{dossierTabs}}" wx:key="*this" data-tab="{{item}}" bindtap="onDossierTab"
-          class="decision-tab {{dossierTab === item ? 'is-current' : ''}}">{{item}}</view>
+  <view class="search-bar">
+    <text class="search-icon">🔍</text>
+    <input
+      class="search-input"
+      placeholder="搜城市、省份或拼音"
+      placeholder-class="search-ph"
+      value="{{searchQuery}}"
+      bindinput="onSearchInput"
+      confirm-type="search"
+      bindconfirm="onSearchConfirm"
+    />
+    <text wx:if="{{searchQuery}}" class="search-clear" bindtap="onClearSearch">✕</text>
+    <view class="search-btn" bindtap="onSearchConfirm">搜索</view>
+  </view>
+
+  <!-- 四大旅居高频场景 -->
+  <view class="wrap">
+    <view class="scenes-grid">
+      <view class="scene-item" bindtap="onQuickTagTap" data-type="coastal">
+        <view class="scene-ico sea">🌊</view>
+        <text class="scene-lbl">看海</text>
       </view>
-      <scroll-view wx:if="{{dossierCards.length}}" scroll-x class="decision-strip" scroll-into-view="first-{{dossierTab}}">
-        <view wx:for="{{dossierCards}}" wx:key="id" id="{{index === 0 ? 'first-' + dossierTab : 'city-' + item.id}}"
-          class="decision-city" bindtap="onCityTap" data-id="{{item.id}}">
-          <text class="decision-name">{{item.name}} ›</text>
-          <text class="decision-rent">淡季一居 {{item.rent}}</text>
-          <text>{{item.highlight}}</text>
+      <view class="scene-item" bindtap="onQuickTagTap" data-type="airQuality">
+        <view class="scene-ico green">🍃</view>
+        <text class="scene-lbl">空气好</text>
+      </view>
+      <view class="scene-item" bindtap="onQuickTagTap" data-type="lowCost">
+        <view class="scene-ico warm">☀️</view>
+        <text class="scene-lbl">轻成本</text>
+      </view>
+      <view class="scene-item" bindtap="onQuickTagTap" data-type="elderly">
+        <view class="scene-ico gold">🏥</view>
+        <text class="scene-lbl">养老医疗</text>
+      </view>
+    </view>
+
+    <!-- 决策快捷入口 -->
+    <view class="quick-actions">
+      <navigator url="/pages/recommend/recommend" class="qa-btn pri">🎯 30秒测出天选宜居城</navigator>
+      <navigator url="/pages/city-compare/city-compare" open-type="switchTab" class="qa-btn ghost">⚖️ 多城硬核对比</navigator>
+    </view>
+
+    <!-- 热门深度决策档案横滑 -->
+    <view wx:if="{{dossierReady}}" class="sec">
+      <view class="sec-h">
+        <text class="sec-title">热门退休与旅居深度档案</text>
+        <text class="sec-hint">{{dossierCount}} 城实查</text>
+      </view>
+      <scroll-view scroll-x class="chip-scroll">
+        <view class="chip-row">
+          <view
+            wx:for="{{dossierTabs}}"
+            wx:key="*this"
+            data-tab="{{item}}"
+            bindtap="onDossierTab"
+            class="v3-chip {{dossierTab === item ? 'on' : ''}}"
+          >{{item}}</view>
         </view>
       </scroll-view>
-      <text wx:else>暂无匹配城市</text>
-    </view>
-  </view>
-
-  <!-- 2. 推荐城市轮播 -->
-  <view class="carousel-section">
-    <view class="section-header">
-      <view class="section-title-wrap">
-        <text class="section-icon">⭐</text>
-        <text class="section-title">精选推荐</text>
-      </view>
-      <text class="section-more" bindtap="onViewMore" data-type="featured">更多</text>
-    </view>
-
-    <swiper
-      class="city-carousel"
-      indicator-dots="{{true}}"
-      indicator-color="rgba(255,255,255,0.4)"
-      indicator-active-color="#ffffff"
-      autoplay="{{true}}"
-      interval="{{4000}}"
-      duration="{{500}}"
-      circular="{{true}}"
-      previous-margin="20rpx"
-      next-margin="20rpx"
-    >
-      <swiper-item wx:for="{{featuredCities}}" wx:key="id">
-        <view class="carousel-card gradient-bg-{{item.gradientIndex}}" bindtap="onCityTap" data-id="{{item.id}}">
-          <!-- 渐变色背景作为底层，图片覆盖在上面 -->
-          <!-- 城市名首字母始终显示在底层 -->
-          <view class="carousel-placeholder">
-            <text class="placeholder-text">{{item.name[0]}}</text>
-          </view>
-          <!-- 图片覆盖在渐变色上面 -->
-          <image
-            wx:if="{{item.hasImage}}"
-            class="carousel-image"
-            src="{{item.imageUrl}}"
-            mode="aspectFill"
-            lazy-load="{{true}}"
-            binderror="onImageError"
-            data-type="featured"
-            data-index="{{index}}"
-          />
-          <view class="carousel-overlay"></view>
-          <view class="carousel-info">
-            <view class="carousel-header">
-              <text class="carousel-city">{{item.name}}</text>
-              <view class="carousel-score">
-                <text class="score-value">{{item.overall_score}}</text>
-                <text class="score-label">分</text>
-              </view>
+      <scroll-view wx:if="{{dossierCards.length}}" scroll-x class="dossier-scroll">
+        <view class="dossier-row">
+          <view
+            wx:for="{{dossierCards}}"
+            wx:key="id"
+            class="dossier-card"
+            bindtap="onCityTap"
+            data-id="{{item.id}}"
+          >
+            <view class="dc-top">
+              <text class="dc-name">{{item.name}}</text>
+              <text class="dc-arrow">›</text>
             </view>
-            <text class="carousel-province">{{item.province}}</text>
-            <view class="carousel-tags">
-              <text class="carousel-tag" wx:for="{{item.displayTags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
-            </view>
-            <text class="carousel-rent" wx:if="{{item.avg_rent}}">月租约 ¥{{item.avg_rent}}</text>
+            <view class="dc-rent">淡季一居 {{item.rent}}</view>
+            <view class="dc-hl">{{item.highlight}}</view>
           </view>
         </view>
-      </swiper-item>
-    </swiper>
-  </view>
-
-  <!-- 3. 按预算浏览 -->
-  <view class="budget-section">
-    <view class="section-header">
-      <view class="section-title-wrap">
-        <text class="section-icon">💰</text>
-        <text class="section-title">按月租找城市</text>
-      </view>
-      <text class="section-hint">单人参考月租</text>
+      </scroll-view>
     </view>
 
-    <view class="budget-grid">
-      <view
-        wx:for="{{budgetRanges}}"
-        wx:key="range"
-        class="budget-card budget-card-{{index}}"
-        bindtap="onBudgetTap"
-        data-range="{{item.range}}"
-        data-label="{{item.label}}"
-      >
-        <text class="budget-label">{{item.label}}</text>
-        <text class="budget-desc">{{item.desc}}</text>
-        <text class="budget-count">{{item.count}}个城市</text>
+    <!-- 按月租找城市 -->
+    <view class="sec">
+      <view class="sec-h">
+        <text class="sec-title">按月租找城市</text>
+        <text class="sec-hint">单人参考月租</text>
       </view>
-    </view>
-  </view>
-
-  <!-- 4. 城市榜单 - 3榜切换 -->
-  <view class="ranking-section">
-    <view class="section-header">
-      <view class="section-title-wrap">
-        <text class="section-icon">🏆</text>
-        <text class="section-title">城市榜单</text>
-      </view>
-      <text class="section-more" bindtap="onViewMore" data-type="ranking">完整榜单</text>
-    </view>
-
-    <!-- 榜单切换标签 -->
-    <view class="ranking-tabs">
-      <view
-        wx:for="{{rankingTabs}}"
-        wx:key="type"
-        class="ranking-tab {{currentRankingTab === item.type ? 'active' : ''}}"
-        bindtap="onRankingTabChange"
-        data-type="{{item.type}}"
-      >
-        <text class="tab-icon">{{item.icon}}</text>
-        <text class="tab-text">{{item.label}}</text>
-      </view>
-    </view>
-
-    <view wx:if="{{currentRankingDesc}}" class="ranking-desc-bar">
-      <text>{{currentRankingDesc}}</text>
-    </view>
-
-    <!-- 榜单列表 -->
-    <view class="ranking-list">
-      <view
-        wx:for="{{currentRankingCities}}"
-        wx:key="id"
-        class="ranking-item"
-        bindtap="onCityTap"
-        data-id="{{item.id}}"
-      >
-        <view class="ranking-medal {{index < 3 ? 'top-' + (index + 1) : ''}}">
-          <text class="medal-text">{{index + 1}}</text>
-        </view>
-        <!-- 渐变色头像 + 图片 -->
-        <view class="ranking-avatar gradient-bg-{{item.gradientIndex}}">
-          <text class="avatar-text">{{item.name[0]}}</text>
-          <image
-            wx:if="{{item.hasImage}}"
-            class="ranking-avatar-img"
-            src="{{item.imageUrl}}"
-            mode="aspectFill"
-            lazy-load="{{true}}"
-            binderror="onImageError"
-            data-type="ranking"
-            data-index="{{index}}"
-          />
-        </view>
-        <view class="ranking-info">
-          <text class="ranking-city">{{item.name}}</text>
-          <text class="ranking-province">{{item.province || item.country}} · {{item.mainTag}}</text>
-        </view>
-        <view class="ranking-score-wrap">
-          <text class="ranking-score">{{item.displayScore}}</text>
-          <text class="ranking-emoji">{{item.emoji}}</text>
-        </view>
-      </view>
-
-      <!-- 空状态 -->
-      <view wx:if="{{currentRankingCities.length === 0 && !loading}}" class="ranking-empty">
-        <text class="empty-text">暂无数据</text>
-      </view>
-    </view>
-  </view>
-
-  <!-- 5. 热门城市网格 -->
-  <view class="hot-section">
-    <view class="section-header">
-      <view class="section-title-wrap">
-        <text class="section-icon">🔥</text>
-        <text class="section-title">热门城市</text>
-      </view>
-      <text class="section-more" bindtap="onViewMore" data-type="hot">更多</text>
-    </view>
-
-    <view class="hot-grid">
-      <view
-        wx:for="{{hotCities}}"
-        wx:key="id"
-        class="hot-card gradient-bg-{{item.gradientIndex}}"
-        bindtap="onCityTap"
-        data-id="{{item.id}}"
-      >
-        <!-- 占位符始终显示在底层 -->
-        <view class="hot-placeholder">
-          <text class="placeholder-text">{{item.name[0]}}</text>
-        </view>
-        <!-- 图片覆盖在上面 -->
-        <image
-          wx:if="{{item.hasImage}}"
-          class="hot-image"
-          src="{{item.imageUrl}}"
-          mode="aspectFill"
-          lazy-load="{{true}}"
-          binderror="onImageError"
-          data-type="hot"
-          data-index="{{index}}"
-        />
-        <view class="hot-overlay"></view>
-        <view class="hot-info">
-          <view class="hot-header">
-            <text class="hot-city">{{item.name}}</text>
-            <view class="hot-score">{{item.overall_score}}</view>
-          </view>
-          <text class="hot-province">{{item.province}}</text>
-          <view class="hot-tags">
-            <text class="hot-tag">{{item.mainTag}}</text>
-            <text class="hot-rent" wx:if="{{item.avg_rent}}">¥{{item.avg_rent}}/月</text>
-          </view>
-        </view>
-      </view>
-    </view>
-  </view>
-
-  <!-- 6. 最近访问（如果有） -->
-  <view class="recent-section" wx:if="{{recentCities.length > 0}}">
-    <view class="section-header">
-      <view class="section-title-wrap">
-        <text class="section-icon">🕐</text>
-        <text class="section-title">最近浏览</text>
-      </view>
-      <text class="section-more" bindtap="onClearRecent">清空</text>
-    </view>
-
-    <scroll-view scroll-x class="recent-scroll">
-      <view class="recent-cards">
+      <view class="budget-grid">
         <view
-          wx:for="{{recentCities}}"
+          wx:for="{{budgetRanges}}"
+          wx:key="range"
+          class="bcard"
+          bindtap="onBudgetTap"
+          data-range="{{item.range}}"
+          data-label="{{item.label}}"
+        >
+          <view class="bcard-orb"></view>
+          <text class="bcard-lv">{{item.tier}}</text>
+          <text class="bcard-amt">{{item.label}}</text>
+          <text class="bcard-cnt">{{item.count}} 座城市</text>
+          <text class="bcard-desc">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 这个季节值得去（精选推荐大卡片流） -->
+    <view class="sec">
+      <view class="sec-h">
+        <text class="sec-title">精选宜居城市</text>
+        <text class="sec-link" bindtap="onViewMore" data-type="featured">查看更多 ›</text>
+      </view>
+
+      <view class="feed-list">
+        <view
+          wx:for="{{featuredCities}}"
           wx:key="id"
-          class="recent-card"
+          class="fcard"
           bindtap="onCityTap"
           data-id="{{item.id}}"
         >
-          <view class="recent-image gradient-bg-{{item.gradientIndex}}">
-            <text class="recent-placeholder-text">{{item.name[0]}}</text>
+          <view class="fhero grad-{{item.gradientIndex}}">
             <image
               wx:if="{{item.hasImage}}"
-              class="recent-image-inner"
+              class="fhero-img"
               src="{{item.imageUrl}}"
               mode="aspectFill"
               lazy-load="{{true}}"
               binderror="onImageError"
-              data-type="recent"
+              data-type="featured"
               data-index="{{index}}"
             />
+            <view class="fhero-mask"></view>
+            <view class="fhero-name">
+              <text class="fn-city">{{item.name}}</text>
+              <text class="fn-prov">{{item.province}}</text>
+            </view>
+            <view wx:if="{{item.avg_rent}}" class="fhero-badge">月租约 ¥{{item.avg_rent}}</view>
           </view>
-          <view class="recent-info">
-            <text class="recent-city">{{item.name}}</text>
-            <text class="recent-score">{{item.overall_score}}分</text>
+          <view class="fbody">
+            <view class="score-line">
+              <text class="s-num">{{item.displayScore}}</text>
+              <text class="s-unit">分</text>
+              <text class="s-meta">{{item.scoreSummary}}</text>
+            </view>
+            <view class="tag-row">
+              <text wx:for="{{item.displayTags}}" wx:for-item="tag" wx:key="*this" class="v3-tag">{{tag}}</text>
+            </view>
           </view>
         </view>
       </view>
-    </scroll-view>
-  </view>
+    </view>
 
-  <!-- 加载状态 -->
-  <view wx:if="{{loading}}" class="loading-container">
-    <view class="loading-spinner"></view>
-    <text class="loading-text">加载中...</text>
-  </view>
+    <!-- 三大榜单速览 -->
+    <view class="sec">
+      <view class="sec-h">
+        <text class="sec-title">城市榜单</text>
+        <text class="sec-link" bindtap="onGoRankingTab">完整榜单 ›</text>
+      </view>
 
-  <!-- 底部安全区 -->
-  <view class="safe-bottom"></view>
+      <view class="rtabs">
+        <view
+          wx:for="{{rankingTabs}}"
+          wx:key="type"
+          class="rtab {{currentRankingTab === item.type ? 'on' : ''}}"
+          bindtap="onRankingTabChange"
+          data-type="{{item.type}}"
+        >
+          <text class="rtab-main">{{item.icon}} {{item.label}}</text>
+          <text class="rtab-sub">{{item.shortDesc}}</text>
+        </view>
+      </view>
+
+      <view wx:if="{{currentRankingDesc}}" class="rdesc">{{currentRankingDesc}}</view>
+
+      <view class="rlist">
+        <view
+          wx:for="{{currentRankingCities}}"
+          wx:key="id"
+          class="rcard"
+          bindtap="onCityTap"
+          data-id="{{item.id}}"
+        >
+          <view class="rk {{index < 3 ? 'top' : ''}}">{{index < 9 ? '0' + (index + 1) : (index + 1)}}</view>
+          <view class="rmain">
+            <view class="rhead">
+              <view class="rcity-wrap">
+                <text class="rcity">{{item.name}}</text>
+                <text class="rprov">{{item.province || item.country}}</text>
+              </view>
+              <view class="rscore">
+                <text class="rscore-num">{{item.displayScore}}</text>
+                <text class="rscore-lbl">综合分</text>
+              </view>
+            </view>
+            <view class="rsub-row">
+              <text class="v3-tag green">{{item.mainTag}}</text>
+              <text wx:if="{{item.avg_rent}}" class="v3-tag">参考月租 ¥{{item.avg_rent}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 更多高分城市 -->
+    <view wx:if="{{hotCities.length > 0}}" class="sec">
+      <view class="sec-h">
+        <text class="sec-title">更多高分城市</text>
+        <text class="sec-link" bindtap="onViewMore" data-type="hot">全部城市 ›</text>
+      </view>
+      <view class="hot-grid">
+        <view
+          wx:for="{{hotCities}}"
+          wx:key="id"
+          class="hcard"
+          bindtap="onCityTap"
+          data-id="{{item.id}}"
+        >
+          <view class="hcard-top">
+            <text class="hcard-name">{{item.name}}</text>
+            <text class="hcard-score">{{item.displayScore}}</text>
+          </view>
+          <text class="hcard-prov">{{item.province}} · {{item.mainTag}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 最近浏览 -->
+    <view wx:if="{{recentCities.length > 0}}" class="sec">
+      <view class="sec-h">
+        <text class="sec-title">最近浏览</text>
+        <text class="sec-link" bindtap="onClearRecent">清空</text>
+      </view>
+      <scroll-view scroll-x class="chip-scroll">
+        <view class="chip-row">
+          <view
+            wx:for="{{recentCities}}"
+            wx:key="id"
+            class="recent-pill"
+            bindtap="onCityTap"
+            data-id="{{item.id}}"
+          >
+            <text class="rp-name">{{item.name}}</text>
+            <text wx:if="{{item.score}}" class="rp-score">{{item.score}}分</text>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <view wx:if="{{loading && featuredCities.length === 0}}" class="loading-box">
+      <text>正在加载城市数据...</text>
+    </view>
+
+    <view class="safe-bottom"></view>
+  </view>
 </view>

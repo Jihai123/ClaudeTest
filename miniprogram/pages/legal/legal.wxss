@@ -1,32 +1,32 @@
 /* pages/legal/legal.wxss */
 .legal-page {
   min-height: 100vh;
-  background: #f8fafc;
+  background: #F6F2EA;
   display: flex;
   flex-direction: column;
 }
 
 .legal-tabs {
   display: flex;
-  background: #ffffff;
+  background: #FFFFFF;
   padding: 16rpx 24rpx;
   gap: 16rpx;
-  border-bottom: 1rpx solid #e2e8f0;
+  border-bottom: 1rpx solid #ECE5D9;
 }
 
 .legal-tab {
   flex: 1;
   text-align: center;
   padding: 18rpx 0;
-  border-radius: 12rpx;
+  border-radius: 999rpx;
   font-size: 28rpx;
-  color: #64748b;
-  background: #f1f5f9;
+  color: #5F5A52;
+  background: #F6F2EA;
 }
 
 .legal-tab.active {
-  background: #2563eb;
-  color: #ffffff;
+  background: #2E6B63;
+  color: #FFFFFF;
   font-weight: 600;
 }
 

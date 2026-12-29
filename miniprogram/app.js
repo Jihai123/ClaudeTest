@@ -3,22 +3,30 @@ App({
   globalData: {
     userInfo: null,
     token: null,
-    // API地址配置
-    // 本地开发: http://localhost:3000/api
-    // 真机测试: http://你的电脑IP:3000/api (例如: http://192.168.1.100:3000/api)
+    elderMode: false,
     // 生产环境: https://yiju.zhibeimao.com/api
     apiBaseUrl: 'https://yiju.zhibeimao.com/api'
   },
 
   onLaunch() {
-    // 小程序启动时执行
-    console.log('小程序启动')
-
-    // 检查登录状态
     this.checkLoginStatus()
-
-    // 获取系统信息
+    this.loadElderMode()
     this.getSystemInfo()
+  },
+
+  loadElderMode() {
+    try {
+      this.globalData.elderMode = Boolean(wx.getStorageSync('yiju_elder_mode'))
+    } catch (e) {
+      this.globalData.elderMode = false
+    }
+  },
+
+  setElderMode(enabled) {
+    this.globalData.elderMode = Boolean(enabled)
+    try {
+      wx.setStorageSync('yiju_elder_mode', Boolean(enabled))
+    } catch (e) {}
   },
 
   onShow() {

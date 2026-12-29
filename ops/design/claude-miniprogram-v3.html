@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>易居城市 · 小程序高保真原型 V3</title>
+<style>
+:root{
+  /* Color */
+  --c-bg:#F6F2EA; --c-card:#FFFFFF; --c-card-2:#FBF8F3;
+  --c-primary:#2E6B63; --c-primary-2:#3D8278; --c-primary-soft:#E3EEEA;
+  --c-accent:#C27A4E; --c-accent-soft:#F7EADF;
+  --c-gold:#A88A5A; --c-gold-soft:#F3ECDF;
+  --c-sea:#3F7E93; --c-sea-soft:#E3EEF2;
+  --c-text:#26241F; --c-text-2:#5F5A52; --c-text-3:#8E887E;
+  --c-line:#ECE5D9; --c-mask:rgba(30,26,20,.45);
+  --c-good:#4E8A5E; --c-ok:#B89A4E; --c-bad:#B9765A;
+  /* Type */
+  --fs-xs:12px; --fs-sm:14px; --fs-md:16px; --fs-lg:18px; --fs-xl:22px; --fs-num:28px; --fs-hero:34px;
+  --lh:1.6;
+  /* Radius */
+  --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-pill:999px;
+  /* Spacing */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px;
+  /* Shadow */
+  --sh-card:0 2px 12px rgba(60,48,30,.06); --sh-float:0 -4px 20px rgba(60,48,30,.10);
+  --font:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+  --font-num:"DIN Alternate","SF Pro Display","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--font);background:#E7E1D6;color:var(--c-text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px 12px 40px}
+button{font-family:inherit;border:none;background:none;cursor:pointer;color:inherit}
+.review-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:18px;max-width:760px}
+.review-bar b{width:100%;text-align:center;font-size:15px;color:var(--c-text-2);font-weight:500;margin-bottom:4px}
+.review-bar button{padding:8px 16px;border-radius:var(--r-pill);background:#fff;font-size:14px;color:var(--c-text-2);box-shadow:var(--sh-card)}
+.review-bar button.on{background:var(--c-primary);color:#fff}
+.review-bar button.dr{border:1px dashed var(--c-accent);color:var(--c-accent)}
+
+/* Phone */
+.phone{width:375px;height:812px;background:var(--c-bg);border-radius:44px;position:relative;overflow:hidden;box-shadow:0 0 0 10px #1E1C19,0 30px 60px rgba(0,0,0,.25)}
+.status{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:15px;font-weight:600;position:absolute;top:0;left:0;right:0;z-index:30}
+.status i{font-style:normal;letter-spacing:2px;font-size:12px}
+.nav{position:absolute;top:44px;left:0;right:0;height:44px;display:flex;align-items:center;padding:0 16px;z-index:30}
+.nav .title{font-size:17px;font-weight:600}
+.nav .center{position:absolute;left:0;right:0;text-align:center;pointer-events:none}
+.nav .back{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:50%;margin-left:-8px;font-size:22px;position:relative;z-index:2}
+.capsule{position:absolute;right:7px;top:50px;width:87px;height:32px;border-radius:16px;border:.5px solid rgba(0,0,0,.12);background:rgba(255,255,255,.7);display:flex;align-items:center;z-index:40;backdrop-filter:blur(6px)}
+.capsule span{flex:1;display:flex;align-items:center;justify-content:center;height:100%;font-size:16px;letter-spacing:1px;font-weight:700}
+.capsule em{width:.5px;height:18px;background:rgba(0,0,0,.15)}
+.capsule .dot{width:16px;height:16px;border-radius:50%;border:2.5px solid #222;position:relative}
+.capsule .dot::after{content:"";position:absolute;inset:3px;background:#222;border-radius:50%}
+.topbg{position:absolute;top:0;left:0;right:0;height:88px;background:var(--c-bg);z-index:20;transition:background .2s}
+.page{position:absolute;top:88px;left:0;right:0;bottom:84px;overflow-y:auto;display:none;scrollbar-width:none}
+.page::-webkit-scrollbar{display:none}
+.page.on{display:block}
+.page.full{top:0;bottom:0}
+.tabbar{position:absolute;bottom:0;left:0;right:0;height:84px;background:rgba(255,255,255,.96);border-top:.5px solid var(--c-line);display:flex;padding-bottom:28px;z-index:30}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--c-text-3)}
+.tabbar button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
+.tabbar button.on{color:var(--c-primary);font-weight:600}
+.homebar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#1E1C19;z-index:60}
+
+/* Common */
+.wrap{padding:0 var(--sp-4)}
+.sec{margin-top:var(--sp-6)}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:var(--sp-3)}
+.sec-h h3{font-size:var(--fs-lg);font-weight:700;letter-spacing:.5px}
+.sec-h a{font-size:var(--fs-sm);color:var(--c-text-3)}
+.card{background:var(--c-card);border-radius:var(--r-lg);box-shadow:var(--sh-card)}
+.num{font-family:var(--font-num);font-weight:700;letter-spacing:-.3px}
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:var(--r-sm);font-size:var(--fs-xs);background:var(--c-card-2);color:var(--c-text-2);border:.5px solid var(--c-line)}
+.tag.sea{background:var(--c-sea-soft);color:var(--c-sea);border-color:transparent}
+.tag.green{background:var(--c-primary-soft);color:var(--c-primary);border-color:transparent}
+.tag.warm{background:var(--c-accent-soft);color:var(--c-accent);border-color:transparent}
+.muted{color:var(--c-text-3)}
+.score-line{display:flex;align-items:baseline;gap:6px;font-size:var(--fs-sm);color:var(--c-text-2)}
+.score-line .num{font-size:22px;color:var(--c-primary)}
+.score-line .unit{font-size:var(--fs-xs);color:var(--c-primary);font-weight:600}
+.btn{height:48px;border-radius:var(--r-pill);font-size:var(--fs-md);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 20px}
+.btn.pri{background:var(--c-primary);color:#fff}
+.btn.ghost{background:var(--c-primary-soft);color:var(--c-primary)}
+.chip{height:36px;padding:0 14px;border-radius:var(--r-pill);font-size:var(--fs-sm);background:#fff;color:var(--c-text-2);border:1px solid var(--c-line);white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.chip.on{background:var(--c-primary-soft);color:var(--c-primary);border-color:var(--c-primary);font-weight:600}
+.hscroll{display:flex;gap:var(--sp-2);overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.hscroll::-webkit-scrollbar{display:none}
+
+/* Home */
+.greet{padding:var(--sp-2) var(--sp-4) 0}
+.greet h1{font-size:var(--fs-xl);font-weight:700;line-height:1.4}
+.greet p{font-size:var(--fs-sm);color:var(--c-text-3);margin-top:2px}
+.search{margin:var(--sp-4) var(--sp-4) 0;height:48px;border-radius:var(--r-pill);background:#fff;display:flex;align-items:center;padding:0 6px 0 18px;gap:10px;box-shadow:var(--sh-card);font-size:var(--fs-md);color:var(--c-text-3)}
+.search .s-btn{margin-left:auto;height:36px;padding:0 16px;border-radius:var(--r-pill);background:var(--c-primary);color:#fff;font-size:var(--fs-sm);display:flex;align-items:center}
+.scenes{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-2);margin-top:var(--sp-5)}
+.scene{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--c-text);padding:6px 0}
+.scene i{width:56px;height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:26px}
+.budget{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)}
+.bcard{padding:14px;border-radius:var(--r-lg);background:#fff;box-shadow:var(--sh-card);text-align:left;position:relative;overflow:hidden;min-height:118px}
+.bcard .lv{font-size:var(--fs-xs);color:var(--c-gold);font-weight:600;letter-spacing:1px}
+.bcard .amt{font-size:20px;margin:4px 0 2px;color:var(--c-text)}
+.bcard .amt small{font-size:var(--fs-sm);font-family:var(--font);font-weight:500;margin-left:2px}
+.bcard .cnt{font-size:var(--fs-sm);color:var(--c-primary);font-weight:600}
+.bcard .rep{font-size:var(--fs-sm);color:var(--c-text-3);margin-top:2px}
+.bcard::after{content:"";position:absolute;right:-18px;top:-18px;width:64px;height:64px;border-radius:50%;background:var(--c-gold-soft)}
+.bnote{font-size:var(--fs-xs);color:var(--c-text-3);margin-top:var(--sp-2)}
+.feed{display:flex;flex-direction:column;gap:var(--sp-4)}
+.fcard{overflow:hidden}
+.hero-img{position:relative;height:150px;overflow:hidden}
+.hero-img svg{position:absolute;inset:0;width:100%;height:100%}
+.hero-img .hname{position:absolute;left:16px;bottom:12px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.2)}
+.hero-img .hname b{font-size:24px;font-weight:700;letter-spacing:2px}
+.hero-img .hname span{font-size:var(--fs-sm);margin-left:6px;opacity:.92}
+.hero-img .badge{position:absolute;right:12px;top:12px;background:rgba(255,255,255,.88);color:var(--c-text);font-size:var(--fs-xs);padding:4px 10px;border-radius:var(--r-pill);font-weight:600}
+.fbody{padding:14px 16px 16px}
+.rent-row{display:flex;gap:var(--sp-3);margin-top:var(--sp-3);padding:var(--sp-3);background:var(--c-card-2);border-radius:var(--r-md)}
+.rent-row div{flex:1}
+.rent-row label{display:block;font-size:var(--fs-xs);color:var(--c-text-3)}
+.rent-row .num{font-size:var(--fs-lg);color:var(--c-text)}
+.rent-row .num small{font-size:var(--fs-xs);font-family:var(--font);font-weight:400;color:var(--c-text-3)}
+.act-row{display:flex;gap:var(--sp-2);margin-top:var(--sp-3)}
+.act-row button{flex:1;height:40px;border-radius:var(--r-pill);border:1px solid var(--c-line);font-size:var(--fs-sm);color:var(--c-text-2);display:flex;align-items:center;justify-content:center;gap:4px}
+.act-row button.on{background:var(--c-accent-soft);border-color:var(--c-accent);color:var(--c-accent);font-weight:600}
+
+/* Rank */
+.rtabs{display:flex;gap:var(--sp-2);padding:var(--sp-2) var(--sp-4) 0}
+.rtab{flex:1;padding:10px 6px;border-radius:var(--r-lg);background:#fff;text-align:center;border:1.5px solid transparent}
+.rtab b{display:block;font-size:var(--fs-md)}
+.rtab span{font-size:var(--fs-xs);color:var(--c-text-3)}
+.rtab.on{border-color:var(--c-primary);background:var(--c-primary-soft)}
+.rtab.on b{color:var(--c-primary)}
+.rdesc{margin:var(--sp-3) var(--sp-4) 0;padding:10px 14px;border-radius:var(--r-md);background:var(--c-gold-soft);font-size:var(--fs-sm);color:var(--c-text-2);line-height:1.5}
+.filters{padding:var(--sp-3) var(--sp-4) 0}
+.rlist{padding:var(--sp-3) var(--sp-4) var(--sp-6);display:flex;flex-direction:column;gap:var(--sp-3)}
+.rcard{padding:14px 16px;display:flex;gap:var(--sp-3);text-align:left;width:100%}
+.rk{width:32px;font-size:22px;color:var(--c-text-3);flex-shrink:0;padding-top:2px}
+.rk.top{color:var(--c-gold)}
+.rmain{flex:1;min-width:0}
+.rhead{display:flex;justify-content:space-between;align-items:flex-start}
+.rhead h4{font-size:var(--fs-lg);font-weight:700}
+.rhead h4 small{font-size:var(--fs-sm);font-weight:400;color:var(--c-text-3);margin-left:4px}
+.rscore{text-align:right}
+.rscore .num{font-size:var(--fs-num);color:var(--c-primary);line-height:1}
+.rscore p{font-size:var(--fs-xs);color:var(--c-text-3);margin-top:2px}
+.rmeta{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:10px;padding-top:10px;border-top:.5px dashed var(--c-line)}
+.rmeta label{font-size:var(--fs-xs);color:var(--c-text-3);display:block}
+.rmeta b{font-size:var(--fs-md);font-family:var(--font-num)}
+.rtags{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.empty{text-align:center;padding:48px 0;color:var(--c-text-3);font-size:var(--fs-sm)}
+
+/* Detail */
+.dhero{height:260px;position:relative}
+.dhero .hname{bottom:56px}
+.dhero .hname b{font-size:var(--fs-hero)}
+.dhero .htags{position:absolute;left:16px;bottom:22px;display:flex;gap:6px}
+.dhero .htags span{background:rgba(255,255,255,.25);color:#fff;font-size:var(--fs-xs);padding:4px 10px;border-radius:var(--r-pill);backdrop-filter:blur(4px)}
+.dbody{margin-top:-14px;position:relative;background:var(--c-bg);border-radius:var(--r-xl) var(--r-xl) 0 0;padding:var(--sp-4) var(--sp-4) 120px}
+.scard{padding:var(--sp-4);display:block;width:100%;text-align:left}
+.scard .top{display:flex;align-items:center;gap:var(--sp-4)}
+.sbig{width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--c-primary) 0 88%,var(--c-primary-soft) 88% 100%);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sbig div{width:70px;height:70px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.sbig .num{font-size:30px;color:var(--c-primary);line-height:1}
+.sbig small{font-size:var(--fs-xs);color:var(--c-text-3)}
+.scomp{flex:1}
+.scomp p{font-size:var(--fs-sm);color:var(--c-text-2);line-height:1.7}
+.scomp p b{font-family:var(--font-num);font-size:var(--fs-md);color:var(--c-text)}
+.slink{margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:.5px solid var(--c-line);font-size:var(--fs-sm);color:var(--c-primary);display:flex;justify-content:space-between}
+.dims{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:var(--sp-3)}
+.dims div{text-align:center;background:var(--c-card-2);border-radius:var(--r-sm);padding:8px 0}
+.dims b{display:block;font-family:var(--font-num);font-size:var(--fs-md)}
+.dims span{font-size:var(--fs-xs);color:var(--c-text-3)}
+.fit{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)}
+.fit .card{padding:14px}
+.fit h5{font-size:var(--fs-md);margin-bottom:6px}
+.fit li{list-style:none;font-size:var(--fs-sm);color:var(--c-text-2);line-height:1.55;padding:3px 0 3px 14px;position:relative}
+.fit li::before{content:"";position:absolute;left:0;top:11px;width:6px;height:6px;border-radius:50%;background:var(--c-good)}
+.fit .no li::before{background:var(--c-bad)}
+.months{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px}
+.months::-webkit-scrollbar{display:none}
+.mon{flex-shrink:0;width:52px;padding:8px 0;border-radius:var(--r-md);background:#fff;text-align:center;border:1.5px solid transparent;box-shadow:var(--sh-card)}
+.mon b{display:block;font-size:var(--fs-sm)}
+.mon i{display:block;width:8px;height:8px;border-radius:50%;margin:6px auto 0}
+.mon.on{border-color:var(--c-primary);background:var(--c-primary-soft)}
+.mpanel{margin-top:var(--sp-2);padding:var(--sp-4)}
+.mpanel .row{display:flex;align-items:baseline;gap:10px}
+.mpanel .num{font-size:var(--fs-num)}
+.mpanel .lvl{font-size:var(--fs-sm);font-weight:600;padding:2px 10px;border-radius:var(--r-pill)}
+.mpanel p{font-size:var(--fs-sm);color:var(--c-text-2);margin-top:6px;line-height:var(--lh)}
+.legend{display:flex;gap:14px;font-size:var(--fs-xs);color:var(--c-text-3);margin-top:8px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.seg{display:inline-flex;background:var(--c-card-2);border-radius:var(--r-pill);padding:3px;border:.5px solid var(--c-line)}
+.seg button{height:32px;padding:0 14px;border-radius:var(--r-pill);font-size:var(--fs-sm);color:var(--c-text-2)}
+.seg button.on{background:var(--c-primary);color:#fff;font-weight:600}
+.bill{padding:var(--sp-4)}
+.bill .total{display:flex;align-items:baseline;gap:6px}
+.bill .total .num{font-size:34px;color:var(--c-accent)}
+.bill .total span{font-size:var(--fs-sm);color:var(--c-text-3)}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:var(--sp-3) 0}
+.bar i{display:block;height:100%}
+.bitems li{list-style:none;display:flex;justify-content:space-between;align-items:center;font-size:var(--fs-sm);padding:9px 0;border-bottom:.5px solid var(--c-line);color:var(--c-text-2)}
+.bitems li:last-child{border:none}
+.bitems li span{display:flex;align-items:center;gap:8px}
+.bitems li span i{width:10px;height:10px;border-radius:3px}
+.bitems li b{font-family:var(--font-num);font-size:var(--fs-md);color:var(--c-text)}
+.tips{margin-top:var(--sp-3);padding:var(--sp-3);background:var(--c-gold-soft);border-radius:var(--r-md)}
+.tips h6{font-size:var(--fs-sm);color:var(--c-gold);margin-bottom:4px}
+.tips p{font-size:var(--fs-sm);color:var(--c-text-2);line-height:1.6}
+.area{padding:var(--sp-4);margin-bottom:var(--sp-3)}
+.area .ah{display:flex;justify-content:space-between;align-items:center}
+.area h5{font-size:var(--fs-md)}
+.area .ap{font-size:var(--fs-sm);color:var(--c-text-2);margin:6px 0 10px;line-height:1.55}
+.comm{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--c-card-2);border-radius:var(--r-md);margin-top:8px}
+.comm b{font-size:var(--fs-md);font-weight:600}
+.comm p{font-size:var(--fs-xs);color:var(--c-text-3);margin-top:2px}
+.comm button{height:34px;padding:0 12px;border-radius:var(--r-pill);background:#fff;border:1px solid var(--c-primary);color:var(--c-primary);font-size:var(--fs-sm);flex-shrink:0}
+.market{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-2)}
+.market div{background:#fff;border-radius:var(--r-md);padding:12px 8px;text-align:center;box-shadow:var(--sh-card)}
+.market span{font-size:var(--fs-sm);color:var(--c-text-2);display:block}
+.market b{font-family:var(--font-num);font-size:var(--fs-lg);color:var(--c-text)}
+.market small{font-size:var(--fs-xs);color:var(--c-text-3)}
+.rv{padding:var(--sp-4);margin-bottom:var(--sp-3)}
+.rv .who{display:flex;align-items:center;gap:10px}
+.rv .av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-md);color:#fff;font-weight:600}
+.rv .who b{font-size:var(--fs-md)}
+.rv .who p{font-size:var(--fs-xs);color:var(--c-text-3)}
+.rv .rs{margin-left:auto;font-family:var(--font-num);font-size:var(--fs-lg);color:var(--c-primary);font-weight:700}
+.rv .txt{font-size:var(--fs-sm);line-height:1.7;color:var(--c-text);margin-top:10px}
+.rv .meta{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.local{background:var(--c-primary);color:#fff;font-size:var(--fs-xs);padding:2px 8px;border-radius:var(--r-sm);margin-left:6px;vertical-align:2px}
+.fab{position:absolute;left:0;right:0;bottom:0;padding:10px 16px 30px;background:rgba(255,255,255,.97);box-shadow:var(--sh-float);display:none;gap:10px;z-index:35}
+.fab.on{display:flex}
+.fab .share{width:auto;padding:0 18px}
+.fab .pri{flex:1}
+
+/* Compare */
+.cmp-head{padding:var(--sp-2) var(--sp-4) var(--sp-3)}
+.cmp-head p{font-size:var(--fs-sm);color:var(--c-text-3)}
+.tbl-wrap{margin:0 var(--sp-4);overflow-x:auto;border-radius:var(--r-lg);background:#fff;box-shadow:var(--sh-card);scrollbar-width:none}
+.tbl-wrap::-webkit-scrollbar{display:none}
+table{border-collapse:separate;border-spacing:0;min-width:100%}
+th,td{padding:12px 10px;font-size:var(--fs-sm);text-align:center;border-bottom:.5px solid var(--c-line);min-width:108px;vertical-align:middle;line-height:1.45}
+th:first-child,td:first-child{position:sticky;left:0;background:var(--c-card-2);min-width:84px;text-align:left;color:var(--c-text-2);font-weight:500;z-index:2;box-shadow:2px 0 6px rgba(0,0,0,.04)}
+thead th{background:#fff;padding-top:14px}
+thead th b{display:block;font-size:var(--fs-lg)}
+thead th span{font-size:var(--fs-xs);color:var(--c-text-3);font-weight:400}
+td .num{font-size:var(--fs-lg)}
+td.best{background:var(--c-primary-soft)}
+td.best .num,td.best b{color:var(--c-primary)}
+.addcol{color:var(--c-text-3);font-size:var(--fs-sm)}
+.addcol i{display:block;width:36px;height:36px;margin:0 auto 4px;border-radius:50%;border:1.5px dashed var(--c-text-3);font-style:normal;line-height:33px;font-size:20px}
+.cmp-sum{margin:var(--sp-4);padding:var(--sp-4)}
+.cmp-sum h4{font-size:var(--fs-md);margin-bottom:8px}
+.cmp-sum p{font-size:var(--fs-sm);color:var(--c-text-2);line-height:1.7}
+.cmp-sum p b{color:var(--c-primary)}
+
+/* Mine */
+.mine-top{padding:var(--sp-4);display:flex;gap:14px;align-items:center}
+.mine-top .av{width:60px;height:60px;border-radius:50%;background:var(--c-gold);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center}
+.mlist{margin:0 var(--sp-4)}
+.mlist button{width:100%;display:flex;justify-content:space-between;padding:16px;font-size:var(--fs-md);border-bottom:.5px solid var(--c-line);text-align:left}
+
+/* Drawer */
+.mask{position:absolute;inset:0;background:var(--c-mask);opacity:0;pointer-events:none;transition:opacity .25s;z-index:80}
+.mask.on{opacity:1;pointer-events:auto}
+.drawer{position:absolute;left:0;right:0;bottom:0;max-height:86%;background:var(--c-bg);border-radius:var(--r-xl) var(--r-xl) 0 0;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:90;display:flex;flex-direction:column}
+.drawer.on{transform:translateY(0)}
+.dr-h{padding:10px 16px 8px;text-align:center;position:relative;flex-shrink:0}
+.dr-h::before{content:"";display:block;width:36px;height:5px;border-radius:3px;background:#D6CEC0;margin:0 auto 10px}
+.dr-h h3{font-size:var(--fs-lg)}
+.dr-h .x{position:absolute;right:10px;top:16px;width:36px;height:36px;font-size:22px;color:var(--c-text-3)}
+.dr-b{overflow-y:auto;padding:4px 16px 16px;flex:1;scrollbar-width:none}
+.dr-b::-webkit-scrollbar{display:none}
+.dr-f{padding:10px 16px 30px;flex-shrink:0;background:#fff;box-shadow:var(--sh-float)}
+.dr-f .btn{width:100%}
+.formula{padding:var(--sp-4);text-align:center}
+.formula .eq{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px}
+.formula .eq div{text-align:center}
+.formula .eq .num{font-size:var(--fs-num);display:block}
+.formula .eq span{font-size:var(--fs-xs);color:var(--c-text-3)}
+.formula .eq em{font-style:normal;font-size:var(--fs-lg);color:var(--c-text-3)}
+.wbar{display:flex;align-items:center;gap:10px;font-size:var(--fs-sm);margin:8px 0}
+.wbar label{width:56px;color:var(--c-text-2)}
+.wbar .tr{flex:1;height:8px;border-radius:4px;background:var(--c-line);overflow:hidden}
+.wbar .tr i{display:block;height:100%;background:var(--c-primary);border-radius:4px}
+.wbar b{width:36px;text-align:right;font-family:var(--font-num)}
+.wtier{display:flex;gap:8px}
+.wtier div{flex:1;padding:12px 8px;border-radius:var(--r-md);background:#fff;text-align:center}
+.wtier .num{font-size:var(--fs-xl);display:block}
+.wtier span{font-size:var(--fs-xs);color:var(--c-text-2);line-height:1.4;display:block}
+.dr-p{font-size:var(--fs-sm);color:var(--c-text-2);line-height:1.7}
+.dr-sec{margin-top:var(--sp-5)}
+.dr-sec h4{font-size:var(--fs-md);margin-bottom:var(--sp-2)}
+.fgroup{margin-top:var(--sp-4)}
+.fgroup>label{display:block;font-size:var(--fs-md);font-weight:600;margin-bottom:8px}
+.fgroup>label small{font-weight:400;font-size:var(--fs-xs);color:var(--c-text-3);margin-left:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.stars-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0}
+.stars-row span{font-size:var(--fs-sm);color:var(--c-text-2)}
+.stars button{font-size:24px;color:#DDD5C7;padding:0 2px}
+.stars button.on{color:var(--c-accent)}
+.inp{width:100%;height:46px;border-radius:var(--r-md);border:1px solid var(--c-line);background:#fff;padding:0 14px;font-size:var(--fs-md);font-family:inherit;color:var(--c-text);outline:none}
+.inp:focus,textarea:focus{border-color:var(--c-primary)}
+textarea{width:100%;height:96px;border-radius:var(--r-md);border:1px solid var(--c-line);padding:12px 14px;font-size:var(--fs-sm);font-family:inherit;resize:none;outline:none;line-height:1.6}
+.cnt{text-align:right;font-size:var(--fs-xs);color:var(--c-text-3);margin-top:4px}
+.photo{width:72px;height:72px;border-radius:var(--r-md);border:1.5px dashed var(--c-text-3);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:var(--fs-xs);color:var(--c-text-3);gap:2px}
+.photo b{font-size:22px;font-weight:300}
+.photo.on{border-style:solid;border-color:var(--c-primary);background:var(--c-primary-soft);color:var(--c-primary)}
+.switch-row{display:flex;justify-content:space-between;align-items:center;padding:14px;background:#fff;border-radius:var(--r-md)}
+.switch-row p{font-size:var(--fs-md);font-weight:600}
+.switch-row small{font-size:var(--fs-xs);color:var(--c-text-3);display:block;font-weight:400;margin-top:2px}
+.sw{width:50px;height:30px;border-radius:15px;background:#DDD5C7;position:relative;transition:.2s;flex-shrink:0}
+.sw::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw.on{background:var(--c-primary)}
+.sw.on::after{left:22px}
+.wmeter{padding:14px;background:#fff;border-radius:var(--r-md)}
+.wmeter .row{display:flex;justify-content:space-between;align-items:center}
+.wmeter .row b{font-family:var(--font-num);font-size:var(--fs-xl);color:var(--c-accent)}
+.wmeter ul{margin-top:8px}
+.wmeter li{list-style:none;font-size:var(--fs-sm);color:var(--c-text-3);padding:3px 0}
+.wmeter li.ok{color:var(--c-primary)}
+.wmeter li::before{content:"○ "}
+.wmeter li.ok::before{content:"● "}
+.share-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-3);padding:var(--sp-2) 0 var(--sp-4)}
+.share-grid button{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:var(--fs-sm);color:var(--c-text-2)}
+.share-grid i{width:56px;height:56px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:26px;box-shadow:var(--sh-card)}
+.opt{width:100%;display:flex;justify-content:space-between;align-items:center;padding:16px;background:#fff;border-radius:var(--r-md);margin-bottom:8px;font-size:var(--fs-md);text-align:left;border:1.5px solid transparent}
+.opt small{display:block;font-size:var(--fs-sm);color:var(--c-text-3);margin-top:2px}
+.opt.on{border-color:var(--c-primary);background:var(--c-primary-soft)}
+.toast{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:rgba(30,28,25,.86);color:#fff;font-size:var(--fs-sm);padding:12px 20px;border-radius:var(--r-md);z-index:200;opacity:0;pointer-events:none;transition:opacity .2s;max-width:280px;text-align:center;line-height:1.5}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="review-bar">
+  <b>易居城市 V3 · 审阅快捷入口</b>
+  <button data-j="home" class="on">首页</button>
+  <button data-j="rank">城市榜单</button>
+  <button data-j="detail">威海详情</button>
+  <button data-j="compare">多城对比</button>
+  <button data-j="d-score" class="dr">评分透明说明</button>
+  <button data-j="d-rate" class="dr">我住过来打分</button>
+</div>
+
+<div class="phone" id="phone">
+  <div class="topbg" id="topbg"></div>
+  <div class="status"><span>9:41</span><i>●●●● 5G ▮</i></div>
+  <div class="nav" id="nav"></div>
+  <div class="capsule"><span onclick="openDrawer('d-share')">···</span><em></em><span><b class="dot"></b></span></div>
+
+  <!-- Home -->
+  <div class="page on" id="p-home">
+    <div class="greet"><h1>下午好，今年冬天<br>想去哪儿住一阵</h1><p>看气候、算花销、挑小区，一次想清楚</p></div>
+    <div class="search" onclick="go('rank')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8E887E" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      搜城市、片区或小区<span class="s-btn">搜索</span>
+    </div>
+    <div class="wrap">
+      <div class="scenes">
+        <button class="scene" onclick="sceneGo('sea')"><i style="background:var(--c-sea-soft)">🌊</i>看海</button>
+        <button class="scene" onclick="sceneGo('summer')"><i style="background:var(--c-primary-soft)">🍃</i>避暑</button>
+        <button class="scene" onclick="sceneGo('winter')"><i style="background:var(--c-accent-soft)">☀️</i>避寒</button>
+        <button class="scene" onclick="sceneGo('med')"><i style="background:var(--c-gold-soft)">🏥</i>三甲医疗</button>
+      </div>
+      <div class="sec">
+        <div class="sec-h"><h3>按预算找城市</h3><a>双人月总花费 · 含租房</a></div>
+        <div class="budget" id="budget"></div>
+        <p class="bnote">花费按两人租一套一居室、日常吃穿用行估算，来自过来人真实账单</p>
+      </div>
+      <div class="sec">
+        <div class="sec-h"><h3>这个季节值得去</h3><a onclick="go('rank')">全部榜单 ›</a></div>
+        <div class="feed" id="feed"></div>
+      </div>
+      <div style="height:24px"></div>
+    </div>
+  </div>
+
+  <!-- Rank -->
+  <div class="page" id="p-rank">
+    <div class="rtabs" id="rtabs"></div>
+    <div class="rdesc" id="rdesc"></div>
+    <div class="filters"><div class="hscroll" id="filters"></div></div>
+    <div class="rlist" id="rlist"></div>
+  </div>
+
+  <!-- Detail -->
+  <div class="page full" id="p-detail">
+    <div class="hero-img dhero" id="dhero"></div>
+    <div class="dbody">
+      <button class="card scard" onclick="openDrawer('d-score')">
+        <div class="top">
+          <div class="sbig" id="sring"><div><span class="num" id="dscore">8.8</span><small>综合分</small></div></div>
+          <div class="scomp">
+            <p>客观 <b id="dobj">8.6</b> · 口碑 <b id="drep">9.1</b></p>
+            <p><b id="dcnt">142</b> 人住过 · 其中 <b>38</b> 位当地实住</p>
+            <p class="muted">养老定居榜 第 3 · 旅居度假榜 第 2</p>
+          </div>
+        </div>
+        <div class="dims"><div><b>9.4</b><span>气候</span></div><div><b>8.2</b><span>医疗</span></div><div><b>8.3</b><span>成本</span></div><div><b>9.5</b><span>环境</span></div><div><b>7.8</b><span>配套</span></div></div>
+        <div class="slink"><span>这个分数是怎么算的</span><span>›</span></div>
+      </button>
+
+      <div class="sec">
+        <div class="sec-h"><h3>适合谁 · 劝退谁</h3></div>
+        <div class="fit">
+          <div class="card"><h5 style="color:var(--c-good)">适合</h5><ul><li>怕热想避暑的北方、江浙老人</li><li>爱散步看海、喜欢安静</li><li>预算中等，想长住半年</li></ul></div>
+          <div class="card no"><h5 style="color:var(--c-bad)">劝退</h5><ul><li>怕冷怕风，想冬天常住</li><li>有重症需顶级专科</li><li>离不开大城市热闹</li></ul></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-h"><h3>全年气候体感</h3><a>左右滑动选月份</a></div>
+        <div class="months" id="months"></div>
+        <div class="legend"><span><i style="background:var(--c-good)"></i>最佳</span><span><i style="background:var(--c-ok)"></i>舒适</span><span><i style="background:var(--c-bad)"></i>不推荐</span></div>
+        <div class="card mpanel" id="mpanel"></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-h"><h3>每月花多少</h3><div class="seg" id="seasonSeg"><button class="on" data-s="low">淡季</button><button data-s="high">旺季</button></div></div>
+        <div class="card bill">
+          <div class="total"><span>双人每月约</span><b class="num" id="btotal">3,900</b><span>元</span></div>
+          <div class="bar" id="bbar"></div>
+          <ul class="bitems" id="bitems"></ul>
+          <div class="tips"><h6>过来人的省钱取舍</h6><p id="btip"></p></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-h"><h3>住哪片区</h3><a>复制小区名去看房</a></div>
+        <div class="card area">
+          <div class="ah"><h5>环翠区 · 国际海水浴场</h5><span class="tag green">首选</span></div>
+          <p class="ap">步行到海边沙滩，菜场、社区医院齐全，老人扎堆，最好交朋友。</p>
+          <div class="comm"><div><b>华发九龙湾</b><p>一居室 · 淡季 1600 / 旺季 3000</p></div><button onclick="copyName('华发九龙湾')">复制</button></div>
+          <div class="comm"><div><b>海景花园</b><p>一居室 · 淡季 1300 / 旺季 2600</p></div><button onclick="copyName('海景花园')">复制</button></div>
+        </div>
+        <div class="card area">
+          <div class="ah"><h5>环翠区 · 威海公园</h5><span class="tag sea">看病近</span></div>
+          <p class="ap">离市立医院 10 分钟，海滨步道平坦，适合腿脚不便的长辈。</p>
+          <div class="comm"><div><b>威高海景城</b><p>一居室 · 淡季 1500 / 旺季 2800</p></div><button onclick="copyName('威高海景城')">复制</button></div>
+        </div>
+        <div class="card area">
+          <div class="ah"><h5>高区 · 金线顶</h5><span class="tag warm">性价比</span></div>
+          <p class="ap">老城区生活气浓，房租便宜两成，坐公交 15 分钟到海边。</p>
+          <div class="comm"><div><b>海港花园</b><p>一居室 · 淡季 1100 / 旺季 2000</p></div><button onclick="copyName('海港花园')">复制</button></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-h"><h3>菜市场物价</h3><a>近 30 天 · 新威路市场</a></div>
+        <div class="market">
+          <div><span>鲅鱼</span><b>16</b><small> 元/斤</small></div>
+          <div><span>对虾</span><b>38</b><small> 元/斤</small></div>
+          <div><span>海带</span><b>4</b><small> 元/斤</small></div>
+          <div><span>猪肉</span><b>14</b><small> 元/斤</small></div>
+          <div><span>鸡蛋</span><b>5</b><small> 元/斤</small></div>
+          <div><span>青菜</span><b>3</b><small> 元/斤</small></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-h"><h3>过来人怎么说</h3><a>全部 142 条 ›</a></div>
+        <div class="card rv">
+          <div class="who"><div class="av" style="background:#7A9C8E">王</div><div><b>王阿姨<span class="local">当地实住</span></b><p>住了 6 个月 · 夏秋 · 来自南京</p></div><span class="rs">9.4</span></div>
+          <p class="txt">七八月最舒服，晚上不用开空调。每天早上去海水浴场遛弯，菜场海鲜便宜新鲜。就是十一月开始风大，我们十月底就回南京了。</p>
+          <div class="meta"><span class="tag">片区月租 1600</span><span class="tag">九龙湾</span><span class="tag">3 张实拍</span></div>
+        </div>
+        <div class="card rv">
+          <div class="who"><div class="av" style="background:#B59A72">陈</div><div><b>陈叔叔<span class="local">当地实住</span></b><p>住了 2 年 · 全年 · 来自上海</p></div><span class="rs">8.6</span></div>
+          <p class="txt">退休后买了套小房常住。空气没得说，医院看常见病够用，大病还是要去青岛或回上海。冬天有集中暖气，比上海室内暖和。</p>
+          <div class="meta"><span class="tag">片区月租 1400</span><span class="tag">威海公园</span></div>
+        </div>
+        <div class="card rv">
+          <div class="who"><div class="av" style="background:#8EA3B5">李</div><div><b>李先生</b><p>住了 1 个月 · 夏季 · 来自郑州</p></div><span class="rs">8.9</span></div>
+          <p class="txt">暑假带爸妈来的，旺季房租确实贵，建议五月就把房子订好，能便宜不少。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compare -->
+  <div class="page" id="p-compare">
+    <div class="cmp-head"><p>左右滑动查看，首列固定，绿色为该项最优</p></div>
+    <div class="tbl-wrap"><table id="ctable"></table></div>
+    <div class="card cmp-sum">
+      <h4>一句话帮你选</h4>
+      <p>夏天避暑选 <b>威海</b>，冬天避寒选 <b>北海</b>，想四季都住、爱山水慢生活选 <b>大理</b>。预算最紧的话，北海每月能省下近 700 元。</p>
+    </div>
+    <div class="wrap" style="display:flex;gap:10px;margin-bottom:24px">
+      <button class="btn ghost" style="flex:1" onclick="openDrawer('d-share')">转发给老伴</button>
+      <button class="btn pri" style="flex:1" onclick="openCity('weihai')">看威海详情</button>
+    </div>
+  </div>
+
+  <!-- Mine -->
+  <div class="page" id="p-mine">
+    <div class="card mine-top" style="margin:8px 16px 16px"><div class="av">孝</div><div><b style="font-size:18px">李阿姨</b><p class="muted" style="font-size:14px;margin-top:2px">已住过 3 座城 · 写过 2 条点评</p></div></div>
+    <div class="card mlist">
+      <button onclick="toast('已收藏 5 座城市')">我收藏的城市<span class="muted">5 ›</span></button>
+      <button onclick="go('compare')">我的对比清单<span class="muted">3 ›</span></button>
+      <button onclick="openDrawer('d-rate')">我住过，来打分<span class="muted">›</span></button>
+      <button onclick="toast('字体已调大一档')">长辈模式 · 大字号<span class="muted">›</span></button>
+    </div>
+  </div>
+
+  <!-- Fab -->
+  <div class="fab" id="fab">
+    <button class="btn ghost share" onclick="openDrawer('d-share')">转发好友</button>
+    <button class="btn pri" onclick="openDrawer('d-rate')">我住过，来打分</button>
+  </div>
+
+  <!-- Tabbar -->
+  <div class="tabbar" id="tabbar">
+    <button data-t="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>首页</button>
+    <button data-t="rank"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>榜单</button>
+    <button data-t="compare"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/></svg>对比</button>
+    <button data-t="mine"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>我的</button>
+  </div>
+
+  <!-- Drawers -->
+  <div class="mask" id="mask" onclick="closeDrawer()"></div>
+
+  <div class="drawer" id="d-score">
+    <div class="dr-h"><h3>这个分数怎么来的</h3><button class="x" onclick="closeDrawer()">×</button></div>
+    <div class="dr-b">
+      <div class="card formula">
+        <p class="dr-p">综合分由客观数据和真实口碑共同决定</p>
+        <div class="eq">
+          <div><b class="num" style="color:var(--c-primary)">8.8</b><span>综合分</span></div><em>=</em>
+          <div><b class="num">8.6</b><span>客观五维</span></div><em>+</em>
+          <div><b class="num" style="color:var(--c-accent)">9.1</b><span>142 人口碑</span></div>
+        </div>
+      </div>
+      <div class="dr-sec">
+        <h4>客观五维 · 旅居度假榜权重</h4>
+        <div id="wbars"></div>
+        <p class="dr-p" style="margin-top:6px">养老定居榜更看重医疗与配套，旅居度假榜更看重气候与环境。</p>
+      </div>
+      <div class="dr-sec">
+        <h4>谁的评价更有分量</h4>
+        <div class="wtier">
+          <div><b class="num muted">0.35</b><span>游客<br>住过或去过</span></div>
+          <div><b class="num" style="color:var(--c-primary)">1.00</b><span>登录用户<br>真实评价</span></div>
+          <div><b class="num" style="color:var(--c-accent)">1.80</b><span>实住用户<br>写清时长与月租</span></div>
+        </div>
+        <p class="dr-p" style="margin-top:10px">点“想去”只计入热度，不影响分数。实住用户只需登录、写明住了多久和哪个季节、所在片区月租，再写 40 字以上优缺点或传一张实拍，不需要合同和证件。</p>
+      </div>
+      <div class="dr-sec">
+        <h4>为什么人少的城市不会虚高</h4>
+        <p class="dr-p">评价人数少时，口碑分会向全国平均水平靠拢；住过的人越多，越接近大家的真实打分。这样几条好评或差评带不偏一座城。</p>
+      </div>
+    </div>
+    <div class="dr-f"><button class="btn pri" onclick="closeDrawer()">我知道了</button></div>
+  </div>
+
+  <div class="drawer" id="d-rate">
+    <div class="dr-h"><h3>给威海打个分</h3><button class="x" onclick="closeDrawer()">×</button></div>
+    <div class="dr-b">
+      <div class="wmeter">
+        <div class="row"><span style="font-size:14px;color:var(--c-text-2)">你的评价分量</span><b id="wval">1.00</b></div>
+        <ul id="wlist"></ul>
+      </div>
+      <div class="fgroup"><label>你和威海的关系</label><div class="chips" data-g="rel"><button class="chip on" data-v="live">住过</button><button class="chip" data-v="visit">去过</button></div></div>
+      <div class="fgroup"><label>住了多久</label><div class="chips" data-g="dur"><button class="chip" data-v="1">1 个月内</button><button class="chip" data-v="3">1–3 个月</button><button class="chip" data-v="6">3–6 个月</button><button class="chip" data-v="12">半年以上</button></div></div>
+      <div class="fgroup"><label>哪个季节<small>可多选</small></label><div class="chips" data-g="season" data-multi="1"><button class="chip" data-v="spring">春</button><button class="chip" data-v="summer">夏</button><button class="chip" data-v="autumn">秋</button><button class="chip" data-v="winter">冬</button></div></div>
+      <div class="fgroup"><label>五项打分</label><div id="starbox"></div></div>
+      <div class="fgroup"><label>住的片区和月租</label>
+        <div class="chips" data-g="area" style="margin-bottom:10px"><button class="chip" data-v="a">海水浴场</button><button class="chip" data-v="b">威海公园</button><button class="chip" data-v="c">金线顶</button><button class="chip" data-v="d">其他</button></div>
+        <input class="inp" id="rent" type="number" placeholder="每月房租，例如 1600" oninput="calcW()">
+      </div>
+      <div class="fgroup"><label>说说优点和缺点<small>40 字以上更有分量</small></label>
+        <textarea id="rtxt" placeholder="比如：夏天凉快不用开空调，冬天风大要早点走……" oninput="calcW()"></textarea>
+        <p class="cnt"><span id="rcnt">0</span> / 40</p>
+        <div style="display:flex;gap:10px;margin-top:6px"><button class="photo" id="photo" onclick="this.classList.toggle('on');calcW()"><b>+</b>实拍照片</button></div>
+      </div>
+      <div class="fgroup"><div class="switch-row"><div><p>点亮当地实住</p><small>仅获取所在城市，不记录具体位置</small></div><button class="sw" id="locsw" onclick="this.classList.toggle('on');calcW()"></button></div></div>
+    </div>
+    <div class="dr-f"><button class="btn pri" onclick="submitRate()">提交评价</button></div>
+  </div>
+
+  <div class="drawer" id="d-budget">
+    <div class="dr-h"><h3>双人月总花费</h3><button class="x" onclick="closeDrawer()">×</button></div>
+    <div class="dr-b" id="budgetOpts"></div>
+  </div>
+
+  <div class="drawer" id="d-share">
+    <div class="dr-h"><h3>分享给家人朋友</h3><button class="x" onclick="closeDrawer()">×</button></div>
+    <div class="dr-b">
+      <div class="share-grid">
+        <button onclick="shareDone('已发送给微信好友')"><i>💬</i>发给好友</button>
+        <button onclick="shareDone('已分享到朋友圈')"><i>🌐</i>朋友圈</button>
+        <button onclick="shareDone('城市海报已保存到相册')"><i>🖼️</i>生成海报</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="homebar"></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const fmt=n=>n.toLocaleString('en-US');
+const C=[
+ {id:'weihai',n:'威海',p:'山东',L:['care','travel'],s:8.8,o:8.6,r:9.1,c:142,lo:1500,hi:2800,cost:3900,tier:2,sea:1,cl:'summer',med:6,h:'sea',tags:['看海','避暑','空气好'],go:1268,want:3421,best:'6–9月'},
+ {id:'kunming',n:'昆明',p:'云南',L:['care','travel'],s:8.9,o:8.9,r:8.8,c:263,lo:1400,hi:1800,cost:3600,tier:2,sea:0,cl:'spring',med:28,h:'spring',tags:['四季如春','三甲多','长住稳'],go:2310,want:4102,best:'全年'},
+ {id:'zhuhai',n:'珠海',p:'广东',L:['care'],s:8.7,o:8.8,r:8.5,c:121,lo:2600,hi:3200,cost:5600,tier:3,sea:1,cl:'winter',med:9,h:'sea',tags:['看海','避寒','配套全'],go:986,want:2210,best:'11–4月'},
+ {id:'dali',n:'大理',p:'云南',L:['travel'],s:8.6,o:8.2,r:9.0,c:208,lo:1600,hi:3000,cost:4200,tier:2,sea:0,cl:'spring',med:3,h:'mount',tags:['苍山洱海','四季如春','慢生活'],go:3120,want:6230,best:'3–5月 · 9–11月'},
+ {id:'chengdu',n:'成都',p:'四川',L:['care'],s:8.6,o:8.9,r:8.3,c:188,lo:1800,hi:2000,cost:4800,tier:3,sea:0,cl:'',med:52,h:'city',tags:['三甲多','美食','配套全'],go:2860,want:3015,best:'3–6月'},
+ {id:'beihai',n:'北海',p:'广西',L:['travel','care'],s:8.5,o:8.3,r:8.8,c:96,lo:1100,hi:2000,cost:3200,tier:2,sea:1,cl:'winter',med:4,h:'tropic',tags:['看海','避寒','物价低'],go:876,want:1984,best:'11–3月'},
+ {id:'sanya',n:'三亚',p:'海南',L:['travel'],s:8.4,o:8.5,r:8.2,c:315,lo:2800,hi:6000,cost:6800,tier:3,sea:1,cl:'winter',med:5,h:'tropic',tags:['看海','避寒','热带风光'],go:4210,want:5120,best:'11–3月'},
+ {id:'tengchong',n:'腾冲',p:'云南',L:['travel'],s:8.3,o:8.1,r:8.6,c:58,lo:900,hi:1500,cost:2400,tier:1,sea:0,cl:'summer',med:1,h:'mount',tags:['温泉','避暑','物价低'],go:420,want:1630,best:'全年'},
+ {id:'panzhihua',n:'攀枝花',p:'四川',L:['care'],s:8.2,o:8.3,r:8.0,c:67,lo:800,hi:1300,cost:2300,tier:1,sea:0,cl:'winter',med:4,h:'mount',tags:['阳光足','避寒','康养'],go:510,want:980,best:'11–3月'},
+ {id:'guilin',n:'桂林',p:'广西',L:['travel'],s:8.2,o:8.0,r:8.5,c:74,lo:900,hi:1400,cost:2400,tier:1,sea:0,cl:'',med:6,h:'spring',tags:['山水','物价低','慢生活'],go:1320,want:2040,best:'4–10月'},
+ {id:'chiangmai',n:'清迈',p:'泰国',L:['abroad'],s:8.6,o:8.3,r:8.9,c:132,lo:1800,hi:2600,cost:4300,tier:2,sea:0,cl:'winter',med:5,h:'spring',tags:['避寒','慢生活','华人多'],go:960,want:3010,best:'11–2月'},
+ {id:'danang',n:'岘港',p:'越南',L:['abroad'],s:8.3,o:8.0,r:8.6,c:54,lo:1500,hi:2400,cost:3800,tier:2,sea:1,cl:'winter',med:2,h:'sea',tags:['看海','物价低','避寒'],go:410,want:1280,best:'2–8月'},
+ {id:'penang',n:'槟城',p:'马来西亚',L:['abroad'],s:8.4,o:8.5,r:8.3,c:61,lo:2400,hi:3200,cost:5200,tier:3,sea:1,cl:'winter',med:6,h:'tropic',tags:['看海','华语通','医疗好'],go:380,want:1120,best:'12–3月'},
+ {id:'bali',n:'巴厘岛',p:'印尼',L:['abroad'],s:8.1,o:7.8,r:8.5,c:88,lo:3000,hi:4500,cost:6500,tier:3,sea:1,cl:'winter',med:2,h:'tropic',tags:['看海','度假','避寒'],go:1520,want:4300,best:'4–10月'}
+];
+const LISTS={care:{t:'🏥 养老定居',s:'重医疗 · 长住稳',d:'看重三甲医院、四季均衡和生活配套，适合打算长住、需要稳妥就医的家庭。'},travel:{t:'🌿 旅居度假',s:'重气候 · 慢生活',d:'看重气候体感、山海风光和慢生活享受，住一季换一城，预算可在下方筛选。'},abroad:{t:'🌍 海外旅居',s:'签证友好',d:'签证方便、华人社区成熟、医疗可靠的海外目的地，适合想出去看看的候鸟。'}};
+const TIERS=[{k:1,lv:'轻居',amt:'2500',pre:'',suf:'元内',cnt:18,rep:'攀枝花 · 桂林 · 腾冲',d:'吃住简单，够用就好'},{k:2,lv:'舒适',amt:'2500–4500',suf:'元',cnt:36,rep:'威海 · 大理 · 北海',d:'住得舒心，偶尔下馆子'},{k:3,lv:'品质',amt:'4500–7000',suf:'元',cnt:22,rep:'三亚 · 珠海 · 成都',d:'好地段好房子，出行自在'},{k:0,lv:'不设限',amt:'预算不限',suf:'',cnt:86,rep:'看全部城市',d:'先看哪里好，再算钱'}];
+const HG={sea:'linear-gradient(165deg,#A9CFD6 0%,#5E98A8 55%,#3F7E93 100%)',mount:'linear-gradient(165deg,#C9D6BE 0%,#86A38A 55%,#5E7F64 100%)',tropic:'linear-gradient(165deg,#F2D3B0 0%,#E0A27A 55%,#C27A4E 100%)',spring:'linear-gradient(165deg,#DCE3C8 0%,#A3B98E 55%,#728E6C 100%)',city:'linear-gradient(165deg,#E4D6C2 0%,#B9A184 55%,#8E7558 100%)'};
+function art(h){
+  const sun='<circle cx="300" cy="62" r="24" fill="#fff" opacity=".55"/>';
+  const wave='<path d="M0 120Q60 104 120 120T240 120T375 116V260H0Z" fill="#fff" opacity=".16"/><path d="M0 150Q70 134 140 150T280 146T375 144V260H0Z" fill="#fff" opacity=".24"/>';
+  const mt='<path d="M0 140L70 80L120 118L190 56L260 120L310 92L375 130V260H0Z" fill="#fff" opacity=".18"/><path d="M0 170L90 120L160 158L240 110L375 166V260H0Z" fill="#fff" opacity=".24"/>';
+  const ct='<path d="M20 150V100h30v50M60 150V80h26v70M96 150V110h40v40M240 150V90h28v60M280 150V70h32v80M322 150V104h30v46" fill="#fff" opacity=".2"/><path d="M0 150H375V260H0Z" fill="#fff" opacity=".2"/>';
+  return '<svg viewBox="0 0 375 260" preserveAspectRatio="xMidYMid slice">'+sun+(h==='sea'||h==='tropic'?wave:h==='city'?ct:mt)+'</svg>';
+}
+const S={page:'home',list:'travel',tier:0,f:{summer:0,winter:0,sea:0,med:0},city:'weihai',season:'low',month:7,go:{},want:{},rate:{rel:'live',dur:'',season:[],area:'',stars:{}}};
+
+/* Nav */
+function setNav(){
+  const p=S.page, n=$('#nav'), titles={rank:'城市榜单',compare:'多城对比',mine:'我的'};
+  const c=C.find(x=>x.id===S.city);
+  if(p==='home') n.innerHTML='<span class="title" style="font-size:18px;letter-spacing:1px">易居城市</span>';
+  else if(p==='detail') n.innerHTML='<button class="back" onclick="go(S.prev||\'home\')" style="background:rgba(255,255,255,.75)">‹</button><span class="center title" style="color:#fff;opacity:0" id="dtitle">'+c.n+'</span>';
+  else n.innerHTML='<span class="center title">'+titles[p]+'</span>';
+  $('#topbg').style.background=p==='detail'?'transparent':'var(--c-bg)';
+  $('#tabbar').style.display=p==='detail'?'none':'flex';
+  $('#fab').classList.toggle('on',p==='detail');
+  $$('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.t===p));
+  $$('.review-bar button[data-j]').forEach(b=>b.classList.toggle('on',b.dataset.j===p));
+}
+function go(p){
+  if(p!=='detail'&&S.page!=='detail') S.prev=p;
+  closeDrawer();S.page=p;
+  $$('.page').forEach(x=>x.classList.remove('on'));$('#p-'+p).classList.add('on');$('#p-'+p).scrollTop=0;
+  if(p==='rank')renderRank();setNav();
+}
+$('#p-detail').addEventListener('scroll',e=>{const t=e.target.scrollTop>180;$('#topbg').style.background=t?'var(--c-primary)':'transparent';const d=$('#dtitle');if(d)d.style.opacity=t?1:0;});
+
+/* Home */
+function renderHome(){
+  $('#budget').innerHTML=TIERS.map(t=>`<button class="bcard" onclick="pickTier(${t.k})"><div class="lv">${t.lv}</div><div class="amt num">${t.amt}<small>${t.suf}</small></div><div class="cnt">${t.cnt} 座城市</div><div class="rep">${t.rep}</div></button>`).join('');
+  const picks=['weihai','dali','beihai','kunming'];
+  $('#feed').innerHTML=picks.map(id=>{const c=C.find(x=>x.id===id);return `<div class="card fcard">
+   <div class="hero-img" style="background:${HG[c.h]}" onclick="openCity('${c.id}')">${art(c.h)}<span class="badge">最佳 ${c.best}</span><div class="hname"><b>${c.n}</b><span>${c.p}</span></div></div>
+   <div class="fbody"><div onclick="openCity('${c.id}')">
+    <div class="score-line"><b class="num">${c.s}</b><span class="unit">分</span><span>客观${c.o} / 口碑${c.r} · ${c.c}人住过</span></div>
+    <div class="rtags">${c.tags.map((t,i)=>`<span class="tag ${i==0?(c.sea?'sea':'green'):''}">${t}</span>`).join('')}</div>
+    <div class="rent-row"><div><label>淡季一居月租</label><b class="num">${fmt(c.lo)}<small> 元</small></b></div><div><label>旺季一居月租</label><b class="num">${fmt(c.hi)}<small> 元</small></b></div><div><label>双人月花销</label><b class="num" style="color:var(--c-accent)">${fmt(c.cost)}<small> 元</small></b></div></div></div>
+    <div class="act-row"><button class="${S.go[id]?'on':''}" onclick="mark('go','${id}')">✓ 去过 ${fmt(c.go+(S.go[id]?1:0))}</button><button class="${S.want[id]?'on':''}" onclick="mark('want','${id}')">♡ 想去 ${fmt(c.want+(S.want[id]?1:0))}</button></div>
+   </div></div>`}).join('');
+}
+function mark(k,id){S[k][id]=!S[k][id];renderHome();toast(S[k][id]?(k==='go'?'已标记去过，欢迎来打分':'已加入想去清单'):'已取消');}
+function pickTier(k){S.tier=k;S.list='travel';go('rank');}
+function sceneGo(k){S.f={summer:0,winter:0,sea:0,med:0};S.f[k]=1;S.list=k==='med'?'care':'travel';S.tier=0;go('rank');}
+
+/* Rank */
+function renderRank(){
+  $('#rtabs').innerHTML=Object.entries(LISTS).map(([k,v])=>`<button class="rtab ${S.list===k?'on':''}" onclick="S.list='${k}';renderRank()"><b>${v.t}</b><span>${v.s}</span></button>`).join('');
+  $('#rdesc').textContent=LISTS[S.list].d;
+  const tl=TIERS.find(t=>t.k===S.tier);
+  $('#filters').innerHTML=`<button class="chip ${S.tier?'on':''}" onclick="openDrawer('d-budget')">${S.tier?tl.amt+tl.suf:'预算不限'} ▾</button>`+
+   [['summer','避暑'],['winter','避寒'],['sea','能看海'],['med','三甲多']].map(([k,t])=>`<button class="chip ${S.f[k]?'on':''}" onclick="S.f.${k}=!S.f.${k};renderRank()">${t}</button>`).join('');
+  let L=C.filter(c=>c.L.includes(S.list)&&(!S.tier||c.tier===S.tier)&&(!S.f.summer||c.cl==='summer')&&(!S.f.winter||c.cl==='winter')&&(!S.f.sea||c.sea)&&(!S.f.med||c.med>=6));
+  L.sort((a,b)=>S.list==='care'?(b.o*.6+b.r*.4)-(a.o*.6+a.r*.4):b.s-a.s);
+  $('#rlist').innerHTML=L.length?L.map((c,i)=>`<button class="card rcard" onclick="openCity('${c.id}')">
+    <div class="rk num ${i<3?'top':''}">${String(i+1).padStart(2,'0')}</div>
+    <div class="rmain"><div class="rhead"><h4>${c.n}<small>${c.p}</small></h4><div class="rscore"><b class="num">${c.s}</b><p>客观${c.o} / 口碑${c.r}</p></div></div>
+    <div class="rtags">${c.tags.map((t,j)=>`<span class="tag ${j==0?(c.sea?'sea':'green'):''}">${t}</span>`).join('')}</div>
+    <div class="rmeta"><div><label>双人月花销</label><b style="color:var(--c-accent)">${fmt(c.cost)}</b></div><div><label>淡季月租</label><b>${fmt(c.lo)}</b></div><div><label>${S.list==='care'?'三甲医院':'最佳月份'}</label><b style="font-size:${S.list==='care'?16:14}px">${S.list==='care'?c.med+' 家':c.best}</b></div></div>
+    <p class="muted" style="font-size:12px;margin-top:6px">${fmt(c.c)} 人住过</p></div></button>`).join(''):'<div class="empty">这个条件下暂时没有城市<br>试试放宽预算或取消筛选</div>';
+}
+function renderBudgetOpts(){
+  $('#budgetOpts').innerHTML=TIERS.map(t=>`<button class="opt ${S.tier===t.k?'on':''}" onclick="S.tier=${t.k};closeDrawer();renderRank()"><div>${t.amt}${t.suf} · ${t.lv}<small>${t.d}</small></div><span class="muted" style="font-size:14px">${t.cnt} 城</span></button>`).join('')+'<p class="bnote" style="padding:4px 4px 20px">双人月总花费含一居室房租、吃饭、水电、交通和日常看病</p>';
+}
+
+/* Detail */
+function openCity(id){
+  S.city=id;const c=C.find(x=>x.id===id);
+  $('#dhero').style.background=HG[c.h];
+  $('#dhero').innerHTML=art(c.h)+`<div class="hname"><b>${c.n}</b><span>${c.p}</span></div><div class="htags">${c.tags.map(t=>`<span>${t}</span>`).join('')}</div>`;
+  $('#dscore').textContent=c.s;$('#dobj').textContent=c.o;$('#drep').textContent=c.r;$('#dcnt').textContent=c.c;
+  $('#sring').style.background=`conic-gradient(var(--c-primary) 0 ${c.s*10}%,var(--c-primary-soft) ${c.s*10}% 100%)`;
+  $('#d-rate .dr-h h3').textContent='给'+c.n+'打个分';
+  go('detail');
+}
+const M=[[-2,4,'bad','湿冷有风','海风大、体感比温度更冷，室内有集中供暖，户外活动少。'],[-1,5,'bad','寒冷干燥','最冷的时候，适合在家猫冬，不建议这时候过来。'],[3,10,'bad','乍暖还寒','早晚仍冷，风大，适合短住踩点看房。'],[8,16,'ok','春意渐浓','樱花和海边步道都很美，带件薄外套。'],[14,22,'ok','温和舒适','游客少、房租低，适合提前来租好夏季房子。'],[18,25,'good','清爽宜人','开始进入最佳季节，房租尚未全面上涨。'],[22,27,'good','凉爽避暑','全国热浪时这里最舒服，夜里不用开空调，旺季房租贵。'],[23,28,'good','海水最暖','下海游泳的好时候，人多热闹，记得提前订房。'],[19,25,'good','秋高气爽','人少了，海水仍暖，过来人公认最舒服的月份。'],[12,19,'ok','清凉微冷','适合慢慢收拾准备南下，海鲜正肥。'],[5,12,'bad','风大转冷','开始刮北风，怕冷的老人建议回家或南下。'],[0,6,'bad','冬季来临','供暖开始，海边游客稀少，生活安静。']];
+const LV={good:['最佳','var(--c-good)','#E3EFE6'],ok:['舒适','var(--c-ok)','#F4EEDC'],bad:['不推荐','var(--c-bad)','#F5E6DF']};
+function renderMonths(){
+  $('#months').innerHTML=M.map((m,i)=>`<button class="mon ${S.month===i+1?'on':''}" onclick="S.month=${i+1};renderMonths()"><b>${i+1}月</b><i style="background:${LV[m[2]][1]}"></i></button>`).join('');
+  const m=M[S.month-1],l=LV[m[2]];
+  $('#mpanel').innerHTML=`<div class="row"><b class="num">${m[0]}~${m[1]}°</b><span class="lvl" style="color:${l[1]};background:${l[2]}">${l[0]}</span><span style="font-size:16px;font-weight:600">${m[3]}</span></div><p>${m[4]}</p>`;
+}
+const BILL={low:[['房租 · 一居室',1500,'#2E6B63'],['吃饭买菜',1300,'#C27A4E'],['水电燃气暖气',300,'#A88A5A'],['交通出行',200,'#3F7E93'],['看病买药',300,'#8BA89B'],['休闲社交',300,'#D9C3A5']],high:[['房租 · 一居室',2800,'#2E6B63'],['吃饭买菜',1500,'#C27A4E'],['水电燃气',250,'#A88A5A'],['交通出行',250,'#3F7E93'],['看病买药',300,'#8BA89B'],['休闲社交',500,'#D9C3A5']]};
+const TIP={low:'淡季签半年租约，房东普遍愿意降到 1300 左右；海鲜去早市买比超市便宜三成。',high:'旺季房租几乎翻倍，五月前订好能省 600 元以上；住金线顶片区坐公交去海边，每月再省 800 元。'};
+function renderBill(){
+  const b=BILL[S.season],t=b.reduce((a,x)=>a+x[1],0);
+  $('#btotal').textContent=fmt(t);
+  $('#bbar').innerHTML=b.map(x=>`<i style="width:${x[1]/t*100}%;background:${x[2]}"></i>`).join('');
+  $('#bitems').innerHTML=b.map(x=>`<li><span><i style="background:${x[2]}"></i>${x[0]}</span><b>${fmt(x[1])}</b></li>`).join('');
+  $('#btip').textContent=TIP[S.season];
+  $$('#seasonSeg button').forEach(x=>x.classList.toggle('on',x.dataset.s===S.season));
+}
+$$('#seasonSeg button').forEach(b=>b.onclick=()=>{S.season=b.dataset.s;renderBill();});
+function copyName(n){const done=()=>toast('已复制「'+n+'」<br>可去贝壳或安居客搜索看房');try{navigator.clipboard.writeText(n).then(done,done);}catch(e){done();}}
+
+/* Compare */
+function renderCompare(){
+  const ids=['weihai','beihai','dali'],cs=ids.map(i=>C.find(x=>x.id===i));
+  const ext={weihai:['夏季凉爽','冬季偏冷','能看海 · 步行到沙滩','三甲 6 家 · 常见病够用'],beihai:['冬季温暖','夏季湿热','能看海 · 银滩','三甲 4 家 · 大病去南宁'],dali:['四季如春','早晚温差大','看洱海 · 不能下海','三甲 3 家 · 大病去昆明']};
+  const best=(arr,min)=>{const v=arr.map(Number);const t=min?Math.min(...v):Math.max(...v);return v.map(x=>x===t);};
+  const row=(label,vals,flags,isNum,suf='')=>`<tr><td>${label}</td>${vals.map((v,i)=>`<td class="${flags&&flags[i]?'best':''}">${isNum?`<b class="num">${v}</b>${suf}`:v}</td>`).join('')}<td></td></tr>`;
+  $('#ctable').innerHTML=`<thead><tr><th>城市</th>${cs.map(c=>`<th><b>${c.n}</b><span>${c.p}</span></th>`).join('')}<th class="addcol"><i>+</i>加城市</th></tr></thead><tbody>`+
+   row('综合分',cs.map(c=>c.s),best(cs.map(c=>c.s)),1,' 分')+
+   row('气候体感',ids.map(i=>`<b>${ext[i][0]}</b><br><span class="muted">${ext[i][1]}</span>`))+
+   row('能否看海',ids.map(i=>ext[i][2]),[1,1,0])+
+   row('淡季月租',cs.map(c=>fmt(c.lo)),best(cs.map(c=>c.lo),1),1,' 元')+
+   row('旺季月租',cs.map(c=>fmt(c.hi)),best(cs.map(c=>c.hi),1),1,' 元')+
+   row('双人月花销',cs.map(c=>fmt(c.cost)),best(cs.map(c=>c.cost),1),1,' 元')+
+   row('医疗保障',ids.map(i=>ext[i][3]),[1,0,0])+
+   row('最佳月份',cs.map(c=>c.best))+'</tbody>';
+}
+
+/* Drawers */
+let curDr=null;
+function openDrawer(id){
+  if(id==='d-budget')renderBudgetOpts();
+  if(id==='d-rate')calcW();
+  $$('.drawer').forEach(d=>d.classList.remove('on'));$('#'+id).classList.add('on');$('#mask').classList.add('on');curDr=id;
+}
+function closeDrawer(){$$('.drawer').forEach(d=>d.classList.remove('on'));$('#mask').classList.remove('on');curDr=null;}
+function shareDone(m){closeDrawer();toast(m);}
+$('#wbars').innerHTML=[['气候',30],['环境',25],['生活成本',20],['配套',15],['医疗',10]].map(([k,v])=>`<div class="wbar"><label>${k}</label><div class="tr"><i style="width:${v*3}%"></i></div><b>${v}%</b></div>`).join('');
+
+/* Rating form */
+$('#starbox').innerHTML=['气候体感','看病就医','生活成本','空气环境','生活配套'].map((k,i)=>`<div class="stars-row"><span>${k}</span><div class="stars" data-k="${i}">${[1,2,3,4,5].map(n=>`<button data-n="${n}">★</button>`).join('')}</div></div>`).join('');
+$$('.stars').forEach(s=>s.onclick=e=>{const n=+e.target.dataset.n;if(!n)return;S.rate.stars[s.dataset.k]=n;[...s.children].forEach((b,i)=>b.classList.toggle('on',i<n));});
+$$('#d-rate .chips').forEach(g=>g.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const k=g.dataset.g;
+  if(g.dataset.multi){b.classList.toggle('on');S.rate[k]=[...g.querySelectorAll('.on')].map(x=>x.dataset.v);}
+  else{[...g.children].forEach(x=>x.classList.remove('on'));b.classList.add('on');S.rate[k]=b.dataset.v;}calcW();});
+function calcW(){
+  const r=S.rate,len=$('#rtxt').value.trim().length,rent=$('#rent').value,ph=$('#photo').classList.contains('on');
+  $('#rcnt').textContent=len;$('#rcnt').style.color=len>=40?'var(--c-primary)':'';
+  const conds=[['已登录微信',true],['写明住了多久',!!r.dur],['选择居住季节',r.season.length>0],['填写片区月租',!!rent&&!!r.area],['40 字优缺点或一张实拍',len>=40||ph]];
+  const deep=r.rel==='live'&&conds.every(c=>c[1]);
+  $('#wval').textContent=deep?'1.80':'1.00';
+  $('#wlist').innerHTML=conds.map(c=>`<li class="${c[1]?'ok':''}">${c[0]}</li>`).join('')+($('#locsw').classList.contains('on')?'<li class="ok">已点亮当地实住标</li>':'');
+}
+function submitRate(){const w=$('#wval').textContent;closeDrawer();toast('感谢分享，你的评价分量 '+w+'<br>审核通过后计入口碑分');}
+
+function toast(m){const t=$('#toast');t.innerHTML=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2000);}
+
+/* Bindings */
+$$('#tabbar button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+$$('.review-bar button').forEach(b=>b.onclick=()=>{const j=b.dataset.j;
+  if(j==='detail')openCity('weihai');else if(j.startsWith('d-')){if(S.page!=='detail')openCity('weihai');setTimeout(()=>openDrawer(j),50);}else go(j);});
+
+renderHome();renderMonths();renderBill();renderCompare();openCity('weihai');go('home');
+</script>
+</body>
+</html>

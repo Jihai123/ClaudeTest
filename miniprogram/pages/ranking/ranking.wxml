@@ -1,85 +1,73 @@
-<!--pages/ranking/ranking.wxml-->
-<view class="container">
-  <!-- 页面标题 -->
-  <view class="page-header">
-    <text class="page-title">易居城市榜单</text>
-    <text class="page-subtitle">{{subtitle}}</text>
+<!--pages/ranking/ranking.wxml - Claude V3 Warm Editorial Ranking-->
+<view class="rk-page {{elderMode ? 'elder-mode' : ''}}">
+  <!-- 三大榜单大卡片切换 -->
+  <view class="rtabs">
+    <view class="rtab {{activeTab === 'china' ? 'on' : ''}}" bindtap="onTabChange" data-tab="china">
+      <text class="rtab-title">🏥 养老定居</text>
+      <text class="rtab-sub">重医疗长住稳</text>
+    </view>
+    <view class="rtab {{activeTab === 'layflat' ? 'on' : ''}}" bindtap="onTabChange" data-tab="layflat">
+      <text class="rtab-title">🌿 旅居度假</text>
+      <text class="rtab-sub">重气候慢生活</text>
+    </view>
+    <view class="rtab {{activeTab === 'world' ? 'on' : ''}}" bindtap="onTabChange" data-tab="world">
+      <text class="rtab-title">🌍 海外旅居</text>
+      <text class="rtab-sub">全球目的地</text>
+    </view>
   </view>
 
-  <!-- 榜单类型切换 - 三个主榜单 -->
-  <view class="tab-bar">
-    <view
-      class="tab-item {{activeTab === 'china' ? 'active' : ''}}"
-      bindtap="onTabChange"
-      data-tab="china"
-    >
-      <text>🏥 养老定居</text>
+  <!-- 榜单定位说明 -->
+  <view class="rdesc">{{subtitle}}</view>
+
+  <!-- 本地瞬时筛选胶囊 -->
+  <scroll-view scroll-x class="filter-scroll">
+    <view class="filter-row">
+      <view
+        wx:for="{{filterOptions}}"
+        wx:key="key"
+        class="fchip {{activeFilter === item.key ? 'on' : ''}}"
+        bindtap="onFilterChange"
+        data-key="{{item.key}}"
+      >{{item.label}}</view>
     </view>
-    <view
-      class="tab-item {{activeTab === 'layflat' ? 'active' : ''}}"
-      bindtap="onTabChange"
-      data-tab="layflat"
-    >
-      <text>🌿 旅居度假</text>
-    </view>
-    <view
-      class="tab-item {{activeTab === 'world' ? 'active' : ''}}"
-      bindtap="onTabChange"
-      data-tab="world"
-    >
-      <text>🌍 海外旅居</text>
-    </view>
-  </view>
+  </scroll-view>
 
   <!-- 榜单列表 -->
-  <view class="ranking-list">
+  <view wx:if="{{displayCities.length > 0}}" class="rlist">
     <view
-      wx:for="{{cities}}"
+      wx:for="{{displayCities}}"
       wx:key="id"
-      class="ranking-item {{index < 3 ? 'top-three' : ''}}"
+      class="rcard"
       bindtap="onCityTap"
       data-id="{{item.id}}"
     >
-      <!-- 排名徽章 -->
-      <view class="ranking-badge {{index === 0 ? 'gold' : index === 1 ? 'silver' : index === 2 ? 'bronze' : ''}}">
-        <text class="ranking-number">{{index + 1}}</text>
-        <text wx:if="{{index < 3}}" class="ranking-medal">{{index === 0 ? '🥇' : index === 1 ? '🥈' : '🥉'}}</text>
-      </view>
-
-      <!-- 城市信息 -->
-      <view class="ranking-info">
-        <view class="city-header">
-          <text class="city-name">{{item.name}}</text>
-          <text class="city-location" wx:if="{{item.province && item.province !== 'null'}}">{{item.province}}</text>
-          <text class="city-location" wx:elif="{{item.country && item.country !== '中国'}}">{{item.country}}</text>
+      <view class="rk-num {{index < 3 ? 'top' : ''}}">{{index < 9 ? '0' + (index + 1) : (index + 1)}}</view>
+      <view class="rmain">
+        <view class="rhead">
+          <view class="rcity-wrap">
+            <text class="rcity">{{item.name}}</text>
+            <text class="rprov" wx:if="{{item.province && item.province !== 'null'}}">{{item.province}}</text>
+            <text class="rprov" wx:elif="{{item.country && item.country !== '中国'}}">{{item.country}}</text>
+          </view>
+          <view class="rscore">
+            <text class="rscore-val">{{item.displayScore}}</text>
+            <text class="rscore-lbl">{{item.scoreLabel}}</text>
+          </view>
         </view>
-        <view class="city-tags">
-          <text class="city-tag">{{item.mainTag}}</text>
-          <text class="city-tag secondary" wx:if="{{item.secondTag}}">{{item.secondTag}}</text>
-        </view>
-      </view>
 
-      <!-- 评分 -->
-      <view class="ranking-score">
-        <text class="score-value">{{item.displayScore}}</text>
-        <text class="score-label">{{item.scoreLabel}}</text>
+        <view class="rtags">
+          <text class="rtag green">{{item.mainTag}}</text>
+          <text wx:if="{{item.secondTag}}" class="rtag">{{item.secondTag}}</text>
+          <text wx:if="{{item.avg_rent}}" class="rtag warm">参考月租 ¥{{item.avg_rent}}</text>
+        </view>
       </view>
     </view>
   </view>
 
-  <!-- 加载中 -->
-  <view wx:if="{{loading}}" class="loading">
-    <text>加载中...</text>
-  </view>
+  <view wx:elif="{{loading}}" class="state-box">正在加载榜单数据...</view>
+  <view wx:else class="state-box">当前筛选条件下暂无城市，试试切换其他标签</view>
 
-  <!-- 空状态 -->
-  <view wx:if="{{!loading && cities.length === 0}}" class="empty">
-    <text class="empty-icon">🏆</text>
-    <text class="empty-text">暂无榜单数据</text>
-  </view>
-
-  <!-- 底部说明 -->
-  <view class="ranking-footer" wx:if="{{!loading && cities.length > 0}}">
-    <text class="footer-text">榜单每月更新 · 数据来源于多维度城市评估</text>
+  <view wx:if="{{!loading && displayCities.length > 0}}" class="rfooter">
+    共 {{displayCities.length}} 座城市 · 数据持续核验更新
   </view>
 </view>

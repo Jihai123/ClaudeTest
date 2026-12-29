@@ -1,22 +1,41 @@
-// pages/city-detail/city-detail.js
+// pages/city-detail/city-detail.js - Claude V3 Detail + Score Transparency Drawer + Elder Mode
 const dossiers = require('../../utils/dossiers')
 const api = require('../../utils/api')
 const util = require('../../utils/util')
 const app = getApp()
 
+const DEFAULT_RANKING_WEIGHTS = [
+  { key: 'climate', label: '气候', pct: 30 },
+  { key: 'environment', label: '环境', pct: 25 },
+  { key: 'cost', label: '成本', pct: 20 },
+  { key: 'amenities', label: '配套', pct: 15 },
+  { key: 'medical', label: '医疗', pct: 10 }
+]
+
 Page({
   data: {
+    elderMode: false,
     cityId: null,
     city: {},
-    cityTags: [],        // 城市标签
-    dimensions: [],
+    heroImageUrl: '',
+    cityTags: [],
     loading: true,
     isFavorite: false,
-    cityImages: [],      // 城市风貌图片列表
-    cityImageUrls: [],   // 城市图片URL数组（用于预览）
-    officialFacts: [],   // 2025官方核验事实
-    officialSourceNote: '',
-    dossier: null,       // 退休与旅居深度决策档案
+    showScoreDrawer: false,
+    scoreRingStyle: 'background: conic-gradient(#2E6B63 0 80%, #E3EEEA 80% 100%)',
+    v3Display: {
+      combined: '0.0',
+      objective: '0.0',
+      reputation: '待积累',
+      sampleLine: '基于客观五维数据综合计算',
+      listLine: '养老定居与旅居度假透明评分',
+      dims: [],
+      rankingWeights: DEFAULT_RANKING_WEIGHTS
+    },
+    cityImages: [],
+    cityImageUrls: [],
+    officialFacts: [],
+    dossier: null,
     activeMonthIdx: 0,
     activeMonthInfo: null,
     checklistItems: [
@@ -35,12 +54,27 @@ Page({
       wx.showShareMenu({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] })
     }
     this.setData({
-      cityId: options.id
+      cityId: options.id,
+      elderMode: Boolean(app.globalData.elderMode)
     })
     this.syncFavoriteState(options.id)
     this.loadChecklist(options.id)
     this.loadCityDetail()
   },
+
+  onShow() {
+    this.setData({ elderMode: Boolean(app.globalData.elderMode) })
+  },
+
+  onOpenScoreDrawer() {
+    this.setData({ showScoreDrawer: true })
+  },
+
+  onCloseScoreDrawer() {
+    this.setData({ showScoreDrawer: false })
+  },
+
+  stopPropagation() {},
 
   syncFavoriteState(cityId) {
     try {
@@ -63,7 +97,7 @@ Page({
         next = arr.filter(item => Number(item.id) !== cityId)
         util.showToast('已取消收藏')
       } else {
-        const score = Number(city.display_score || city.overall_score || 0).toFixed(1)
+        const score = this.data.v3Display.combined || Number(city.display_score || city.overall_score || 0).toFixed(1)
         next = [
           {
             id: cityId,
@@ -80,6 +114,22 @@ Page({
     } catch (e) {
       util.showToast('操作失败')
     }
+  },
+
+  saveRecentVisitItem(city, scoreText) {
+    try {
+      const cityId = Number(city.id)
+      if (!cityId) return
+      let items = wx.getStorageSync('recentVisitItems') || []
+      items = (Array.isArray(items) ? items : []).filter(i => Number(i.id) !== cityId)
+      items.unshift({
+        id: cityId,
+        name: city.name,
+        province: city.province || city.country || '',
+        score: scoreText
+      })
+      wx.setStorageSync('recentVisitItems', items.slice(0, 12))
+    } catch (e) {}
   },
 
   loadChecklist(cityId) {
@@ -112,7 +162,7 @@ Page({
     const pending = this.data.checklistItems.filter(i => !i.done)
     const cityName = this.data.city.name || '目标城市'
     const text = pending.length === 0
-      ? `【${cityName}】6项实地核查清单已全部完成！`
+      ? `【${cityName}】6项实地核查清单已全部完成`
       : `【${cityName}实地核查待办】\n` + pending.map((i, idx) => `${idx + 1}. [ ] ${i.label}`).join('\n')
     wx.setClipboardData({
       data: text,
@@ -120,103 +170,116 @@ Page({
     })
   },
 
-  // 加载城市详情
+  buildV3Display(city) {
+    const v3 = city.v3_score
+    let fallbackScore = Number(city.overall_score || 0)
+    if (city.list_type === 'china_layflat') fallbackScore = Number(city.layflat_score || city.overall_score || 0)
+    else if (city.list_type === 'world') fallbackScore = Number(city.world_score || city.overall_score || 0)
+
+    const combinedNum = v3 && v3.combined_score != null ? Number(v3.combined_score) : fallbackScore
+    const objNum = v3 && v3.objective_score != null ? Number(v3.objective_score) : fallbackScore
+    const repText = (v3 && v3.reputation_score != null && v3.rated_count > 0)
+      ? Number(v3.reputation_score).toFixed(1)
+      : '积累中'
+
+    const dimsObj = (v3 && v3.dimensions) || {
+      climate: Number(city.climate_score || fallbackScore).toFixed(1),
+      medical: Number(city.medical_facilities || fallbackScore).toFixed(1),
+      cost: Number(city.living_cost || fallbackScore).toFixed(1),
+      environment: Number(city.air_quality || fallbackScore).toFixed(1),
+      amenities: Number(city.safety || fallbackScore).toFixed(1)
+    }
+
+    const dims = [
+      { key: 'climate', label: '气候', val: Number(dimsObj.climate || fallbackScore).toFixed(1) },
+      { key: 'medical', label: '医疗', val: Number(dimsObj.medical || fallbackScore).toFixed(1) },
+      { key: 'cost', label: '成本', val: Number(dimsObj.cost || fallbackScore).toFixed(1) },
+      { key: 'environment', label: '环境', val: Number(dimsObj.environment || fallbackScore).toFixed(1) },
+      { key: 'amenities', label: '配套', val: Number(dimsObj.amenities || fallbackScore).toFixed(1) }
+    ]
+
+    const sampleLine = v3 && v3.rated_count > 0
+      ? `${v3.lived_count || v3.rated_count} 人住过 · 实住深度 ${v3.verified_resident_count || 0} 位`
+      : '基于公开气候、医疗与成本五维基准评估'
+
+    const listNames = {
+      china_general: '入选 养老定居榜 · 侧重医疗与长住稳妥',
+      china_layflat: '入选 旅居度假榜 · 侧重气候与慢生活体验',
+      world: '入选 海外旅居榜 · 全球旅居目的地'
+    }
+
+    const pct = Math.max(10, Math.min(100, Math.round(combinedNum * 10)))
+    return {
+      ringStyle: `background: conic-gradient(#2E6B63 0 ${pct}%, #E3EEEA ${pct}% 100%)`,
+      v3Display: {
+        combined: combinedNum.toFixed(1),
+        objective: objNum.toFixed(1),
+        reputation: repText,
+        sampleLine,
+        listLine: listNames[city.list_type] || listNames.china_general,
+        dims,
+        rankingWeights: (v3 && v3.ranking_weights) || DEFAULT_RANKING_WEIGHTS
+      }
+    }
+  },
+
   async loadCityDetail() {
     this.setData({ loading: true })
 
     try {
       const city = await api.getCity(this.data.cityId)
+      const { ringStyle, v3Display } = this.buildV3Display(city)
 
-      // 根据榜单类型选择显示的评分
-      let displayScore = city.overall_score || 0
-      if (city.list_type === 'china_layflat') {
-        displayScore = city.layflat_score || city.overall_score || 0
-      } else if (city.list_type === 'world') {
-        displayScore = city.world_score || city.overall_score || 0
-      }
-
-      // 处理数据
       const processedCity = {
         ...city,
-        display_score: displayScore,
-        population_text: city.population ? util.formatNumber(city.population) : '未知',
-        gdp_text: city.gdp ? `${util.formatNumber(city.gdp)}亿元` : '未知',
-        area_text: city.area ? `${util.formatNumber(city.area)} km²` : '未知',
-        house_price_text: city.house_price ? util.formatNumber(city.house_price) : null
+        display_score: v3Display.combined,
+        population_text: city.population ? util.formatNumber(city.population) : '未知'
       }
 
-      // 维度数据
-      const dimensions = [
-        {
-          key: 'living_cost',
-          label: '生活成本',
-          value: city.living_cost || 0,
-          color: util.getDimensionColor(city.living_cost || 0)
-        },
-        {
-          key: 'air_quality',
-          label: '空气质量',
-          value: city.air_quality || 0,
-          color: util.getDimensionColor(city.air_quality || 0)
-        },
-        {
-          key: 'medical_facilities',
-          label: '医疗设施',
-          value: city.medical_facilities || 0,
-          color: util.getDimensionColor(city.medical_facilities || 0)
-        },
-        {
-          key: 'employment',
-          label: '就业机会',
-          value: city.employment || 0,
-          color: util.getDimensionColor(city.employment || 0)
-        },
-        {
-          key: 'safety',
-          label: '安全指数',
-          value: city.safety || 0,
-          color: util.getDimensionColor(city.safety || 0)
-        },
-        {
-          key: 'elderly_care',
-          label: '适合养老',
-          value: city.elderly_care || 0,
-          color: util.getDimensionColor(city.elderly_care || 0)
-        }
-      ].map(item => ({
-        ...item,
-        barStyle: `width: ${item.value * 10}%; background-color: ${item.color}`
-      }))
-
-      // 处理城市印象图片
       const cityImages = city.images || []
-      const cityImageUrls = cityImages.map(img => img.image_url)
+      const cityImageUrls = cityImages.map(img => {
+        const u = img.image_url || ''
+        return u.startsWith('/') ? `https://yiju.zhibeimao.com${u}` : u
+      })
+      let heroImageUrl = ''
+      if (city.cover_image && (city.cover_image.image_url || city.cover_image.thumbnail_url)) {
+        heroImageUrl = city.cover_image.image_url || city.cover_image.thumbnail_url
+      } else if (cityImageUrls.length > 0) {
+        heroImageUrl = cityImageUrls[0]
+      }
+      if (heroImageUrl && heroImageUrl.startsWith('/')) {
+        heroImageUrl = `https://yiju.zhibeimao.com${heroImageUrl}`
+      }
 
-      // 处理城市标签
-      const cityTags = city.tags || []
-
-      // 处理2025官方核验事实
       const rawFacts = (city.official_facts && Array.isArray(city.official_facts.facts))
         ? city.official_facts.facts
         : []
       const officialFacts = rawFacts.map(f => ({
         key: f.key || f.label,
         label: f.label || f.key,
-        valueText: f.value != null ? `${f.value}${f.unit || ''}` : '待核实',
+        valueText: f.value != null ? `${f.value}${f.unit || ''}` : '暂无',
         year: f.year || '2025'
       }))
-      const officialSourceNote = (city.official_facts && city.official_facts.source_note) || ''
 
       this.setData({
         city: processedCity,
-        cityTags,
-        dimensions,
-        cityImages,
+        heroImageUrl,
+        scoreRingStyle: ringStyle,
+        v3Display,
+        cityTags: city.tags || [],
+        cityImages: cityImages.map((img, i) => ({
+          ...img,
+          image_url: cityImageUrls[i],
+          thumbnail_url: img.thumbnail_url && img.thumbnail_url.startsWith('/')
+            ? `https://yiju.zhibeimao.com${img.thumbnail_url}`
+            : (img.thumbnail_url || cityImageUrls[i])
+        })),
         cityImageUrls,
         officialFacts,
-        officialSourceNote,
         loading: false
       })
+
+      this.saveRecentVisitItem(processedCity, v3Display.combined)
 
       if (city.name) {
         wx.setNavigationBarTitle({
@@ -224,7 +287,6 @@ Page({
         })
       }
 
-      // 加载深度决策档案
       this.loadDecisionDossier(this.data.cityId)
     } catch (error) {
       console.error('加载城市详情失败:', error)
@@ -233,7 +295,6 @@ Page({
     }
   },
 
-  // 加载退休与旅居深度决策档案
   loadDecisionDossier(cityId) {
     const numId = Number(cityId)
     if (!numId) return
@@ -256,7 +317,7 @@ Page({
           title: `${found.name}${seaTag}深度档案`
         })
       }
-    }).catch(() => { /* Dossiers are optional offline. */ })
+    }).catch(() => {})
   },
 
   onSelectDossierMonth(e) {
@@ -275,8 +336,10 @@ Page({
     wx.navigateTo({ url: `/pages/city-detail/city-detail?id=${id}` })
   },
 
+  // 一键复制「城市 + 片区 + 小区名」并清晰提示下一步去贝壳或安居客查在租
   onCopyCompoundQuery(e) {
     let name = String(e.currentTarget.dataset.name || '').trim()
+    const district = String(e.currentTarget.dataset.district || '').trim()
     const ex = name.match(/[（(]如([^）)\/、，,]+)/)
     if (ex && ex[1]) {
       name = ex[1].trim()
@@ -285,60 +348,57 @@ Page({
     }
     name = name.replace(/(周边)?(次新)?(成熟)?(海景|江景|湖景|地铁|温泉|康养|老城|滨海|高端|大型)?(电梯|步梯)?(住宅|社区|小区|大盘|组团|公寓|民居|盘|片区|带|沿线)+$/g, '').replace(/周边$/g, '').trim()
     const cityName = (this.data.dossier && this.data.dossier.name) || (this.data.city && this.data.city.name) || ''
-    const query = `${cityName} ${name}`.trim()
+    const query = [cityName, district, name].filter(Boolean).join(' ')
     wx.setClipboardData({
       data: query,
-      success: () => util.showToast('已复制，打开贝壳/安居客粘贴查在租', 'none')
+      success: () => {
+        wx.showModal({
+          title: '已复制小区关键词',
+          content: `已复制「${query}」\n下一步：打开贝壳或安居客，直接粘贴搜索即可查看最新在租房源与真实挂牌价。`,
+          showCancel: false,
+          confirmText: '知道了'
+        })
+      }
     })
   },
 
-  // 预览城市风貌图片
   onPreviewCityImage(e) {
     const url = e.currentTarget.dataset.url
-    const urls = this.data.cityImageUrls
     wx.previewImage({
       current: url,
-      urls: urls
+      urls: this.data.cityImageUrls
     })
   },
 
-  // 分享
+  // 原生转发直接带上「综合分 + 双人月花销/淡季月租」
   onShareAppMessage() {
-    const cityName = (this.data.dossier && this.data.dossier.name) || this.data.city.name || '宜居城市'
+    const cityName = (this.data.dossier && this.data.dossier.name) || this.data.city.name || '易居城市'
+    const score = this.data.v3Display.combined || this.data.city.display_score || '8.0'
     const d = this.data.dossier
     if (d) {
+      const couple = d.living_cost && d.living_cost.monthly_budget_couple
+        ? d.living_cost.monthly_budget_couple.split('（')[0].split('，')[0]
+        : ''
       const offRent = d.rent_seasons && d.rent_seasons.off_season && d.rent_seasons.off_season.rent_1br
         ? d.rent_seasons.off_season.rent_1br.split('（')[0]
         : ''
-      const seaTag = d.sea_access && d.sea_access.can_see_sea ? '可看海' : '山水慢城'
-      const rentSnippet = offRent ? `淡季1居${offRent}·` : ''
+      const money = couple ? `双人月花销${couple}` : (offRent ? `淡季一居${offRent}` : '气候医疗实查')
       return {
-        title: `${cityName}退休旅居实查｜${rentSnippet}${seaTag}，查推荐小区菜价与三甲`,
+        title: `${cityName}综合分${score}｜${money}，查12月体感、小区与三甲`,
         path: `/pages/city-detail/city-detail?id=${this.data.cityId}`
       }
     }
-    const score = this.data.city.display_score || this.data.city.overall_score || 0
     return {
-      title: `${cityName}宜居实查｜评分${score}，查看气候房租、医疗与生活参考`,
+      title: `${cityName}综合分${score}｜查看气候房租、医疗与退休旅居参考`,
       path: `/pages/city-detail/city-detail?id=${this.data.cityId}`
     }
   },
 
   onShareTimeline() {
-    const cityName = (this.data.dossier && this.data.dossier.name) || this.data.city.name || '宜居城市'
-    const d = this.data.dossier
-    if (d) {
-      const offRent = d.rent_seasons && d.rent_seasons.off_season && d.rent_seasons.off_season.rent_1br
-        ? d.rent_seasons.off_season.rent_1br.split('（')[0]
-        : ''
-      return {
-        title: `${cityName}退休旅居深度档案｜${offRent ? offRent + ' · ' : ''}12月体感与实住口碑 · 易居城市`,
-        query: `id=${this.data.cityId}`
-      }
-    }
-    const score = this.data.city.display_score || this.data.city.overall_score || 0
+    const cityName = (this.data.dossier && this.data.dossier.name) || this.data.city.name || '易居城市'
+    const score = this.data.v3Display.combined || this.data.city.display_score || '8.0'
     return {
-      title: `${cityName}宜居实查 · 评分${score} · 易居城市`,
+      title: `${cityName}综合分${score} · 退休旅居深度档案 · 易居城市`,
       query: `id=${this.data.cityId}`
     }
   }

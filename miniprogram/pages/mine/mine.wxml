@@ -1,5 +1,5 @@
-<!--pages/mine/mine.wxml-->
-<view class="mine-page">
+<!--pages/mine/mine.wxml - Claude V3 Warm Editorial Personal Center + Elder Mode-->
+<view class="mine-page {{elderMode ? 'elder-mode' : ''}}">
   <!-- 账号卡片 -->
   <view class="account-card">
     <view wx:if="{{userInfo}}" class="account-row">
@@ -9,24 +9,38 @@
       </view>
       <view class="account-meta">
         <view class="account-name">{{userInfo.nickname || userInfo.username || '微信用户'}}</view>
-        <view class="account-desc">已登录易居城市</view>
+        <view class="account-desc">已收藏 {{favoriteCities.length}} 座心仪城市</view>
       </view>
       <button class="logout-btn" bindtap="onLogout">退出</button>
     </view>
 
     <view wx:else class="account-guest">
-      <view class="guest-info">
-        <view class="guest-title">欢迎使用易居城市</view>
-        <view class="guest-desc">无需登录即可查城市、做对比；收藏与核查清单自动保存在本机</view>
+      <view class="guest-row">
+        <view class="account-avatar guest">易</view>
+        <view class="guest-info">
+          <view class="guest-title">欢迎使用易居城市</view>
+          <view class="guest-desc">无需登录即可查城市、做对比；收藏与核查清单保存在本机</view>
+        </view>
       </view>
       <button class="login-btn" bindtap="onLogin">登录账号</button>
+    </view>
+  </view>
+
+  <!-- 长辈模式 · 一键大字号 -->
+  <view class="section-card elder-card">
+    <view class="elder-row">
+      <view class="elder-info">
+        <view class="elder-title">长辈模式 · 大字号</view>
+        <view class="elder-desc">一键调大正文与核心数字，阅读更省力</view>
+      </view>
+      <switch checked="{{elderMode}}" color="#2E6B63" bindchange="onToggleElderMode" />
     </view>
   </view>
 
   <!-- 我的收藏城市 -->
   <view class="section-card">
     <view class="section-header">
-      <text class="section-title">我的收藏城市</text>
+      <text class="section-title">我收藏的城市</text>
       <text class="section-count">{{favoriteCities.length}} 城</text>
     </view>
 
@@ -34,7 +48,7 @@
       <view wx:for="{{favoriteCities}}" wx:key="id" class="city-row">
         <view class="city-main" bindtap="onCityTap" data-id="{{item.id}}">
           <view class="city-name">{{item.name}}</view>
-          <view class="city-sub">{{item.province || '中国'}} · 评分 {{item.score || '--'}}</view>
+          <view class="city-sub">{{item.province || '中国'}} · 综合分 {{item.score || '--'}}</view>
         </view>
         <text class="remove-link" bindtap="onRemoveFavorite" data-id="{{item.id}}">移除</text>
       </view>
@@ -43,7 +57,7 @@
     <view wx:else class="empty-box">
       <text class="empty-text">还没有收藏心仪城市</text>
       <view class="empty-actions">
-        <button class="action-pill primary" bindtap="onGoHome">逛逛热门城市</button>
+        <button class="action-pill primary" bindtap="onGoHome">逛逛精选城市</button>
         <button class="action-pill" bindtap="onGoCompare">去对比城市</button>
       </view>
     </view>
@@ -65,15 +79,14 @@
         data-id="{{item.id}}"
       >
         <text class="recent-name">{{item.name}}</text>
-        <text class="recent-score">{{item.score}}分</text>
+        <text wx:if="{{item.score}}" class="recent-score">{{item.score}}分</text>
       </view>
     </view>
 
-    <view wx:elif="{{loadingRecent}}" class="empty-small">加载中...</view>
     <view wx:else class="empty-small">暂无最近浏览记录</view>
   </view>
 
-  <!-- 协议与帮助 -->
+  <!-- 协议与关于 -->
   <view class="section-card menu-card">
     <view class="menu-row" data-type="user" bindtap="onOpenAgreement">
       <text class="menu-label">用户服务协议</text>

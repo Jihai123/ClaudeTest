@@ -69,6 +69,16 @@ class API {
 
   // ===== 城市相关API =====
 
+  // 获取首页聚合包（单请求秒开）
+  getHomeBundle() {
+    return this.get('/cities/home-bundle')
+  }
+
+  // 获取城市V3评分与统计
+  getCityV3Ratings(id) {
+    return this.get(`/cities/${id}/v3-ratings`)
+  }
+
   // 获取城市列表
   getCities(params = {}) {
     return this.get('/cities', params)

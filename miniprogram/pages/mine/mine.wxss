@@ -1,32 +1,34 @@
-/* pages/mine/mine.wxss */
+/* pages/mine/mine.wxss - Claude V3 Warm Editorial Personal Center */
 .mine-page {
   min-height: 100vh;
-  background: #f8fafc;
-  padding: 24rpx;
+  background: #F6F2EA;
+  padding: 24rpx 32rpx 48rpx;
   box-sizing: border-box;
+  color: #26241F;
 }
 
 .account-card,
 .section-card {
-  background: #ffffff;
-  border-radius: 20rpx;
-  padding: 28rpx;
+  background: #FFFFFF;
+  border-radius: 32rpx;
+  padding: 30rpx;
   margin-bottom: 24rpx;
-  box-shadow: 0 2rpx 12rpx rgba(15, 23, 42, 0.05);
+  box-shadow: 0 4rpx 24rpx rgba(60, 48, 30, 0.06);
 }
 
-.account-row {
+.account-row,
+.guest-row {
   display: flex;
   align-items: center;
 }
 
 .account-avatar {
-  width: 96rpx;
-  height: 96rpx;
+  width: 108rpx;
+  height: 108rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
-  color: #ffffff;
-  font-size: 38rpx;
+  background: #A88A5A;
+  color: #FFFFFF;
+  font-size: 42rpx;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -36,34 +38,42 @@
   flex-shrink: 0;
 }
 
+.account-avatar.guest {
+  background: #2E6B63;
+}
+
 .avatar-img {
   width: 100%;
   height: 100%;
 }
 
-.account-meta {
+.account-meta,
+.guest-info {
   flex: 1;
 }
 
-.account-name {
-  font-size: 34rpx;
+.account-name,
+.guest-title {
+  font-size: var(--fs-lg, 36rpx);
   font-weight: 700;
-  color: #0f172a;
+  color: #26241F;
 }
 
-.account-desc {
-  font-size: 24rpx;
-  color: #64748b;
+.account-desc,
+.guest-desc {
+  font-size: var(--fs-xs, 24rpx);
+  color: #8E887E;
+  line-height: 1.55;
   margin-top: 6rpx;
 }
 
 .logout-btn {
   padding: 0 28rpx;
-  height: 60rpx;
-  line-height: 60rpx;
-  font-size: 26rpx;
-  color: #475569;
-  background: #f1f5f9;
+  height: 64rpx;
+  line-height: 64rpx;
+  font-size: var(--fs-xs, 24rpx);
+  color: #5F5A52;
+  background: #F6F2EA;
   border-radius: 999rpx;
   border: none;
 }
@@ -77,31 +87,42 @@
 .account-guest {
   display: flex;
   flex-direction: column;
-  gap: 20rpx;
-}
-
-.guest-title {
-  font-size: 34rpx;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.guest-desc {
-  font-size: 25rpx;
-  color: #64748b;
-  line-height: 1.6;
-  margin-top: 8rpx;
+  gap: 24rpx;
 }
 
 .login-btn {
   width: 100%;
-  height: 82rpx;
-  line-height: 82rpx;
-  background: #2563eb;
-  color: #ffffff;
-  font-size: 29rpx;
+  height: 88rpx;
+  line-height: 88rpx;
+  background: #2E6B63;
+  color: #FFFFFF;
+  font-size: var(--fs-md, 32rpx);
   font-weight: 600;
-  border-radius: 16rpx;
+  border-radius: 999rpx;
+}
+
+.elder-card {
+  background: #FBF8F3;
+  border: 2rpx solid #ECE5D9;
+}
+
+.elder-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.elder-title {
+  font-size: var(--fs-md, 32rpx);
+  font-weight: 700;
+  color: #26241F;
+}
+
+.elder-desc {
+  font-size: var(--fs-xs, 24rpx);
+  color: #8E887E;
+  margin-top: 6rpx;
 }
 
 .section-header {
@@ -112,27 +133,27 @@
 }
 
 .section-title {
-  font-size: 30rpx;
+  font-size: var(--fs-lg, 34rpx);
   font-weight: 700;
-  color: #0f172a;
+  color: #26241F;
 }
 
 .section-count {
-  font-size: 24rpx;
-  color: #64748b;
+  font-size: var(--fs-xs, 24rpx);
+  color: #8E887E;
 }
 
 .section-action {
-  font-size: 25rpx;
-  color: #2563eb;
+  font-size: var(--fs-sm, 28rpx);
+  color: #2E6B63;
 }
 
 .city-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20rpx 0;
-  border-bottom: 1rpx solid #f1f5f9;
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid #ECE5D9;
 }
 
 .city-row:last-child {
@@ -145,32 +166,32 @@
 }
 
 .city-name {
-  font-size: 30rpx;
-  font-weight: 600;
-  color: #0f172a;
+  font-size: var(--fs-md, 32rpx);
+  font-weight: 700;
+  color: #26241F;
 }
 
 .city-sub {
-  font-size: 24rpx;
-  color: #64748b;
+  font-size: var(--fs-xs, 24rpx);
+  color: #8E887E;
   margin-top: 6rpx;
 }
 
 .remove-link {
-  font-size: 24rpx;
-  color: #94a3b8;
-  padding: 10rpx 16rpx;
+  font-size: var(--fs-xs, 24rpx);
+  color: #8E887E;
+  padding: 12rpx 16rpx;
 }
 
 .empty-box {
   text-align: center;
-  padding: 24rpx 0 8rpx;
+  padding: 20rpx 0 8rpx;
 }
 
 .empty-text {
   display: block;
-  font-size: 26rpx;
-  color: #64748b;
+  font-size: var(--fs-sm, 28rpx);
+  color: #8E887E;
   margin-bottom: 24rpx;
 }
 
@@ -181,19 +202,19 @@
 }
 
 .action-pill {
-  padding: 0 28rpx;
-  height: 68rpx;
-  line-height: 68rpx;
-  font-size: 26rpx;
+  padding: 0 30rpx;
+  height: 74rpx;
+  line-height: 74rpx;
+  font-size: var(--fs-sm, 28rpx);
   border-radius: 999rpx;
-  background: #f1f5f9;
-  color: #334155;
+  background: #F6F2EA;
+  color: #5F5A52;
   margin: 0;
 }
 
 .action-pill.primary {
-  background: #eff6ff;
-  color: #2563eb;
+  background: #E3EEEA;
+  color: #2E6B63;
   font-weight: 600;
 }
 
@@ -207,31 +228,32 @@
   display: inline-flex;
   align-items: center;
   gap: 10rpx;
-  padding: 14rpx 22rpx;
-  background: #f8fafc;
-  border: 1rpx solid #e2e8f0;
+  padding: 14rpx 24rpx;
+  background: #FBF8F3;
+  border: 2rpx solid #ECE5D9;
   border-radius: 999rpx;
 }
 
 .recent-name {
-  font-size: 26rpx;
+  font-size: var(--fs-sm, 28rpx);
   font-weight: 600;
-  color: #0f172a;
+  color: #26241F;
 }
 
 .recent-score {
-  font-size: 22rpx;
-  color: #2563eb;
+  font-size: var(--fs-xs, 24rpx);
+  color: #2E6B63;
+  font-weight: 600;
 }
 
 .empty-small {
-  font-size: 25rpx;
-  color: #94a3b8;
-  padding: 12rpx 0;
+  font-size: var(--fs-sm, 28rpx);
+  color: #8E887E;
+  padding: 10rpx 0;
 }
 
 .menu-card {
-  padding: 8rpx 28rpx;
+  padding: 8rpx 30rpx;
 }
 
 .menu-row {
@@ -239,7 +261,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 28rpx 0;
-  border-bottom: 1rpx solid #f1f5f9;
+  border-bottom: 1rpx solid #ECE5D9;
 }
 
 .menu-row.last {
@@ -247,12 +269,12 @@
 }
 
 .menu-label {
-  font-size: 28rpx;
-  color: #1e293b;
+  font-size: var(--fs-md, 30rpx);
+  color: #26241F;
 }
 
 .menu-arrow {
-  font-size: 36rpx;
-  color: #94a3b8;
+  font-size: 38rpx;
+  color: #8E887E;
   line-height: 1;
 }

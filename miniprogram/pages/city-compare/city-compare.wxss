@@ -10,8 +10,8 @@
 /* 标签切换 */
 .tabs {
   display: flex;
-  background: #f1f5f9;
-  border-radius: 12rpx;
+  background: #ECE5D9;
+  border-radius: 999rpx;
   padding: 6rpx;
   margin-bottom: 20rpx;
 }
@@ -21,16 +21,16 @@
   text-align: center;
   padding: 16rpx 0;
   font-size: 28rpx;
-  color: #64748b;
-  border-radius: 8rpx;
+  color: #5F5A52;
+  border-radius: 999rpx;
   transition: all 0.3s;
 }
 
 .tab.active {
-  background: white;
-  color: #2563eb;
+  background: #2E6B63;
+  color: #FFFFFF;
   font-weight: 600;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2rpx 8rpx rgba(46, 107, 99, 0.2);
 }
 
 .cities-grid {
@@ -45,16 +45,16 @@
   flex-direction: column;
   align-items: center;
   padding: 24rpx;
-  background: #f8fafc;
-  border: 2rpx solid #e2e8f0;
-  border-radius: 12rpx;
+  background: #FBF8F3;
+  border: 2rpx solid #ECE5D9;
+  border-radius: 20rpx;
   transition: all 0.3s;
   position: relative;
 }
 
 .city-checkbox.selected {
-  background: rgba(37, 99, 235, 0.1);
-  border-color: #2563eb;
+  background: #E3EEEA;
+  border-color: #2E6B63;
 }
 
 .checkbox-icon {

@@ -1,12 +1,23 @@
-// pages/ranking/ranking.js
+// pages/ranking/ranking.js - V3 TabBar Ranking with Instant Local Cache & Filter Chips
 const api = require('../../utils/api')
 const util = require('../../utils/util')
+const app = getApp()
 
 Page({
   data: {
-    activeTab: 'china',  // 默认显示养老定居榜
-    subtitle: '侧重医疗配套、四季均衡与长住稳妥',
-    cities: [],
+    elderMode: false,
+    activeTab: 'china',
+    subtitle: '侧重医疗配套、四季均衡与长住稳妥，适合打算长住的家庭',
+    filterOptions: [
+      { key: 'all', label: '全部城市' },
+      { key: 'sea', label: '能看海' },
+      { key: 'air', label: '空气优良' },
+      { key: 'med', label: '医疗配套好' },
+      { key: 'lowrent', label: '千元内月租' }
+    ],
+    activeFilter: 'all',
+    allCities: [],
+    displayCities: [],
     loading: false
   },
 
@@ -17,8 +28,17 @@ Page({
     if (options && ['china', 'layflat', 'world'].includes(options.tab)) {
       this.setData({ activeTab: options.tab })
     }
+    this.syncElderMode()
     this.updateNavTitle()
     this.loadRanking()
+  },
+
+  onShow() {
+    this.syncElderMode()
+  },
+
+  syncElderMode() {
+    this.setData({ elderMode: Boolean(app.globalData.elderMode) })
   },
 
   updateNavTitle() {
@@ -28,131 +48,107 @@ Page({
       world: '海外旅居榜 · 易居城市'
     }
     const subtitles = {
-      china: '侧重医疗配套、四季均衡与长住稳妥',
-      layflat: '侧重气候体感、山海风光与慢生活体验',
-      world: '精选海外热门宜居与旅居目的地'
+      china: '侧重医疗配套、四季均衡与长住稳妥，适合打算长住的家庭',
+      layflat: '侧重气候体感、山海风光与慢生活享受，住一季换一城',
+      world: '精选签证友好、生活舒心的海外热门宜居目的地'
     }
     this.setData({ subtitle: subtitles[this.data.activeTab] || subtitles.china })
     wx.setNavigationBarTitle({ title: titles[this.data.activeTab] || '易居城市榜单' })
   },
 
-  // 切换榜单类型
   onTabChange(e) {
     const tab = e.currentTarget.dataset.tab
-
-    if (tab === this.data.activeTab) return
-
-    this.setData({ activeTab: tab })
+    if (!tab || tab === this.data.activeTab) return
+    this.setData({ activeTab: tab, activeFilter: 'all' })
     this.updateNavTitle()
     this.loadRanking()
   },
 
-  // 加载榜单数据
+  onFilterChange(e) {
+    const key = e.currentTarget.dataset.key || 'all'
+    this.setData({ activeFilter: key })
+    this.applyFilter()
+  },
+
+  applyFilter() {
+    const { allCities, activeFilter } = this.data
+    let list = allCities
+    if (activeFilter === 'sea') {
+      list = allCities.filter(c =>
+        (c.distance_to_sea != null && Number(c.distance_to_sea) <= 50) ||
+        (Array.isArray(c.tags) && c.tags.some(t => /海|coastal/i.test(`${t.tag_key || ''}${t.tag_name || ''}`)))
+      )
+    } else if (activeFilter === 'air') {
+      list = allCities.filter(c => Number(c.air_quality || 0) >= 8)
+    } else if (activeFilter === 'med') {
+      list = allCities.filter(c => Number(c.medical_facilities || 0) >= 7 || Number(c.elderly_care || 0) >= 7)
+    } else if (activeFilter === 'lowrent') {
+      list = allCities.filter(c => Number(c.avg_rent || 0) > 0 && Number(c.avg_rent) <= 1000)
+    }
+    this.setData({ displayCities: list })
+  },
+
   async loadRanking() {
-    this.setData({ loading: true })
+    const cacheKey = `yiju_ranking_${this.data.activeTab}`
+    try {
+      const cached = wx.getStorageSync(cacheKey)
+      if (Array.isArray(cached) && cached.length > 0) {
+        this.setData({ allCities: cached })
+        this.applyFilter()
+      }
+    } catch (e) {}
+
+    if (this.data.allCities.length === 0) this.setData({ loading: true })
 
     try {
-      // 根据榜单类型构建参数
       const params = this.getRankingParams()
-
-      // 调用API
       const result = await api.getCities(params)
-      const cities = result.cities || []
-
-      // 处理城市数据
-      const processedCities = cities.map((city, index) =>
-        this.processCityData(city, index)
-      )
-
-      this.setData({
-        cities: processedCities,
-        loading: false
-      })
-
+      const processedCities = (result.cities || []).map((city, index) => this.processCityData(city, index))
+      this.setData({ allCities: processedCities, loading: false })
+      this.applyFilter()
+      try {
+        wx.setStorageSync(cacheKey, processedCities.slice(0, 120))
+      } catch (e) {}
     } catch (error) {
       console.error('加载榜单失败:', error)
-      util.showToast('加载失败，请重试')
+      if (this.data.allCities.length === 0) util.showToast('加载失败，请重试')
       this.setData({ loading: false })
     }
   },
 
-  // 获取榜单参数
   getRankingParams() {
     const { activeTab } = this.data
-
-    // 基础参数 - 设置较大的limit以获取所有城市
-    const params = {
-      limit: 500
+    const params = { limit: 200 }
+    if (activeTab === 'world') {
+      params.list_type = 'world'
+      params.sort = 'world_score'
+      params.order = 'DESC'
+    } else if (activeTab === 'layflat') {
+      params.list_type = 'china_layflat'
+      params.sort = 'layflat_score'
+      params.order = 'DESC'
+    } else {
+      params.list_type = 'china_general'
+      params.sort = 'overall_score'
+      params.order = 'DESC'
     }
-
-    // 根据榜单类型设置筛选和排序
-    switch (activeTab) {
-      case 'world':
-        // 世界城市排行榜
-        params.list_type = 'world'
-        params.sort = 'world_score'
-        params.order = 'DESC'
-        break
-
-      case 'china':
-        // 中国综合宜居城市排行榜
-        params.list_type = 'china_general'
-        params.sort = 'overall_score'
-        params.order = 'DESC'
-        break
-
-      case 'layflat':
-        // 旅居城市排行榜（躺平榜）
-        params.list_type = 'china_layflat'
-        params.sort = 'layflat_score'
-        params.order = 'DESC'
-        break
-    }
-
     return params
   },
 
-  // 处理城市数据
-  processCityData(city, index) {
+  processCityData(city) {
     const { activeTab } = this.data
-
-    // 获取标签
     const topDimensions = util.getTopDimensions(city)
-    const mainTag = topDimensions.length > 0 ? topDimensions[0].label : '宜居城市'
+    const mainTag = (city.tags && city.tags[0] && city.tags[0].tag_name) || (topDimensions[0] && topDimensions[0].label) || '宜居城市'
     const secondTag = topDimensions.length > 1 ? topDimensions[1].label : ''
 
-    // 根据榜单类型确定显示的分数和标签
-    let displayScore, scoreLabel
-
-    switch (activeTab) {
-      case 'world':
-        displayScore = (city.world_score || 0).toFixed(1)
-        scoreLabel = '旅居指数'
-        break
-
-      case 'china':
-        displayScore = (city.overall_score || 0).toFixed(1)
-        scoreLabel = '定居指数'
-        break
-
-      case 'layflat':
-        displayScore = (city.layflat_score || 0).toFixed(1)
-        scoreLabel = '旅居指数'
-        // 旅居榜显示月租金作为第二标签
-        if (city.avg_rent) {
-          return {
-            ...city,
-            mainTag: `月租${city.avg_rent}元`,
-            secondTag: mainTag,
-            displayScore,
-            scoreLabel
-          }
-        }
-        break
-
-      default:
-        displayScore = (city.overall_score || 0).toFixed(1)
-        scoreLabel = '综合评分'
+    let displayScore = Number(city.overall_score || 0).toFixed(1)
+    let scoreLabel = '定居指数'
+    if (activeTab === 'world') {
+      displayScore = Number(city.world_score || city.overall_score || 0).toFixed(1)
+      scoreLabel = '旅居指数'
+    } else if (activeTab === 'layflat') {
+      displayScore = Number(city.layflat_score || city.overall_score || 0).toFixed(1)
+      scoreLabel = '旅居指数'
     }
 
     return {
@@ -164,39 +160,14 @@ Page({
     }
   },
 
-  // 点击城市
   onCityTap(e) {
     const cityId = e.currentTarget.dataset.id
-
-    // 保存到最近访问
-    this.saveRecentVisit(cityId)
-
-    // 跳转到详情页
-    wx.navigateTo({
-      url: `/pages/city-detail/city-detail?id=${cityId}`
-    })
+    if (!cityId) return
+    wx.navigateTo({ url: `/pages/city-detail/city-detail?id=${cityId}` })
   },
 
-  // 保存最近访问
-  saveRecentVisit(cityId) {
-    try {
-      let recentIds = wx.getStorageSync('recentVisits') || []
-      recentIds = recentIds.filter(id => id !== cityId)
-      recentIds.unshift(cityId)
-      if (recentIds.length > 10) {
-        recentIds = recentIds.slice(0, 10)
-      }
-      wx.setStorageSync('recentVisits', recentIds)
-    } catch (e) {
-      console.error('保存最近访问失败:', e)
-    }
-  },
-
-  // 下拉刷新
   onPullDownRefresh() {
-    this.loadRanking().then(() => {
-      wx.stopPullDownRefresh()
-    })
+    this.loadRanking().then(() => wx.stopPullDownRefresh())
   },
 
   onShareAppMessage() {

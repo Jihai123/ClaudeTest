@@ -1,12 +1,12 @@
 {
   "pages": [
     "pages/index/index",
-    "pages/city-list/city-list",
-    "pages/city-detail/city-detail",
     "pages/ranking/ranking",
-    "pages/recommend/recommend",
     "pages/city-compare/city-compare",
     "pages/mine/mine",
+    "pages/city-list/city-list",
+    "pages/city-detail/city-detail",
+    "pages/recommend/recommend",
     "pages/login/login",
     "pages/legal/legal"
   ],
@@ -16,16 +16,16 @@
     }
   },
   "window": {
-    "backgroundTextStyle": "light",
-    "navigationBarBackgroundColor": "#2563eb",
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#2E6B63",
     "navigationBarTitleText": "易居城市",
     "navigationBarTextStyle": "white",
-    "backgroundColor": "#f8fafc"
+    "backgroundColor": "#F6F2EA"
   },
   "tabBar": {
-    "color": "#64748b",
-    "selectedColor": "#2563eb",
-    "backgroundColor": "#ffffff",
+    "color": "#8E887E",
+    "selectedColor": "#2E6B63",
+    "backgroundColor": "#FFFFFF",
     "borderStyle": "black",
     "list": [
       {
@@ -33,6 +33,12 @@
         "text": "首页",
         "iconPath": "images/home.png",
         "selectedIconPath": "images/home-active.png"
+      },
+      {
+        "pagePath": "pages/ranking/ranking",
+        "text": "榜单",
+        "iconPath": "images/rank.png",
+        "selectedIconPath": "images/rank-active.png"
       },
       {
         "pagePath": "pages/city-compare/city-compare",
