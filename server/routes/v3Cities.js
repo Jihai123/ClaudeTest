@@ -94,7 +94,7 @@ function buildDossierRentMap() {
         city_id: Number(d.city_id),
         off_rent_1br: d.off_rent_1br,
         couple_budget: d.monthly_budget_couple || '',
-        sea_view: Boolean(d.sea_view),
+        sea_view: d.can_see_sea === true || d.sea_view === true,
         best_months: d.best_months || '',
         tagline: d.tagline || ''
       };
@@ -216,7 +216,8 @@ function inferSummerCool(city) {
 
 function inferCoastal(city, coastalTagSet, rentMeta) {
   if (UNVERIFIED_COASTAL_SET.has(Number(city.id))) return false;
-  if (rentMeta.dossier_sea_view) return true;
+  // When a city has a verified dossier, trust its verified can_see_sea field directly
+  if (rentMeta.rent_verified) return Boolean(rentMeta.dossier_sea_view);
   const clean = String(city.name || '').replace(/市$/, '');
   if (VERIFIED_COASTAL_NAMES.has(clean)) return true;
   if (coastalTagSet.has(Number(city.id))) return true;

@@ -69,12 +69,6 @@
 
     function show(cities) {
         const panel = element('div', 'hd-panel');
-        const search = element('input', 'hd-search');
-        search.type = 'search';
-        search.placeholder = '搜索城市或省份';
-        search.setAttribute('aria-label', search.placeholder);
-        search.style.cssText = 'width:min(100%,320px);padding:9px 12px;margin-bottom:12px;border:1px solid #cbd5e1;border-radius:10px';
-        search.oninput = () => { expanded = false; render(); };
         const tabs = element('div', 'hd-tabs');
         const grid = element('div', 'hd-grid');
         grid.id = 'homeDossierGrid';
@@ -85,9 +79,7 @@
         let expanded = false;
 
         function render() {
-            const query = search.value.trim();
-            const matches = cities.filter(c => filters[active][1](c) &&
-                (!query || c.name.includes(query) || c.province?.includes(query)));
+            const matches = cities.filter(c => filters[active][1](c));
             Array.from(tabs.children).forEach((tab, i) => tab.setAttribute('aria-pressed', i === active));
             grid.replaceChildren(...matches.slice(0, expanded ? matches.length : 8).map(card));
             if (!matches.length) grid.textContent = '暂无匹配城市';
@@ -111,7 +103,7 @@
             render();
             if (!expanded) tabs.scrollIntoView({ block: 'nearest' });
         };
-        panel.append(search, tabs, grid, toggle);
+        panel.append(tabs, grid, toggle);
         render();
         section.querySelector('.hd-fallback').replaceWith(panel);
     }
