@@ -130,35 +130,37 @@ const getDimensionColor = (value) => {
   return '#ef4444' // 红色
 }
 
-// 获取情绪化评分信息（根据综合评分）
+// 获取情绪化评分信息（适配 10 分制主评分，同时兼容历史 100 分制数值）
 const getEmotionalScore = (score) => {
-  if (score >= 85) {
+  const num = Number(score) || 0
+  const s = num > 10 ? num / 10 : num
+  if (s >= 8.5) {
     return {
-      level: '非常宜居',
+      level: '口碑标杆',
       gradient: 'linear-gradient(135deg, #FFB703 0%, #FFD166 100%)',
       color: '#FFB703',
       emoji: '🌟'
     }
-  } else if (score >= 70) {
+  } else if (s >= 7.5) {
     return {
-      level: '宜居',
+      level: '推荐宜居',
       gradient: 'linear-gradient(135deg, #8ECAE6 0%, #BEE7E8 100%)',
       color: '#8ECAE6',
       emoji: '✨'
     }
-  } else if (score >= 60) {
+  } else if (s >= 6.5) {
     return {
-      level: '尚可',
+      level: '综合尚可',
       gradient: 'linear-gradient(135deg, #ADB5BD 0%, #CED4DA 100%)',
       color: '#ADB5BD',
       emoji: '🌤'
     }
   } else {
     return {
-      level: '慎选',
-      gradient: 'linear-gradient(135deg, #E09F9F 0%, #F1C0C0 100%)',
-      color: '#E09F9F',
-      emoji: '⚠️'
+      level: '建议考察',
+      gradient: 'linear-gradient(135deg, #94A3B8 0%, #CBD5E1 100%)',
+      color: '#94A3B8',
+      emoji: '📍'
     }
   }
 }

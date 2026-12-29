@@ -440,8 +440,8 @@ Page({
       hasImage,  // 是否有真实图片
       gradientIndex,  // 渐变色索引（0-9）
       gradient,  // 备用渐变色对象
-      overall_score: Math.round(score),
-      displayScore: Math.round(score),
+      overall_score: Number(score).toFixed(1),
+      displayScore: Number(score).toFixed(1),
       emoji: emotional.emoji,
       mainTag: topDimensions.length > 0 ? topDimensions[0].label : '宜居城市',
       // 修复世界榜 null 显示问题
