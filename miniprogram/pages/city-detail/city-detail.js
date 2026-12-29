@@ -37,6 +37,9 @@ Page({
   },
 
   onLoad(options) {
+    if (wx.showShareMenu) {
+      wx.showShareMenu({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] })
+    }
     this.setData({
       cityId: options.id,
       userInfo: app.globalData.userInfo
@@ -182,6 +185,12 @@ Page({
         loading: false
       })
 
+      if (city.name) {
+        wx.setNavigationBarTitle({
+          title: `${city.name}养老旅居实查 · 易居城市`
+        })
+      }
+
       // 加载深度决策档案 & 评价
       this.loadDecisionDossier(this.data.cityId)
       this.loadReviews()
@@ -209,6 +218,12 @@ Page({
         activeMonthIdx: curIdx,
         activeMonthInfo: calendar[curIdx] || null
       })
+      if (found.name) {
+        const seaTag = found.sea_access && found.sea_access.can_see_sea ? '看海养老' : '退休旅居'
+        wx.setNavigationBarTitle({
+          title: `${found.name}${seaTag}深度档案`
+        })
+      }
     }).catch(() => { /* Dossiers are optional offline. */ })
   },
 
@@ -592,17 +607,42 @@ Page({
 
   // 分享
   onShareAppMessage() {
+    const cityName = (this.data.dossier && this.data.dossier.name) || this.data.city.name || '宜居城市'
+    const d = this.data.dossier
+    if (d) {
+      const offRent = d.rent_seasons && d.rent_seasons.off_season && d.rent_seasons.off_season.rent_1br
+        ? d.rent_seasons.off_season.rent_1br.split('（')[0]
+        : ''
+      const seaTag = d.sea_access && d.sea_access.can_see_sea ? '可看海' : '山水慢城'
+      const rentSnippet = offRent ? `淡季1居${offRent}·` : ''
+      return {
+        title: `${cityName}退休旅居实查｜${rentSnippet}${seaTag}，查推荐小区菜价与三甲`,
+        path: `/pages/city-detail/city-detail?id=${this.data.cityId}`
+      }
+    }
     const score = this.data.city.display_score || this.data.city.overall_score || 0
     return {
-      title: `${this.data.city.name}宜居实查｜评分${score}，查看气候房租与官方资料`,
+      title: `${cityName}宜居实查｜评分${score}，查看气候房租、医疗与实住评价`,
       path: `/pages/city-detail/city-detail?id=${this.data.cityId}`
     }
   },
 
   onShareTimeline() {
+    const cityName = (this.data.dossier && this.data.dossier.name) || this.data.city.name || '宜居城市'
+    const d = this.data.dossier
+    if (d) {
+      const offRent = d.rent_seasons && d.rent_seasons.off_season && d.rent_seasons.off_season.rent_1br
+        ? d.rent_seasons.off_season.rent_1br.split('（')[0]
+        : ''
+      return {
+        title: `${cityName}退休旅居深度档案｜${offRent ? offRent + ' · ' : ''}12月体感与实住口碑 · 易居城市`,
+        query: `id=${this.data.cityId}`
+      }
+    }
     const score = this.data.city.display_score || this.data.city.overall_score || 0
     return {
-      title: `${this.data.city.name}宜居实查（评分${score}）｜易居城市`
+      title: `${cityName}宜居实查 · 评分${score} · 易居城市`,
+      query: `id=${this.data.cityId}`
     }
   }
 })

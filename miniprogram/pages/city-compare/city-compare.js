@@ -180,7 +180,9 @@ Page({
   onShareAppMessage() {
     const cityNames = this.data.compareResult.map(c => c.name).join(' vs ')
     return {
-      title: cityNames ? `${cityNames} 宜居性价比PK对比` : '宜居城市对比工具｜房租、气候、医疗一表看清',
+      title: cityNames
+        ? `${cityNames} 退休旅居硬核对比｜房租、看海、气候与三甲一表看清`
+        : '退休旅居待选城市硬核对比｜房租、气候、看海与三甲一表看清',
       ...(this.data.posterImagePath ? { imageUrl: this.data.posterImagePath } : {}),
       path: '/pages/city-compare/city-compare'
     }
@@ -189,7 +191,7 @@ Page({
   onShareTimeline() {
     const cityNames = this.data.compareResult.map(c => c.name).join(' vs ')
     return {
-      title: cityNames ? `${cityNames} 宜居对比｜易居城市` : '中国宜居城市横向对比｜易居'
+      title: cityNames ? `${cityNames} 退休旅居对比 · 易居城市` : '中国退休旅居城市硬核对比 · 易居城市'
     }
   }
 })

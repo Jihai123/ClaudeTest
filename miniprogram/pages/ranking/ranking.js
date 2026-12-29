@@ -9,8 +9,24 @@ Page({
     loading: false
   },
 
-  onLoad() {
+  onLoad(options) {
+    if (wx.showShareMenu) {
+      wx.showShareMenu({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] })
+    }
+    if (options && ['china', 'layflat', 'world'].includes(options.tab)) {
+      this.setData({ activeTab: options.tab })
+    }
+    this.updateNavTitle()
     this.loadRanking()
+  },
+
+  updateNavTitle() {
+    const titles = {
+      china: '中国宜居城市榜 · 易居城市',
+      layflat: '低成本旅居养老榜 · 易居城市',
+      world: '世界宜居城市榜 · 易居城市'
+    }
+    wx.setNavigationBarTitle({ title: titles[this.data.activeTab] || '宜居城市榜单' })
   },
 
   // 切换榜单类型
@@ -20,6 +36,7 @@ Page({
     if (tab === this.data.activeTab) return
 
     this.setData({ activeTab: tab })
+    this.updateNavTitle()
     this.loadRanking()
   },
 
@@ -173,5 +190,29 @@ Page({
     this.loadRanking().then(() => {
       wx.stopPullDownRefresh()
     })
+  },
+
+  onShareAppMessage() {
+    const map = {
+      china: '中国宜居城市排行榜｜550+城气候、医疗与生活成本真实排行',
+      layflat: '全国低成本旅居养老榜｜千元月租宜居宝藏小城一览',
+      world: '世界宜居城市排行榜｜全球热门旅居与养老城市对比'
+    }
+    return {
+      title: map[this.data.activeTab] || map.china,
+      path: `/pages/ranking/ranking?tab=${this.data.activeTab}`
+    }
+  },
+
+  onShareTimeline() {
+    const map = {
+      china: '中国宜居城市排行榜 · 易居城市',
+      layflat: '全国低成本旅居养老榜 · 易居城市',
+      world: '世界宜居城市排行榜 · 易居城市'
+    }
+    return {
+      title: map[this.data.activeTab] || map.china,
+      query: `tab=${this.data.activeTab}`
+    }
   }
 })

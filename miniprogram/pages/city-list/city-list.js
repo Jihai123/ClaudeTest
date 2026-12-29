@@ -37,8 +37,17 @@ Page({
   },
 
   onLoad(options) {
+    if (wx.showShareMenu) {
+      wx.showShareMenu({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] })
+    }
+    this.rawOptions = options || {}
     // 解析页面参数
     this.parseOptions(options)
+
+    const navTitle = this.data.searchQuery
+      ? `${this.data.searchQuery}宜居城市 · 易居`
+      : `${this.data.pageTitle || '城市列表'} · 易居城市`
+    wx.setNavigationBarTitle({ title: navTitle })
 
     // 加载省份列表
     this.loadProvinces()
@@ -441,5 +450,46 @@ Page({
       selectedRegionIndex: 0
     })
     this.loadCities(true)
+  },
+
+  buildShareQuery() {
+    const pairs = []
+    if (this.data.pageTitle && this.data.pageTitle !== '城市列表') {
+      pairs.push(`title=${encodeURIComponent(this.data.pageTitle)}`)
+    }
+    if (this.data.searchQuery) {
+      pairs.push(`search=${encodeURIComponent(this.data.searchQuery)}`)
+    }
+    if (this.data.listType) {
+      pairs.push(`list_type=${encodeURIComponent(this.data.listType)}`)
+    }
+    if (this.data.isCoastal) {
+      pairs.push('coastal=true')
+    }
+    if (this.data.sortField && this.data.sortField !== 'overall_score') {
+      pairs.push(`sort=${encodeURIComponent(this.data.sortField)}`)
+      pairs.push(`order=${encodeURIComponent(this.data.sortOrder)}`)
+    }
+    if (this.data.filters && Object.keys(this.data.filters).length > 0) {
+      pairs.push(`filter=${encodeURIComponent(JSON.stringify(this.data.filters))}`)
+    }
+    return pairs.join('&')
+  },
+
+  onShareAppMessage() {
+    const label = this.data.searchQuery ? `「${this.data.searchQuery}」相关` : (this.data.pageTitle || '精选宜居')
+    const query = this.buildShareQuery()
+    return {
+      title: `${label}城市清单｜查淡旺季房租、气候供暖与三甲医院`,
+      path: query ? `/pages/city-list/city-list?${query}` : '/pages/city-list/city-list'
+    }
+  },
+
+  onShareTimeline() {
+    const label = this.data.searchQuery ? `${this.data.searchQuery}宜居城市` : (this.data.pageTitle || '精选宜居城市')
+    return {
+      title: `${label}清单 · 易居城市实查`,
+      query: this.buildShareQuery()
+    }
   }
 })

@@ -114,8 +114,8 @@ Page({
   onShareAppMessage() {
     const top = this.data.matchedCities[0]
     const title = top
-      ? `我测出的天选宜居城市是「${top.name}」（评分${top.display_score}），来测测你的！`
-      : '30秒测出最适合你的宜居/躺平城市'
+      ? `我测出的天选退休旅居城是「${top.name}」· 评分${top.display_score}，30秒测测你的！`
+      : '30秒测出你的天选退休与旅居宜居城｜查房租气候与三甲'
     return {
       title,
       ...(this.data.posterImagePath ? { imageUrl: this.data.posterImagePath } : {}),
@@ -126,7 +126,7 @@ Page({
   onShareTimeline() {
     const top = this.data.matchedCities[0]
     return {
-      title: top ? `我的天选宜居城市：${top.name}｜易居城市实查` : '30秒测出你的天选宜居城市｜易居'
+      title: top ? `我的天选退休旅居城：${top.name} · 易居城市实查` : '30秒测出你的天选退休旅居城 · 易居城市'
     }
   }
 })

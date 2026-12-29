@@ -54,7 +54,27 @@
 
 ---
 
-## 四、小程序过审上线当天的 3 个放大动作
+## 四、微信官方页面主动推送（`wxaapi_submitpages`）
+
+仓库已备好零依赖推送脚本 `scripts/ops/wechat_submit_pages.py`，新版小程序过审发布后直接跑一条命令即可主动通知微信搜一搜收录全部核心页面与城市详情页：
+
+1. **先预览将要推送的页面清单（不联网、不需要 AppSecret）**：
+   ```bash
+   python3 scripts/ops/wechat_submit_pages.py --dry-run
+   ```
+2. **推送核心工具页 + Top 80 深度档案城市（90 页）**：
+   ```bash
+   WECHAT_APPID=wx6a6c578fd5452045 WECHAT_APPSECRET=你的AppSecret python3 scripts/ops/wechat_submit_pages.py
+   ```
+3. **一次性推送全站 554 城 + 10 核心页（564 页，微信单次上限 1000 页）**：
+   ```bash
+   WECHAT_APPID=wx6a6c578fd5452045 WECHAT_APPSECRET=你的AppSecret python3 scripts/ops/wechat_submit_pages.py --all-cities
+   ```
+> 注意：AppSecret 仅通过命令行环境变量传入，不写入任何仓库文件；如遇 `errcode=40164`，在微信公众平台「开发管理 → 开发设置 → IP白名单」添加本机或服务器公网 IP 后重试。
+
+---
+
+## 五、小程序过审上线当天的 3 个放大动作
 
 1. **发微信朋友圈 + 家庭/退休群冷启动**：进入小程序 → 点「30秒测天选城」→ 生成专属海报发朋友圈，测试真机保存相册与好友转发卡片。
 2. **公域内容同步带小程序搜一搜引导**：发布 [2026-12-launch-content-pack.md](file:///C:/Users/%E6%9D%8E%E5%AD%9D%E8%8A%B1/.gemini/antigravity/scratch/yiju-city/ops/content/2026-12-launch-content-pack.md) 里的 6 篇小红书/知乎/公众号文章，文末统一引导「微信搜一搜【易居城市】查淡旺季房租与菜市场菜价」。

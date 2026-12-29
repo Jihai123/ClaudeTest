@@ -1,7 +1,71 @@
 {
-  "desc": "关于本小程序的索引配置",
-  "rules": [{
-    "action": "allow",
-    "page": "*"
-  }]
+  "desc": "易居城市微信小程序微信搜一搜精细化索引规则：优先收录首页、Top80+城市深度档案详情页、30秒选城、城市对比与榜单页，屏蔽登录和个人表单页",
+  "rules": [
+    {
+      "action": "disallow",
+      "page": "pages/login/login"
+    },
+    {
+      "action": "disallow",
+      "page": "pages/my-reviews/my-reviews"
+    },
+    {
+      "action": "disallow",
+      "page": "pages/review/write"
+    },
+    {
+      "action": "allow",
+      "page": "pages/index/index",
+      "priority": 3
+    },
+    {
+      "action": "allow",
+      "page": "pages/city-detail/city-detail",
+      "params": ["id"],
+      "matching": "inclusive",
+      "priority": 3
+    },
+    {
+      "action": "allow",
+      "page": "pages/recommend/recommend",
+      "priority": 2
+    },
+    {
+      "action": "allow",
+      "page": "pages/city-compare/city-compare",
+      "priority": 2
+    },
+    {
+      "action": "allow",
+      "page": "pages/ranking/ranking",
+      "params": ["tab"],
+      "matching": "inclusive",
+      "priority": 2
+    },
+    {
+      "action": "allow",
+      "page": "pages/city-list/city-list",
+      "params": ["title", "list_type", "coastal", "sort", "order"],
+      "matching": "inclusive",
+      "priority": 1
+    },
+    {
+      "action": "allow",
+      "page": "pages/review/list",
+      "params": ["cityId", "cityName"],
+      "matching": "inclusive",
+      "priority": 1
+    },
+    {
+      "action": "allow",
+      "page": "pages/review/detail",
+      "params": ["id"],
+      "matching": "inclusive",
+      "priority": 1
+    },
+    {
+      "action": "disallow",
+      "page": "*"
+    }
+  ]
 }

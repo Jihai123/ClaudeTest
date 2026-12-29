@@ -139,6 +139,9 @@ Page({
   },
 
   onLoad() {
+    if (wx.showShareMenu) {
+      wx.showShareMenu({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] })
+    }
     this.initData()
   },
 
@@ -650,5 +653,19 @@ Page({
   async onPullDownRefresh() {
     await this.initData()
     wx.stopPullDownRefresh()
+  },
+
+  onShareAppMessage() {
+    const count = this.homeDossiers ? this.homeDossiers.length : 80
+    return {
+      title: `退休养老与旅居怎么选城？Top${count}城淡旺季房租、看海小区与菜价实查`,
+      path: '/pages/index/index'
+    }
+  },
+
+  onShareTimeline() {
+    return {
+      title: '易居城市｜全国550+城宜居评分与热门退休旅居深度档案'
+    }
   }
 })
