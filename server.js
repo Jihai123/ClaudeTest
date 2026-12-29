@@ -68,6 +68,7 @@ app.use(BASE_PATH || '/', express.static(path.join(__dirname, 'public')));
 
 // API路由
 app.use(`${BASE_PATH}/api/auth`, require('./server/routes/auth'));
+app.use(`${BASE_PATH}/api/cities`, require('./server/routes/v3Cities'));
 app.use(`${BASE_PATH}/api/cities`, require('./server/routes/cities'));
 app.use(`${BASE_PATH}/api/reviews`, require('./server/routes/reviews'));
 app.use(`${BASE_PATH}/api/admin`, require('./server/routes/admin'));

@@ -227,7 +227,13 @@ Page({
     this.setData({ loading: true })
 
     try {
-      const city = await api.getCity(this.data.cityId)
+      const [city, v3Res] = await Promise.all([
+        api.getCity(this.data.cityId),
+        api.getCityV3Ratings(this.data.cityId).catch(() => null)
+      ])
+      if (v3Res && v3Res.v3_score) {
+        city.v3_score = v3Res.v3_score
+      }
       const { ringStyle, v3Display } = this.buildV3Display(city)
 
       const processedCity = {
