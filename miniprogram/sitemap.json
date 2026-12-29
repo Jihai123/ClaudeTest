@@ -1,5 +1,5 @@
 {
-  "desc": "易居城市微信小程序微信搜一搜精细化索引规则：优先收录首页、Top80+城市深度档案详情页、30秒选城、城市对比与榜单页，屏蔽登录和个人表单页",
+  "desc": "易居城市微信小程序微信搜一搜精细化索引规则：优先收录首页、Top80+城市深度档案详情页、30秒选城、城市对比与榜单页，屏蔽登录、个人页与协议页",
   "rules": [
     {
       "action": "disallow",
@@ -7,11 +7,11 @@
     },
     {
       "action": "disallow",
-      "page": "pages/my-reviews/my-reviews"
+      "page": "pages/mine/mine"
     },
     {
       "action": "disallow",
-      "page": "pages/review/write"
+      "page": "pages/legal/legal"
     },
     {
       "action": "allow",
@@ -46,20 +46,6 @@
       "action": "allow",
       "page": "pages/city-list/city-list",
       "params": ["title", "list_type", "coastal", "sort", "order"],
-      "matching": "inclusive",
-      "priority": 1
-    },
-    {
-      "action": "allow",
-      "page": "pages/review/list",
-      "params": ["cityId", "cityName"],
-      "matching": "inclusive",
-      "priority": 1
-    },
-    {
-      "action": "allow",
-      "page": "pages/review/detail",
-      "params": ["id"],
       "matching": "inclusive",
       "priority": 1
     },

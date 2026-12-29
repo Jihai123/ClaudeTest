@@ -267,16 +267,51 @@
   color: #2563eb;
 }
 
-/* 隐私提示 */
-.privacy-tips {
-  margin-top: 32rpx;
-  font-size: 24rpx;
-  color: #999;
-  text-align: center;
+/* 协议勾选区 */
+.privacy-consent {
+  margin-top: 36rpx;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12rpx 8rpx;
 }
 
-.privacy-tips .link {
-  color: #07c160;
+.consent-checkbox {
+  width: 34rpx;
+  height: 34rpx;
+  border-radius: 8rpx;
+  border: 2rpx solid #94a3b8;
+  background: #ffffff;
+  margin-right: 14rpx;
+  margin-top: 4rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.consent-checkbox.checked {
+  background: #07c160;
+  border-color: #07c160;
+}
+
+.consent-check-icon {
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.consent-text {
+  font-size: 25rpx;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+.consent-text .link {
+  color: #2563eb;
+  font-weight: 500;
+  padding: 4rpx 2rpx;
 }
 
 /* 跳过登录 */

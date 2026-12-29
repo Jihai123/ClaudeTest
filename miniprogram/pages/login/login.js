@@ -13,7 +13,9 @@ Page({
     showPassword: false,
     // 微信登录时的用户信息
     wxNickname: '',
-    wxAvatarUrl: ''
+    wxAvatarUrl: '',
+    // 用户协议与隐私政策（默认不勾选，必须由用户主动勾选同意）
+    agreedToTerms: false
   },
 
   onLoad() {
@@ -51,8 +53,55 @@ Page({
     this.setData({ wxNickname: e.detail.value })
   },
 
+  // 切换同意协议勾选状态
+  onToggleAgree() {
+    this.setData({ agreedToTerms: !this.data.agreedToTerms })
+  },
+
+  // 打开用户服务协议
+  onOpenUserAgreement() {
+    wx.navigateTo({
+      url: '/pages/legal/legal?type=user'
+    })
+  },
+
+  // 打开隐私政策
+  onOpenPrivacyPolicy() {
+    wx.navigateTo({
+      url: '/pages/legal/legal?type=privacy'
+    })
+  },
+
+  // 忘记密码提示
+  onForgotPassword() {
+    wx.showModal({
+      title: '找回密码说明',
+      content: '建议直接使用「微信一键登录」。如需找回网站账号密码，请访问 yiju.zhibeimao.com 处理。',
+      showCancel: false,
+      confirmText: '知道了'
+    })
+  },
+
+  // 校验是否已主动勾选协议
+  ensureAgreedToTerms() {
+    if (this.data.agreedToTerms) return true
+    wx.showModal({
+      title: '请先阅读并同意协议',
+      content: '登录前请先阅读《用户服务协议》和《隐私政策》，确认后请手动勾选页面下方的同意选项。',
+      cancelText: '阅读隐私政策',
+      confirmText: '我知道了',
+      success: (res) => {
+        if (res.cancel) {
+          this.onOpenPrivacyPolicy()
+        }
+      }
+    })
+    return false
+  },
+
   // 用户名密码登录
   async onPasswordLogin() {
+    if (!this.ensureAgreedToTerms()) return
     const { username, password } = this.data
 
     if (!username.trim()) {
@@ -96,6 +145,7 @@ Page({
 
   // 微信一键登录
   async onWechatLogin() {
+    if (!this.ensureAgreedToTerms()) return
     if (this.data.loading) return
 
     this.setData({ loading: true })

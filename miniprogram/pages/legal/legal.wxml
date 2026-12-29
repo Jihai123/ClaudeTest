@@ -1,0 +1,79 @@
+<!--pages/legal/legal.wxml-->
+<view class="legal-page">
+  <view class="legal-tabs">
+    <view
+      class="legal-tab {{activeTab === 'user' ? 'active' : ''}}"
+      data-tab="user"
+      bindtap="onSwitchTab"
+    >
+      用户服务协议
+    </view>
+    <view
+      class="legal-tab {{activeTab === 'privacy' ? 'active' : ''}}"
+      data-tab="privacy"
+      bindtap="onSwitchTab"
+    >
+      隐私政策
+    </view>
+  </view>
+
+  <scroll-view scroll-y class="legal-scroll">
+    <!-- 用户服务协议 -->
+    <view wx:if="{{activeTab === 'user'}}" class="legal-card">
+      <view class="doc-title">易居城市用户服务协议</view>
+      <view class="doc-meta">更新日期：{{updatedDate}}</view>
+
+      <view class="doc-section">
+        <view class="section-heading">服务说明</view>
+        <text class="section-body">欢迎使用「易居城市」微信小程序。本小程序为用户提供全国及海外城市的宜居数据查询、气候体感参考、淡旺季租金与生活成本参考、多城横向对比以及个人本地收藏与实地核查清单等实用信息服务。</text>
+      </view>
+
+      <view class="doc-section">
+        <view class="section-heading">使用规范</view>
+        <text class="section-body">1. 您无需登录即可浏览城市信息、使用选城推荐、查看榜单和进行城市对比。\n2. 如您选择登录，请妥善保管个人账号信息，不得利用本小程序从事任何违反国家法律法规或侵害他人合法权益的行为。\n3. 未经许可，不得对本小程序的数据接口进行恶意抓取、攻击或干扰正常服务运行。</text>
+      </view>
+
+      <view class="doc-section">
+        <view class="section-heading">数据参考与免责声明</view>
+        <text class="section-body">本小程序展示的气候、租金、菜价、医疗及生活预算等信息，来源于公开统计资料与调研整理，仅供退休规划、旅居选城参考。实际租房价格、医疗政策与生活开支会随季节与市场动态变化，建议您在签约或长住前以当地官方发布与实地核验结果为准。</text>
+      </view>
+
+      <view class="doc-section">
+        <view class="section-heading">协议更新与联系我们</view>
+        <text class="section-body">随着功能迭代，我们可能适时修订本协议并在小程序内公示更新。如有任何疑问或建议，可通过网站 yiju.zhibeimao.com 与我们联系。</text>
+      </view>
+    </view>
+
+    <!-- 隐私政策 -->
+    <view wx:else class="legal-card">
+      <view class="doc-title">易居城市隐私政策</view>
+      <view class="doc-meta">更新日期：{{updatedDate}}</view>
+
+      <view class="doc-section">
+        <view class="section-heading">我们的隐私保护原则</view>
+        <text class="section-body">「易居城市」尊重并严格保护您的个人信息安全。我们遵循合法、正当、必要和诚信原则，仅在您明确触发对应功能并自主授权同意后，才收集或使用实现该功能所必需的最少信息。</text>
+      </view>
+
+      <view class="doc-section">
+        <view class="section-heading">信息收集与使用场景</view>
+        <text class="section-body">1. 账号登录：您可不登录直接使用全部浏览与对比功能。仅当您主动勾选同意本政策并点击登录时，我们会获取您的微信登录凭证以建立账号会话；您自愿填写的头像与昵称仅用于个人中心展示。\n2. 本地收藏与核查清单：您收藏的城市、最近浏览记录及实地核查清单勾选状态仅保存在您的设备本地缓存中，不会上传至第三方。\n3. 剪贴板写入：仅当您主动点击「复制查在租」或「复制待办」按钮时，调用系统剪贴板写入对应文本，我们不会主动读取您的剪贴板内容。\n4. 保存图片到相册：仅当您在城市对比页主动点击「保存海报」并同意相册写入权限后，将生成的对比图保存至您的手机相册。</text>
+      </view>
+
+      <view class="doc-section">
+        <view class="section-heading">信息存储与安全保护</view>
+        <text class="section-body">我们采用 HTTPS 加密传输保护您与服务器之间的通信安全，不会向任何第三方出售、出租或非法共享您的个人信息。</text>
+      </view>
+
+      <view class="doc-section">
+        <view class="section-heading">您的权利与退出方式</view>
+        <text class="section-body">您可以随时在「我的」页面退出登录、清空本地浏览与收藏记录，或在微信设置中撤回相册等相关授权。如需注销账号或咨询隐私问题，请访问 yiju.zhibeimao.com 联系我们，我们将在 15 个工作日内响应处理。</text>
+      </view>
+
+      <view wx:if="{{canOpenWechatPrivacy}}" class="official-btn-wrap">
+        <button class="official-privacy-btn" bindtap="onOpenWechatPrivacy">
+          查看微信官方隐私保护指引
+        </button>
+      </view>
+    </view>
+  </scroll-view>
+</view>

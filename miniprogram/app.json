@@ -6,24 +6,19 @@
     "pages/ranking/ranking",
     "pages/recommend/recommend",
     "pages/city-compare/city-compare",
-    "pages/my-reviews/my-reviews",
-    "pages/review/write",
-    "pages/review/list",
-    "pages/review/detail",
-    "pages/login/login"
+    "pages/mine/mine",
+    "pages/login/login",
+    "pages/legal/legal"
   ],
   "permission": {
     "scope.writePhotosAlbum": {
-      "desc": "用于保存图片到相册"
-    },
-    "scope.camera": {
-      "desc": "用于拍摄城市图片"
+      "desc": "用于保存城市对比海报到相册"
     }
   },
   "window": {
     "backgroundTextStyle": "light",
     "navigationBarBackgroundColor": "#2563eb",
-    "navigationBarTitleText": "宜居城市",
+    "navigationBarTitleText": "易居城市",
     "navigationBarTextStyle": "white",
     "backgroundColor": "#f8fafc"
   },
@@ -46,7 +41,7 @@
         "selectedIconPath": "images/compare-active.png"
       },
       {
-        "pagePath": "pages/my-reviews/my-reviews",
+        "pagePath": "pages/mine/mine",
         "text": "我的",
         "iconPath": "images/user.png",
         "selectedIconPath": "images/user-active.png"
