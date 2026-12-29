@@ -655,8 +655,11 @@
                     <button type="button" id="toggleReviewFormBtn" class="btn btn-outline" onclick="toggleReviewForm()">✍️ 写一条你的实住体验</button>
                 </div>
                 <div class="reviews-section">
-                    <!-- 折叠式评价表单 -->
-                    <div class="review-form" id="reviewFormWrap" style="margin-bottom:20px;">
+                    <!-- V3 透明混合评分卡 + 统一实住打分表单 + 最新实住点评（合并展示） -->
+                    <div id="v3UnifiedMount"></div>
+
+                    <!-- 旧版表单已由 V3 统一表单接管，保持隐藏兼容 -->
+                    <div class="review-form" id="reviewFormWrap" style="display:none;margin-bottom:20px;">
                         <h3 style="margin-bottom: 16px;">补充你的真实居住体验</h3>
                         <form id="reviewForm">
                             <div class="form-group">
@@ -1353,7 +1356,7 @@
             }, 3000);
         }
     </script>
-<script src="/js/v3-rating-widget.js?v=20261229"></script>
+<script src="/js/v3-rating-widget.js?v=20261229-unified"></script>
 <script src="/js/mp-bridge.js?v=20261228"></script>
 </body>
 </html>

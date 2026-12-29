@@ -330,7 +330,7 @@ router.post('/:id/v3-rating', validateId, optionalAuth, async (req, res) => {
       : String(body.stay_seasons || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 4);
 
     const photoUrls = Array.isArray(body.photo_urls)
-      ? body.photo_urls.map(u => String(u).trim()).filter(u => /^https?:\/\//i.test(u)).slice(0, 6)
+      ? body.photo_urls.map(u => String(u).trim()).filter(u => /^(\/uploads\/|https?:\/\/)/i.test(u)).slice(0, 6)
       : [];
 
     const clampDim = (v) => {

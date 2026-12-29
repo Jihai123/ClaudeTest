@@ -302,7 +302,7 @@
                 +   '<div class="unified-voice-author">👤 ' + esc(v.author) + '</div>'
                 +   '<div class="unified-voice-badges">'
                 +     '<span class="unified-badge-rent">实租：' + esc(v.actual_rent) + '</span>'
-                +     '<span class="unified-badge-src">社区实住整理</span>'
+                +     '<span class="unified-badge-src">实地调研整理</span>'
                 +   '</div>'
                 + '</div>'
                 + '<p class="unified-voice-line"><strong style="color:#15803d;">👍 最满意：</strong>' + esc(v.likes) + '</p>'
@@ -315,8 +315,9 @@
 
         var badge = document.getElementById('reviewsCountBadge');
         if (badge) {
+            var v3Count = document.querySelectorAll('#v3RatingsList .v3-rv').length;
             var existingUserCount = document.querySelectorAll('#reviewsList .review-item').length;
-            var total = existingUserCount + d.resident_voices.length;
+            var total = v3Count + existingUserCount + d.resident_voices.length;
             badge.textContent = total + ' 条实住反馈';
             badge.style.display = 'inline-block';
         }
