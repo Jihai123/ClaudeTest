@@ -244,7 +244,14 @@ Page({
   },
 
   onCopyCompoundQuery(e) {
-    const name = e.currentTarget.dataset.name || ''
+    let name = String(e.currentTarget.dataset.name || '').trim()
+    const ex = name.match(/[（(]如([^）)\/、，,]+)/)
+    if (ex && ex[1]) {
+      name = ex[1].trim()
+    } else {
+      name = name.replace(/[（(][^）)]*[）)]/g, '').split('/')[0].trim()
+    }
+    name = name.replace(/(周边)?(次新)?(成熟)?(海景|江景|湖景|地铁|温泉|康养|老城|滨海|高端|大型)?(电梯|步梯)?(住宅|社区|小区|大盘|组团|公寓|民居|盘|片区|带|沿线)+$/g, '').replace(/周边$/g, '').trim()
     const cityName = (this.data.dossier && this.data.dossier.name) || (this.data.city && this.data.city.name) || ''
     const query = `${cityName} ${name}`.trim()
     wx.setClipboardData({

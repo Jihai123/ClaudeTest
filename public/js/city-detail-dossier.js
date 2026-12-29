@@ -19,9 +19,24 @@
         try { localStorage.setItem('compareCities', JSON.stringify(ids)); } catch (e) {}
     }
 
+    function cleanRentalKeyword(raw) {
+        var s = String(raw || '').trim();
+        if (!s) return '';
+        var exampleMatch = s.match(/[（(]如([^）)\/、，,]+)/);
+        if (exampleMatch && exampleMatch[1]) {
+            s = exampleMatch[1].trim();
+        } else {
+            s = s.replace(/[（(][^）)]*[）)]/g, '').trim();
+            if (s.indexOf('/') !== -1) s = s.split('/')[0].trim();
+        }
+        s = s.replace(/(周边)?(次新)?(成熟)?(海景|江景|湖景|地铁|温泉|康养|老城|滨海|高端|大型)?(电梯|步梯)?(住宅|社区|小区|大盘|组团|公寓|民居|盘|片区|带|沿线)+$/g, '').trim();
+        s = s.replace(/周边$/g, '').trim();
+        return s || String(raw || '').split(/[（(\/]/)[0].trim();
+    }
+
     function buildPortalLinks(portals, keyword) {
         var p = portals || {};
-        var kw = String(keyword || '').trim();
+        var kw = cleanRentalKeyword(keyword);
         var cityQ = String(p.city_query || '').trim();
         return {
             ke: p.ke_host && p.ke_host + (kw ? '/zufang/rs' + encodeURIComponent(kw) + '/' : '/zufang/'),
