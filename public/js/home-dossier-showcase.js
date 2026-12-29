@@ -4,14 +4,25 @@
     const section = document.getElementById('dossierShowcase');
     if (!section) return;
 
+    function summary(c) {
+        if (!c.climate) return c;
+        return {
+            ...c, ...c.climate,
+            can_see_sea: c.sea_access?.can_see_sea,
+            frugal_rent: c.cost_simulator?.tiers?.frugal?.rent,
+            tier3_count: c.medical?.tier3_hospitals?.length,
+            off_rent_1br: c.rent_seasons?.off_season?.rent_1br
+        };
+    }
+
     const filters = [
         ['全部城市', () => true],
-        ['🌊 看海养老', c => c.sea_access?.can_see_sea === true],
-        ['☀️ 暖冬避寒', c => temperature(c.climate?.jan_avg) >= 10 || temperature(c.climate?.annual_avg) >= 18],
-        ['🌿 清凉避暑', c => temperature(c.climate?.jul_avg) <= 26 || temperature(c.climate?.annual_avg) <= 16.5],
-        ['🔥 冬季供暖', c => c.climate?.heating?.includes('有集中供暖')],
+        ['🌊 看海养老', c => c.can_see_sea === true],
+        ['☀️ 暖冬避寒', c => temperature(c.jan_avg) >= 10 || temperature(c.annual_avg) >= 18],
+        ['🌿 清凉避暑', c => temperature(c.jul_avg) <= 26 || temperature(c.annual_avg) <= 16.5],
+        ['🔥 冬季供暖', c => c.heating?.includes('有集中供暖')],
         ['💰 低预算旅居', c => {
-            const rent = Number(c.cost_simulator?.tiers?.frugal?.rent);
+            const rent = Number(c.frugal_rent);
             return rent > 0 && rent <= 1100;
         }]
     ];
@@ -35,30 +46,35 @@
         const type = (city.archetype || '').split(/[·（(]/)[0].trim();
         if (type) title.append(element('span', 'hd-type', type));
 
-        const climate = city.climate || {};
         const highlights = [];
-        if (climate.heating?.includes('有集中供暖')) {
-            const days = climate.heating.match(/(\d+)\s*天/);
+        if (city.heating?.includes('有集中供暖')) {
+            const days = city.heating.match(/(\d+)\s*天/);
             highlights.push(days ? days[1] + '天供暖' : '集中供暖');
-        } else if (city.sea_access?.can_see_sea) {
+        } else if (city.can_see_sea) {
             highlights.push('可看海');
         }
-        const jan = temperature(climate.jan_avg);
-        const jul = temperature(climate.jul_avg);
+        const jan = temperature(city.jan_avg);
+        const jul = temperature(city.jul_avg);
         if (jan >= 10) highlights.push('1月均温' + jan + '℃');
         if (jul <= 26 && !highlights.length) highlights.push('7月均温' + jul + '℃');
-        const count = city.medical?.tier3_hospitals?.length;
+        const count = city.tier3_count;
         if (count) highlights.push(count + '家三甲');
         if (Number.isFinite(jul) && jul > 26) highlights.push('7月均温' + jul + '℃');
 
-        const rent = city.rent_seasons?.off_season?.rent_1br || '暂无报价';
-        link.append(title, element('div', 'hd-rent', '淡季一居 ' + rent),
+        const rent = city.off_rent_1br || '暂无报价';
+        link.append(title, element('div', 'hd-rent', '淡季1居 ' + rent),
             element('div', '', highlights.slice(0, 2).join(' · ')));
         return link;
     }
 
     function show(cities) {
         const panel = element('div', 'hd-panel');
+        const search = element('input', 'hd-search');
+        search.type = 'search';
+        search.placeholder = '搜索城市或省份';
+        search.setAttribute('aria-label', search.placeholder);
+        search.style.cssText = 'width:min(100%,320px);padding:9px 12px;margin-bottom:12px;border:1px solid #cbd5e1;border-radius:10px';
+        search.oninput = () => { expanded = false; render(); };
         const tabs = element('div', 'hd-tabs');
         const grid = element('div', 'hd-grid');
         grid.id = 'homeDossierGrid';
@@ -69,7 +85,9 @@
         let expanded = false;
 
         function render() {
-            const matches = cities.filter(filters[active][1]);
+            const query = search.value.trim();
+            const matches = cities.filter(c => filters[active][1](c) &&
+                (!query || c.name.includes(query) || c.province?.includes(query)));
             Array.from(tabs.children).forEach((tab, i) => tab.setAttribute('aria-pressed', i === active));
             grid.replaceChildren(...matches.slice(0, expanded ? matches.length : 8).map(card));
             if (!matches.length) grid.textContent = '暂无匹配城市';
@@ -93,16 +111,12 @@
             render();
             if (!expanded) tabs.scrollIntoView({ block: 'nearest' });
         };
-        panel.append(tabs, grid, toggle);
+        panel.append(search, tabs, grid, toggle);
         render();
         section.querySelector('.hd-fallback').replaceWith(panel);
     }
 
-    const prefix = /^\/livablecities(?:\/|$)/.test(location.pathname) ? '/livablecities' : '';
-    fetch(prefix + '/data/city-decision-dossiers.json?v=20261228-top30')
-        .then(response => response.ok ? response.json() : null)
-        .then(data => {
-            if (Array.isArray(data?.cities) && data.cities.length) show(data.cities.slice(0, 30));
-        })
+    window.yijuDossiers.loadIndex()
+        .then(index => show(index.cities.map(summary)))
         .catch(() => { /* Keep the five static links available offline. */ });
 })();

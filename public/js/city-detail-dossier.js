@@ -1,19 +1,10 @@
 (function () {
     'use strict';
 
-    var dossierCache = null;
-
     function esc(v) {
         return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
         });
-    }
-
-    function getBasePrefix() {
-        var p = window.location.pathname || '';
-        if (/^\/yiju(?:\/|$)/.test(p)) return '/yiju';
-        if (/^\/livablecities(?:\/|$)/.test(p)) return '/livablecities';
-        return '';
     }
 
     function getCompareIds() {
@@ -166,28 +157,6 @@
         document.head.appendChild(style);
     }
 
-    function loadDossiers() {
-        if (dossierCache) return Promise.resolve(dossierCache);
-        var url = getBasePrefix() + '/data/city-decision-dossiers.json?v=20261228-top30';
-        return fetch(url, { headers: { Accept: 'application/json' } })
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (data) {
-                dossierCache = (data && Array.isArray(data.cities)) ? data.cities : [];
-                return dossierCache;
-            })
-            .catch(function () { return []; });
-    }
-
-    function findDossier(list, id) {
-        var num = Number(id);
-        for (var i = 0; i < list.length; i++) {
-            var item = list[i];
-            if (Number(item.city_id) === num) return item;
-            if (Array.isArray(item.alias_ids) && item.alias_ids.indexOf(num) !== -1) return item;
-        }
-        return null;
-    }
-
     function levelText(level) {
         return { best: '极佳', good: '舒适', fair: '一般', avoid: '慎选' }[level] || '参考';
     }
@@ -220,7 +189,7 @@
             });
             var pills = [
                 (d.sea_access ? d.sea_access.label.split('（')[0] : ''),
-                '🏠 淡季一居: ' + (d.rent_seasons ? d.rent_seasons.off_season.rent_1br : splitHead(d.living_cost.rent_1br_mature)),
+                '🏠 淡季1居: ' + (d.rent_seasons ? d.rent_seasons.off_season.rent_1br : splitHead(d.living_cost.rent_1br_mature)),
                 '🔥 供暖: ' + String(d.climate.heating || '').split('｜')[0],
                 '⛰️ 海拔: ' + splitHead(d.climate.altitude),
                 '🏥 实名三甲: ' + (d.medical.tier3_hospitals ? d.medical.tier3_hospitals.length + ' 家' : '已核验')
@@ -263,11 +232,11 @@
             function syncCompareBtns() {
                 var ids = getCompareIds();
                 var inList = ids.indexOf(canonicalId) !== -1;
-                addBtn.textContent = inList ? '✓ 已加入最终对比（点此移出）' : '+ 加入最终待选对比';
+                addBtn.textContent = inList ? '✓ 已加入最终对比 · 点此移出' : '+ 加入最终待选对比';
                 var altId = (d.alternatives && d.alternatives[0]) ? d.alternatives[0].city_id : 9;
                 if (ids.length >= 2) {
                     goBtn.href = 'city-compare.html?ids=' + encodeURIComponent(ids.join(','));
-                    goBtn.textContent = '⚔️ 去终极对比（已选 ' + ids.length + ' 城）→';
+                    goBtn.textContent = '⚔️ 去终极对比 · 已选 ' + ids.length + ' 城 →';
                 } else {
                     var pair = ids.length === 1 && ids[0] !== canonicalId ? [ids[0], canonicalId] : [canonicalId, altId];
                     goBtn.href = 'city-compare.html?ids=' + encodeURIComponent(pair.join(','));
@@ -303,7 +272,7 @@
         if (!meta) return;
         meta.querySelectorAll('.meta-item').forEach(function (el) {
             if ((el.textContent || '').indexOf('参考月租') !== -1) {
-                el.textContent = '💰 历史低价样本: ¥' + cityData.avg_rent + '/月（非成熟小区整租）';
+                el.textContent = '💰 历史低价样本: ¥' + cityData.avg_rent + '/月 · 非成熟小区整租';
             }
         });
     }
@@ -459,7 +428,7 @@
             + '    </div>'
             + '  </div>'
             + '  <div class="dossier-cal-grid" id="dossierCalGrid">' + calCells + '</div>'
-            + '  <div class="dossier-cal-detail" id="dossierCalDetail"><strong>' + esc(firstCal.month) + '月（' + esc(firstCal.temp) + '）：</strong>' + esc(firstCal.note) + '</div>'
+            + '  <div class="dossier-cal-detail" id="dossierCalDetail"><strong>' + esc(firstCal.month) + '月 · ' + esc(firstCal.temp) + '：</strong>' + esc(firstCal.note) + '</div>'
             + '</section>'
 
             // CHAPTER 2: 淡旺季房租 + 交互式月花费试算器 & 舍弃压缩成本
@@ -472,14 +441,14 @@
               '  <div class="dossier-season-grid">'
             + '    <div class="dossier-season off">'
             + '      <span class="dossier-season-tag">🟢 淡季长租｜' + esc(d.rent_seasons.off_season.months) + '</span>'
-            + '      <div class="dossier-season-line">成熟一居：' + esc(d.rent_seasons.off_season.rent_1br) + '</div>'
-            + '      <div class="dossier-season-line">成熟两居：' + esc(d.rent_seasons.off_season.rent_2br) + '</div>'
+            + '      <div class="dossier-season-line">成熟1居：' + esc(d.rent_seasons.off_season.rent_1br) + '</div>'
+            + '      <div class="dossier-season-line">成熟2居：' + esc(d.rent_seasons.off_season.rent_2br) + '</div>'
             + '      <div class="dossier-season-tip">' + esc(d.rent_seasons.off_season.tip) + '</div>'
             + '    </div>'
             + '    <div class="dossier-season peak">'
             + '      <span class="dossier-season-tag">🟠 旺季短租｜' + esc(d.rent_seasons.peak_season.months) + '</span>'
-            + '      <div class="dossier-season-line">成熟一居：' + esc(d.rent_seasons.peak_season.rent_1br) + '</div>'
-            + '      <div class="dossier-season-line">成熟两居：' + esc(d.rent_seasons.peak_season.rent_2br) + '</div>'
+            + '      <div class="dossier-season-line">成熟1居：' + esc(d.rent_seasons.peak_season.rent_1br) + '</div>'
+            + '      <div class="dossier-season-line">成熟2居：' + esc(d.rent_seasons.peak_season.rent_2br) + '</div>'
             + '      <div class="dossier-season-tip">' + esc(d.rent_seasons.peak_season.tip) + '</div>'
             + '    </div>'
             + '  </div>'
@@ -574,7 +543,7 @@
                 grid.querySelectorAll('.dossier-cal-cell').forEach(function (el) {
                     el.classList.toggle('active', Number(el.getAttribute('data-month-idx')) === idx);
                 });
-                detail.innerHTML = '<strong>' + esc(m.month) + '月（' + esc(m.temp) + ' · ' + esc(levelText(m.level)) + '）：</strong>' + esc(m.note);
+                detail.innerHTML = '<strong>' + esc(m.month) + '月 · ' + esc(m.temp) + ' · ' + esc(levelText(m.level)) + '：</strong>' + esc(m.note);
             }
             selectMonth(Math.max(0, Math.min(11, new Date().getMonth())));
             grid.addEventListener('click', function (e) {
@@ -613,7 +582,7 @@
 
                 totalNum.textContent = '¥' + finalTotal.toLocaleString() + ' / 月';
                 totalSave.textContent = actualSaved > 0
-                    ? '已通过舍弃项压缩 ¥' + actualSaved.toLocaleString() + '/月（原估 ¥' + rawTotal.toLocaleString() + '）'
+                    ? '已通过舍弃项压缩 ¥' + actualSaved.toLocaleString() + '/月 · 原估 ¥' + rawTotal.toLocaleString()
                     : '勾选下方舍弃项，看看每月最多可压缩多少成本';
 
                 bdHost.innerHTML = [
@@ -656,8 +625,7 @@
     window.renderCityDecisionDossier = function (cityData) {
         if (!cityData || !cityData.id) return Promise.resolve(null);
         injectStyles();
-        return loadDossiers().then(function (list) {
-            var d = findDossier(list, cityData.id);
+        return window.yijuDossiers.loadCity(cityData.id).catch(() => null).then(function (d) {
             if (!d) {
                 softenLowRentForNonDossier(cityData);
                 return null;

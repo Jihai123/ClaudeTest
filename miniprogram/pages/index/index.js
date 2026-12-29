@@ -1,4 +1,5 @@
 // pages/index/index.js
+const dossiers = require('../../utils/dossiers')
 const api = require('../../utils/api')
 const util = require('../../utils/util')
 
@@ -142,30 +143,26 @@ Page({
   },
 
   loadHomeDossiers() {
-    const origin = (getApp().globalData.apiBaseUrl || 'https://yiju.zhibeimao.com/api').replace(/\/api\/?$/, '')
-    wx.request({
-      url: `${origin}/data/city-decision-dossiers.json?v=20261228-top30`,
-      success: ({ data }) => {
-        if (!data || !Array.isArray(data.cities) || !data.cities.length) return
-        this.homeDossiers = data.cities.slice(0, 30).map(city => {
-          const climate = city.climate || {}
-          const temperature = value => parseFloat((String(value).match(/-?\d+(?:\.\d+)?/) || [])[0])
-          const annual = temperature(climate.annual_avg)
-          const off = city.rent_seasons && city.rent_seasons.off_season
-          return {
-            id: city.city_id,
-            name: city.name,
-            rent: off && off.rent_1br ? off.rent_1br.split(' / ')[0] : '暂无报价',
-            highlight: city.archetype || city.one_liner,
-            看海: !!city.sea_access && city.sea_access.can_see_sea === true,
-            暖冬: temperature(climate.jan_avg) >= 10 || annual >= 18,
-            避暑: temperature(climate.jul_avg) <= 26 || annual <= 16.5,
-            供暖: (climate.heating || '').includes('有集中供暖')
-          }
-        })
-        this.showDossiers(this.data.dossierTab)
-      }
-    })
+    dossiers.loadIndex().then(data => {
+      this.homeDossiers = data.cities.map(city => {
+        const climate = city.climate || city
+        const temperature = value => parseFloat((String(value).match(/-?\d+(?:\.\d+)?/) || [])[0])
+        const annual = temperature(climate.annual_avg)
+        const off = city.rent_seasons && city.rent_seasons.off_season
+        const rent = city.off_rent_1br || (off && off.rent_1br)
+        return {
+          id: city.city_id,
+          name: city.name,
+          rent: rent ? rent.split(' / ')[0] : '暂无报价',
+          highlight: city.archetype || city.one_liner,
+          看海: city.can_see_sea === true || !!city.sea_access && city.sea_access.can_see_sea === true,
+          暖冬: temperature(climate.jan_avg) >= 10 || annual >= 18,
+          避暑: temperature(climate.jul_avg) <= 26 || annual <= 16.5,
+          供暖: (climate.heating || '').includes('有集中供暖')
+        }
+      })
+      this.showDossiers(this.data.dossierTab)
+    }).catch(() => { /* Dossiers are optional offline. */ })
   },
 
   onDossierTab(e) {

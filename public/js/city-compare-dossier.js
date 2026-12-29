@@ -1,37 +1,12 @@
 (function () {
     'use strict';
 
-    var cache = null;
+    var renderVersion = 0;
 
     function esc(v) {
         return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
         });
-    }
-
-    function getBasePrefix() {
-        var p = window.location.pathname || '';
-        if (/^\/livablecities(?:\/|$)/.test(p)) return '/livablecities';
-        return '';
-    }
-
-    function loadDossiers() {
-        if (cache) return cache;
-        cache = fetch(getBasePrefix() + '/data/city-decision-dossiers.json?v=20261228-top30', { headers: { Accept: 'application/json' } })
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (d) { return (d && Array.isArray(d.cities)) ? d.cities : []; })
-            .catch(function () { cache = null; return []; });
-        return cache;
-    }
-
-    function findDossier(list, id) {
-        var num = Number(id);
-        for (var i = 0; i < list.length; i++) {
-            var item = list[i];
-            if (Number(item.city_id) === num) return item;
-            if (Array.isArray(item.alias_ids) && item.alias_ids.indexOf(num) !== -1) return item;
-        }
-        return null;
     }
 
     function portalLinks(portals, kw) {
@@ -98,12 +73,15 @@
             + '  </div>'
             + '</div>';
 
-        loadDossiers().then(function (list) {
-            if (!list.length) return;
+        window.yijuDossiers.loadIndex().catch(() => null).then(function (index) {
+            if (!index) return;
+            var list = index.cities;
             var picker = document.createElement('div');
             picker.className = 'cmp-selector';
             picker.innerHTML = '<div class="cmp-quick-title">自选城市对比</div>'
+                + '<input type="search" aria-label="搜索城市或省份" placeholder="搜索城市或省份" style="width:min(100%,320px);padding:9px 12px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px">'
                 + '<div class="cmp-preset-row"></div>'
+                + '<button type="button" class="cmp-preset-btn cmp-more"></button>'
                 + '<div class="cmp-selector-footer"><span aria-live="polite"></span>'
                 + '<button type="button" class="cmp-preset-btn cmp-start">开始对比</button></div>';
             var row = picker.querySelector('.cmp-preset-row');
@@ -121,23 +99,38 @@
                 start.disabled = selected.size < 2;
             }
 
-            list.slice(0, 30).forEach(function (city) {
-                var chip = document.createElement('button');
-                chip.type = 'button';
-                chip.className = 'cmp-preset-btn';
-                chip.textContent = city.name;
-                chip.value = city.city_id;
-                chip.onclick = function () {
-                    if (selected.has(chip.value)) selected.delete(chip.value);
-                    else if (selected.size < 4) selected.add(chip.value);
-                    update();
-                };
-                row.appendChild(chip);
-            });
+            var search = picker.querySelector('input');
+            var more = picker.querySelector('.cmp-more');
+            var expanded = false;
+            function renderChoices() {
+                var query = search.value.trim();
+                var visible = query ? list.filter(c => c.name.includes(query) || c.province?.includes(query))
+                    : expanded ? list : list.slice(0, 24);
+                more.hidden = Boolean(query) || list.length <= 24;
+                more.textContent = expanded ? '收起' : '展开全部 ' + list.length + ' 城';
+                more.setAttribute('aria-expanded', expanded);
+                row.textContent = visible.length ? '' : '暂无匹配城市';
+                visible.forEach(function (city) {
+                    var chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'cmp-preset-btn';
+                    chip.textContent = city.name;
+                    chip.value = city.city_id;
+                    chip.onclick = function () {
+                        if (selected.has(chip.value)) selected.delete(chip.value);
+                        else if (selected.size < 4) selected.add(chip.value);
+                        update();
+                    };
+                    row.appendChild(chip);
+                });
+                update();
+            }
+            search.oninput = renderChoices;
+            more.onclick = function () { expanded = !expanded; renderChoices(); };
             start.onclick = function () {
                 window.location.href = 'city-compare.html?ids=' + Array.from(selected).join(',');
             };
-            update();
+            renderChoices();
             container.firstElementChild.appendChild(picker);
         });
     }
@@ -145,6 +138,7 @@
     window.renderUltimateCompareMatrix = function (cities) {
         injectStyles();
         renderQuickPresets();
+        var version = ++renderVersion;
         var host = document.getElementById('ultimateCompareMatrix');
         if (!host) return;
         if (!Array.isArray(cities) || cities.length === 0) {
@@ -152,10 +146,11 @@
             return;
         }
 
-        loadDossiers().then(function (list) {
-            var pairs = cities.map(function (c) {
-                return { city: c, d: findDossier(list, c.id) };
-            });
+        return Promise.all(cities.map(async function (city) {
+            const d = await window.yijuDossiers.loadCity(city.id).catch(() => null);
+            return { city, d };
+        })).then(function (pairs) {
+            if (version !== renderVersion) return;
             var hasAny = pairs.some(function (x) { return Boolean(x.d); });
             if (!hasAny) {
                 host.innerHTML = '';
@@ -178,12 +173,12 @@
                 row('🟢 淡季房租', function (c, d) {
                     if (!d || !d.rent_seasons) return c.avg_rent ? '参考 ¥' + esc(c.avg_rent) + '/月' : '以实时房源为准';
                     var o = d.rent_seasons.off_season;
-                    return '<div style="font-size:.78rem;color:#15803d;font-weight:700;">' + esc(o.months) + '</div>一居：<strong>' + esc(o.rent_1br) + '</strong><br>两居：<strong>' + esc(o.rent_2br) + '</strong>';
+                    return '<div style="font-size:.78rem;color:#15803d;font-weight:700;">' + esc(o.months) + '</div>1居：<strong>' + esc(o.rent_1br) + '</strong><br>2居：<strong>' + esc(o.rent_2br) + '</strong>';
                 }),
                 row('🟠 旺季短租', function (c, d) {
                     if (!d || !d.rent_seasons) return '—';
                     var p = d.rent_seasons.peak_season;
-                    return '<div style="font-size:.78rem;color:#c2410c;font-weight:700;">' + esc(p.months) + '</div>一居：<strong>' + esc(p.rent_1br) + '</strong><br>两居：<strong>' + esc(p.rent_2br) + '</strong>';
+                    return '<div style="font-size:.78rem;color:#c2410c;font-weight:700;">' + esc(p.months) + '</div>1居：<strong>' + esc(p.rent_1br) + '</strong><br>2居：<strong>' + esc(p.rent_2br) + '</strong>';
                 }),
                 row('🧮 月花费参考', function (c, d) {
                     if (!d || !d.living_cost) return '—';

@@ -88,12 +88,22 @@ router.get('/sitemap.xml', async (req, res) => {
       { path: '/guides/cool-summer-cities.html', changefreq: 'monthly', priority: '0.8' },
       { path: '/guides/digital-nomad-low-cost-cities.html', changefreq: 'monthly', priority: '0.8' },
       { path: '/guides/yunnan-livable-cities.html', changefreq: 'monthly', priority: '0.8' },
-      { path: '/guides/fujian-coastal-cities.html', changefreq: 'monthly', priority: '0.8' }
+      { path: '/guides/fujian-coastal-cities.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/rushan-vs-weihai.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/haikou-vs-sanya.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/tengchong-vs-dali.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/fangchenggang-vs-beihai.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/qujing-vs-kunming.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/huzhou-vs-jiaxing-vs-shaoxing.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/xiangyang-vs-yichang.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/yingkou-vs-huludao.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/heating-coastal-cities.html', changefreq: 'monthly', priority: '0.8' },
+      { path: '/guides/high-medical-low-rent-cities.html', changefreq: 'monthly', priority: '0.8' }
     ];
     guides.forEach(guide => {
       sitemap += `  <url>
     <loc>${baseURL}${guide.path}</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>${guide.changefreq}</changefreq>
     <priority>${guide.priority || '0.7'}</priority>
   </url>\n`;

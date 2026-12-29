@@ -56,7 +56,17 @@ function assertDiscoveryUrls(xml, host, previousCount) {
     '/guides/cool-summer-cities.html',
     '/guides/digital-nomad-low-cost-cities.html',
     '/guides/yunnan-livable-cities.html',
-    '/guides/fujian-coastal-cities.html'
+    '/guides/fujian-coastal-cities.html',
+    '/guides/rushan-vs-weihai.html',
+    '/guides/haikou-vs-sanya.html',
+    '/guides/tengchong-vs-dali.html',
+    '/guides/fangchenggang-vs-beihai.html',
+    '/guides/qujing-vs-kunming.html',
+    '/guides/huzhou-vs-jiaxing-vs-shaoxing.html',
+    '/guides/xiangyang-vs-yichang.html',
+    '/guides/yingkou-vs-huludao.html',
+    '/guides/heating-coastal-cities.html',
+    '/guides/high-medical-low-rent-cities.html'
   ];
   for (const url of additions) {
     assert.equal(xml.split(`<loc>${host}${url}</loc>`).length - 1, 1, url);

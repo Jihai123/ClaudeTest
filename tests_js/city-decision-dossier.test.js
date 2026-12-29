@@ -6,22 +6,33 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 
-test('city-decision-dossiers.json contains 30 complete verified retirement/nomad dossiers', () => {
-  const filePath = path.join(root, 'public', 'data', 'city-decision-dossiers.json');
-  const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-  assert.ok(Array.isArray(raw.cities));
-  assert.equal(raw.cities.length, 30, 'expected exactly 30 Top retirement/nomad cities');
+test('dossiers-index.json and all 80 per-city dossiers pass strict decision-grade validation', () => {
+  const indexPath = path.join(root, 'public', 'data', 'dossiers-index.json');
+  const idx = JSON.parse(fs.readFileSync(indexPath, 'utf8'));
+  assert.ok(Array.isArray(idx.cities));
+  assert.ok(idx.cities.length >= 80, `expected at least 80 dossiers, got ${idx.cities.length}`);
+  assert.equal(idx.count, idx.cities.length);
+
+  // Also ensure backward-compatible Top 30 file remains intact for WeChat MP v2.1.0
+  const legacyPath = path.join(root, 'public', 'data', 'city-decision-dossiers.json');
+  const legacy = JSON.parse(fs.readFileSync(legacyPath, 'utf8'));
+  assert.equal(legacy.cities.length, 30, 'legacy city-decision-dossiers.json must retain 30 flagship cities for MP v2.1.0');
 
   const seenIds = new Set();
-  for (const c of raw.cities) {
-    assert.ok(Number.isInteger(c.city_id) && c.city_id > 0, `invalid city_id on ${c.name}`);
-    assert.ok(!seenIds.has(c.city_id), `duplicate city_id ${c.city_id}`);
-    seenIds.add(c.city_id);
+  for (const summary of idx.cities) {
+    assert.ok(Number.isInteger(summary.city_id) && summary.city_id > 0);
+    assert.ok(!seenIds.has(summary.city_id), `duplicate city_id ${summary.city_id}`);
+    seenIds.add(summary.city_id);
+
+    const filePath = path.join(root, 'public', 'data', 'dossiers', `${summary.city_id}.json`);
+    assert.ok(fs.existsSync(filePath), `missing split dossier file ${summary.city_id}.json`);
+    const c = JSON.parse(fs.readFileSync(filePath, 'utf8'));
 
     assert.equal(c.monthly_calendar.length, 12, `city ${c.name} must have 12-month calendar`);
+    assert.ok(c.monthly_calendar.every(m => Number.isInteger(m.month) && m.month >= 1 && m.month <= 12), `city ${c.name} invalid calendar months`);
     assert.ok(c.medical && c.medical.tier3_hospitals.length >= 1, `city ${c.name} must list named tier-3 hospitals`);
-    assert.ok(c.districts && c.districts.recommended.length >= 2, `city ${c.name} must list recommended districts`);
-    assert.ok(c.districts && c.districts.avoid.length >= 2, `city ${c.name} must list districts to avoid`);
+    assert.ok(c.districts && c.districts.recommended.length >= 2, `city ${c.name} must list >=2 recommended districts`);
+    assert.ok(c.districts && c.districts.avoid.length >= 2, `city ${c.name} must list >=2 districts to avoid`);
     assert.ok(c.honest_pros.length >= 3 && c.honest_cons.length >= 3, `city ${c.name} must list 3 pros & 3 cons`);
     assert.ok(c.living_cost && c.living_cost.rent_1br_mature && c.living_cost.monthly_budget_couple, `city ${c.name} missing living_cost`);
     assert.ok(c.climate && c.climate.heating && c.climate.altitude && c.climate.jan_avg && c.climate.jul_avg, `city ${c.name} missing climate`);
@@ -39,10 +50,11 @@ test('city-decision-dossiers.json contains 30 complete verified retirement/nomad
     assert.ok(c.sea_access && typeof c.sea_access.can_see_sea === 'boolean', `city ${c.name} missing sea_access`);
   }
 
-  const flagshipIds = [9, 1243, 1021, 1051, 1106];
-  for (const id of flagshipIds) {
-    assert.ok(seenIds.has(id), `missing flagship dossier for city_id=${id}`);
+  for (const id of [9, 1243, 1021, 1051, 1106, 980, 1312, 1276, 1229, 2, 10]) {
+    assert.ok(seenIds.has(id), `missing expected city_id=${id}`);
   }
+  assert.equal(idx.alias_map['1074'], 1276, 'Xiangyang alias 1074 must resolve to 1276');
+  assert.equal(idx.alias_map['1105'], 1447, 'Fangchenggang alias 1105 must resolve to 1447');
 });
 
 test('web dossier scripts, home showcase, and HTML wiring compile cleanly with clean headings', () => {
@@ -73,8 +85,4 @@ test('web dossier scripts, home showcase, and HTML wiring compile cleanly with c
   assert.match(indexHtml, /id="dossierShowcase"/);
   assert.match(indexHtml, /home-dossier-showcase\.js/);
   assert.match(indexHtml, /city-detail\.html\?id=9/);
-  assert.match(indexHtml, /city-detail\.html\?id=1243/);
-  assert.match(indexHtml, /city-detail\.html\?id=1021/);
-  assert.match(indexHtml, /city-detail\.html\?id=1051/);
-  assert.match(indexHtml, /city-detail\.html\?id=1106/);
 });

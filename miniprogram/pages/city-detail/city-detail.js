@@ -1,4 +1,5 @@
 // pages/city-detail/city-detail.js
+const dossiers = require('../../utils/dossiers')
 const api = require('../../utils/api')
 const util = require('../../utils/util')
 const app = getApp()
@@ -195,30 +196,20 @@ Page({
   loadDecisionDossier(cityId) {
     const numId = Number(cityId)
     if (!numId) return
-    const origin = (app.globalData.apiBaseUrl || 'https://yiju.zhibeimao.com/api').replace(/\/api\/?$/, '')
-    wx.request({
-      url: `${origin}/data/city-decision-dossiers.json?v=20261228-top30`,
-      method: 'GET',
-      success: (res) => {
-        const list = (res.data && Array.isArray(res.data.cities)) ? res.data.cities : []
-        const found = list.find(item =>
-          Number(item.city_id) === numId ||
-          (Array.isArray(item.alias_ids) && item.alias_ids.includes(numId))
-        )
-        if (!found) return
-        const levelLabels = { best: '极佳', good: '舒适', fair: '一般', avoid: '慎选' }
-        const calendar = (found.monthly_calendar || []).map(m => ({
-          ...m,
-          level_text: levelLabels[m.level] || '参考'
-        }))
-        const curIdx = Math.max(0, Math.min(calendar.length - 1, new Date().getMonth()))
-        this.setData({
-          dossier: { ...found, monthly_calendar: calendar },
-          activeMonthIdx: curIdx,
-          activeMonthInfo: calendar[curIdx] || null
-        })
-      }
-    })
+    dossiers.loadCity(numId).then(found => {
+      if (!found) return
+      const levelLabels = { best: '极佳', good: '舒适', fair: '一般', avoid: '慎选' }
+      const calendar = (found.monthly_calendar || []).map(m => ({
+        ...m,
+        level_text: levelLabels[m.level] || '参考'
+      }))
+      const curIdx = Math.max(0, Math.min(calendar.length - 1, new Date().getMonth()))
+      this.setData({
+        dossier: { ...found, monthly_calendar: calendar },
+        activeMonthIdx: curIdx,
+        activeMonthInfo: calendar[curIdx] || null
+      })
+    }).catch(() => { /* Dossiers are optional offline. */ })
   },
 
   onSelectDossierMonth(e) {
