@@ -10,7 +10,7 @@
             ...c, ...c.climate,
             can_see_sea: c.sea_access?.can_see_sea,
             frugal_rent: c.cost_simulator?.tiers?.frugal?.rent,
-            tier3_count: c.medical?.tier3_hospitals?.length,
+            tier3_count: c.medical?.tier3_hospitals?.filter(h => /三级甲等|三甲/.test(h.name)).length,
             off_rent_1br: c.rent_seasons?.off_season?.rent_1br
         };
     }

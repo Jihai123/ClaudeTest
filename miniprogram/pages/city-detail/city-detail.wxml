@@ -196,9 +196,9 @@
           </view>
         </view>
 
-        <!-- 实名三甲医院与医疗兜底 -->
+        <!-- 本地医院与转诊 -->
         <view class="card">
-          <view class="sec-h-in">实名三甲医院与医疗兜底</view>
+          <view class="sec-h-in">本地医院与转诊</view>
           <view wx:for="{{dossier.medical.tier3_hospitals}}" wx:key="name" class="hosp-card">
             <view class="hosp-name">{{item.name}}</view>
             <view class="hosp-area">{{item.area}}</view>
@@ -282,13 +282,13 @@
 
       <!-- 实地居住调研参考（只读编辑整理） -->
       <view wx:if="{{dossier && dossier.resident_voices && dossier.resident_voices.length > 0}}" class="card">
-        <view class="sec-h-in">居住体验调研参考</view>
+        <view class="sec-h-in">{{dossier.voices_are_examples ? '居住情景与预算示例' : '居住体验调研参考'}}</view>
         <view wx:for="{{dossier.resident_voices}}" wx:key="author" class="voice-card">
           <view class="voice-head">
             <text class="voice-author">{{item.author}}</text>
-            <text class="voice-tag">实地调研整理</text>
+            <text class="voice-tag">{{dossier.voices_are_examples ? '预算示例' : '实地调研整理'}}</text>
           </view>
-          <view class="voice-rent">实租参考：{{item.actual_rent}}</view>
+          <view class="voice-rent">{{dossier.voices_are_examples ? '' : '实租参考：'}}{{item.actual_rent}}</view>
           <view class="voice-good">满意：{{item.likes}}</view>
           <view class="voice-bad">槽点：{{item.gripes}}</view>
         </view>

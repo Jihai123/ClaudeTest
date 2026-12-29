@@ -31,7 +31,7 @@ const cities = [...first, ...extra].map(id => {
         heating, jan_avg, jul_avg, annual_avg,
         off_rent_1br: city.rent_seasons?.off_season?.rent_1br ?? '',
         frugal_rent: city.cost_simulator?.tiers?.frugal?.rent ?? 0,
-        tier3_count: city.medical?.tier3_hospitals?.length ?? 0
+        tier3_count: city.medical?.tier3_hospitals?.filter(h => /三级甲等|三甲/.test(h.name)).length ?? 0
     };
 });
 write(path.join(root, 'dossiers-index.json'), {

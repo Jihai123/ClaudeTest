@@ -1,0 +1,358 @@
+{
+  "city_id": 1490,
+  "alias_ids": [
+    951
+  ],
+  "name": "张掖",
+  "province": "甘肃省",
+  "archetype": "河西走廊黑河湿地绿洲古城",
+  "badge": "宜居城市深度决策档案",
+  "one_liner": "七月均温22.4℃，傍晚沿湿地走很舒服。想住满一年，先体验春风扬沙和零下的冬夜。",
+  "rental_portals": {
+    "ke_host": "",
+    "anjuke_host": "https://zhangye.zu.anjuke.com",
+    "city_query": "张掖"
+  },
+  "sea_access": {
+    "can_see_sea": false,
+    "label": "河西走廊黑河湿地绿洲古城（无海）",
+    "best_spots": "张掖国家湿地公园看芦苇水鸟，晴朗时从开阔地远望祁连雪山。"
+  },
+  "rent_seasons": {
+    "off_season": {
+      "months": "10月-次年5月",
+      "rent_1br": "600-950元/月",
+      "rent_2br": "900-1300元/月",
+      "tip": "南大街背街住宅可作看房起点，临街饭铺排烟可能飘进卧室。"
+    },
+    "peak_season": {
+      "months": "6-9月",
+      "rent_1br": "950-1600元/月",
+      "rent_2br": "1300-2100元/月",
+      "tip": "暑期丹霞客流大，问清能否从六月连续租到九月。"
+    },
+    "best_sign_window": "4月底先看窗缝进沙情况，5月谈暑期总价。"
+  },
+  "recommended_compounds": [
+    {
+      "name": "滨河新区电梯盘",
+      "district": "甘州区",
+      "tags": [
+        "甘州区",
+        "日常长住"
+      ],
+      "rent_off": "一居预算约 950元/月",
+      "rent_peak": "旺季一居参考 950-1600元/月",
+      "sea_distance": "内陆无海，张掖国家湿地公园看芦苇水鸟",
+      "nearby_market": "滨河新区底商菜店，大件到新城超市集中购",
+      "pros": "路宽坡少，方便推车",
+      "caveat": "风口高层夜间听窗响"
+    },
+    {
+      "name": "南大街背街住宅",
+      "district": "甘州区",
+      "tags": [
+        "甘州区",
+        "出行便利"
+      ],
+      "rent_off": "一居预算约 700元/月",
+      "rent_peak": "旺季一居参考 950-1600元/月",
+      "sea_distance": "内陆无海，张掖国家湿地公园看芦苇水鸟",
+      "nearby_market": "南大街巷内肉菜摊，顺路买烤饼",
+      "pros": "钟鼓楼周边办事吃饭方便",
+      "caveat": "临街饭铺排烟可能飘进卧室"
+    },
+    {
+      "name": "润泉湖公园周边小区",
+      "district": "甘州区",
+      "tags": [
+        "甘州区",
+        "慢生活"
+      ],
+      "rent_off": "一居预算约 800元/月",
+      "rent_peak": "旺季一居参考 950-1600元/月",
+      "sea_distance": "内陆无海，张掖国家湿地公园看芦苇水鸟",
+      "nearby_market": "润泉湖周围早摊，东街生鲜铺补晚菜",
+      "pros": "绕湖晨练不必坐车",
+      "caveat": "贴水楼栋盛夏查纱窗和蚊虫"
+    }
+  ],
+  "wet_markets": {
+    "markets": [
+      {
+        "name": "甘州市场",
+        "area": "老城",
+        "highlight": "看搓鱼子和牛肉小饭摊位"
+      },
+      {
+        "name": "东街社区菜市",
+        "area": "甘州区",
+        "highlight": "秋天买洋葱、土豆和瓜果"
+      }
+    ],
+    "price_examples": [
+      {
+        "item": "牛肉小饭",
+        "price": "8-12元/碗"
+      },
+      {
+        "item": "搓鱼子",
+        "price": "10-16元/份"
+      },
+      {
+        "item": "洋葱",
+        "price": "1-2元/斤"
+      },
+      {
+        "item": "甜瓜",
+        "price": "2-4元/斤"
+      },
+      {
+        "item": "土豆",
+        "price": "1-2元/斤"
+      }
+    ]
+  },
+  "cost_simulator": {
+    "tiers": {
+      "frugal": {
+        "label": "省钱自煮档（单人）",
+        "rent": 650,
+        "food": 750,
+        "utility": 220,
+        "transport": 120,
+        "misc": 200
+      },
+      "comfort": {
+        "label": "舒适旅居档（单人）",
+        "rent": 950,
+        "food": 1200,
+        "utility": 300,
+        "transport": 220,
+        "misc": 400
+      }
+    },
+    "couple_multiplier": 1.48,
+    "cost_cuts": [
+      {
+        "id": "cut_1",
+        "sacrifice": "选南大街背巷避开景区民宿",
+        "saving_monthly": 180,
+        "detail": "钟鼓楼外围比较居民房和旅游客栈的月价"
+      },
+      {
+        "id": "cut_2",
+        "sacrifice": "东街按斤买当季甜瓜",
+        "saving_monthly": 50,
+        "detail": "单人买小瓜，算上丢弃部分再比整箱价"
+      },
+      {
+        "id": "cut_3",
+        "sacrifice": "看湿地先坐城区公交",
+        "saving_monthly": 60,
+        "detail": "从甘州老城出发先查湿地公园回程班次"
+      },
+      {
+        "id": "cut_4",
+        "sacrifice": "五月前谈好暑期连租价",
+        "saving_monthly": 200,
+        "detail": "约定暑期不拆成日租，押金退还日写清"
+      }
+    ]
+  },
+  "voices_are_examples": true,
+  "resident_voices": [
+    {
+      "author": "滨河避暑夫妻（情景示例）",
+      "actual_rent": "实付月租预算 1250元/月",
+      "likes": "晚饭后在新区走路还能看见远山。",
+      "gripes": "白天太阳晒，去公交站得打伞。"
+    },
+    {
+      "author": "老城独居租客（情景示例）",
+      "actual_rent": "实付月租预算 700元/月",
+      "likes": "南大街买个烤饼配小饭，早饭很省事。",
+      "gripes": "春天风一大窗台就落灰。"
+    },
+    {
+      "author": "润泉湖观鸟客（情景示例）",
+      "actual_rent": "实付月租预算 800元/月",
+      "likes": "早晨绕湖走，夏夜盖薄被就够。",
+      "gripes": "湖畔蚊虫多，没纱窗不敢开窗睡。"
+    }
+  ],
+  "best_for": [
+    "喜欢干爽夏夜的避暑客",
+    "爱观鸟和拍雪山的长住客"
+  ],
+  "not_for": [
+    "对风沙敏感的人",
+    "想在冬天长时间户外散步的人"
+  ],
+  "monthly_calendar": [
+    {
+      "month": 1,
+      "level": "avoid",
+      "temp": "-16~-3℃",
+      "note": "清晨严寒，买菜推迟到午前"
+    },
+    {
+      "month": 2,
+      "level": "avoid",
+      "temp": "-12~2℃",
+      "note": "背阴巷口仍有冰"
+    },
+    {
+      "month": 3,
+      "level": "fair",
+      "temp": "-4~10℃",
+      "note": "关窗挡沙，月底留意停暖"
+    },
+    {
+      "month": 4,
+      "level": "fair",
+      "temp": "3~18℃",
+      "note": "风大时暂停骑车"
+    },
+    {
+      "month": 5,
+      "level": "good",
+      "temp": "8~23℃",
+      "note": "晴天远望祁连山要遮阳"
+    },
+    {
+      "month": 6,
+      "level": "best",
+      "temp": "13~27℃",
+      "note": "湿地草木转绿，夜间仍凉"
+    },
+    {
+      "month": 7,
+      "level": "best",
+      "temp": "16~29℃",
+      "note": "丹霞旺季先谈月租"
+    },
+    {
+      "month": 8,
+      "level": "best",
+      "temp": "14~28℃",
+      "note": "瓜果上市，午后日晒强"
+    },
+    {
+      "month": 9,
+      "level": "best",
+      "temp": "8~23℃",
+      "note": "芦苇转黄，早起观鸟带外套"
+    },
+    {
+      "month": 10,
+      "level": "good",
+      "temp": "1~16℃",
+      "note": "早晚降温快，备厚被"
+    },
+    {
+      "month": 11,
+      "level": "fair",
+      "temp": "-6~7℃",
+      "note": "供暖后室内更干"
+    },
+    {
+      "month": 12,
+      "level": "avoid",
+      "temp": "-13~0℃",
+      "note": "夜间低温检查水管保温"
+    }
+  ],
+  "climate": {
+    "jan_avg": "-9.5℃",
+    "jul_avg": "22.4℃",
+    "annual_avg": "7.5℃",
+    "heating": "有集中供暖（约150天，11月1日-次年3月31日）",
+    "humidity_wind": "河西走廊空气干燥，昼夜温差大",
+    "altitude": "1480米",
+    "air_quality": "春季扬沙时减少户外活动，风口房检查窗框密封"
+  },
+  "living_cost": {
+    "rent_1br_mature": "600-950元/月",
+    "rent_2br_mature": "900-1300元/月",
+    "seasonal_note": "按淡季自煮至舒适档估算，不含医疗与往返大交通。暑期丹霞客流大，问清能否从六月连续租到九月。",
+    "monthly_budget_single": "1940-3070元/月",
+    "monthly_budget_couple": "2871-4544元/月",
+    "utility_note": "有集中供暖（约150天，11月1日-次年3月31日）。"
+  },
+  "medical": {
+    "tier3_hospitals": [
+      {
+        "name": "河西学院附属张掖人民医院（三级甲等综合医院）",
+        "area": "甘州区",
+        "note": "综合急诊和专科复查可先核对西环路院址"
+      },
+      {
+        "name": "张掖市中医医院（三级乙等中医医院）",
+        "area": "甘州区",
+        "note": "中医康复可按疗程安排住宿"
+      }
+    ],
+    "insurance_note": "跨省长住张掖前，向参保地确认异地就医备案要求，再查门诊慢特病和住院联网结算范围。",
+    "referral_note": "复杂病例可咨询转诊兰州大学第一医院，提前安排到站后的接驳和住宿。"
+  },
+  "districts": {
+    "recommended": [
+      {
+        "name": "甘州区 · 滨河新区电梯盘",
+        "why": "路宽坡少，方便推车"
+      },
+      {
+        "name": "甘州区 · 南大街背街住宅",
+        "why": "钟鼓楼周边办事吃饭方便"
+      },
+      {
+        "name": "甘州区 · 润泉湖公园周边小区",
+        "why": "绕湖晨练不必坐车"
+      }
+    ],
+    "avoid": [
+      {
+        "name": "丹霞景区周围客栈",
+        "why": "到甘州复诊距离长"
+      },
+      {
+        "name": "新区孤立高楼",
+        "why": "底商未齐，风沙天买菜不便"
+      }
+    ]
+  },
+  "honest_pros": [
+    "盛夏干爽，夜晚能降温",
+    "城区可兼顾湿地和雪山远景",
+    "淡季租金低，冬天有供暖"
+  ],
+  "honest_cons": [
+    "春季扬沙影响开窗",
+    "海拔1480米，干燥且紫外线强",
+    "冬季寒冷，背阴路面结冰"
+  ],
+  "daily_life": "早上吃碗牛肉小饭，太阳升高前逛完市场。傍晚去湿地带件挡风衣，天黑回新区要先查末班车。",
+  "alternatives": [
+    {
+      "city_id": 1343,
+      "name": "宝鸡",
+      "reason": "想降低海拔又保留集中供暖"
+    },
+    {
+      "city_id": 1048,
+      "name": "六盘水市",
+      "reason": "喜欢湿润凉夏可比较"
+    }
+  ],
+  "sources": [
+    "张掖市卫健委《张掖市中医医院成功晋级三级乙等中医医院》 https://www.zhangye.gov.cn/wjw/dzdt/gzdt/202604/t20260414_1531699.html",
+    "宜居城市整理的气候、交通及租金参考资料。月历为常见温度范围，列车班次以铁路12306为准。",
+    "租金与菜价为预算示例，住户视角为情景演示，未经租约或访谈核验。可在安居客张掖站按片区复核。"
+  ],
+  "transport": {
+    "high_speed_rail": "张掖西站动车往兰州、西宁，购票区分张掖站。",
+    "airport": "张掖甘州机场，淡季先核对航班日期。",
+    "local_transit": "老城步行方便，滨河新区要看公交末班车。"
+  }
+}

@@ -20,7 +20,7 @@ function legacy() {
 
 function loadIndex() {
   if (!catalog) {
-    catalog = read('/data/dossiers-index.json?v=20261229-top80').then(index => {
+    catalog = read('/data/dossiers-index.json?v=20261229-top90').then(index => {
       if (!Array.isArray(index.cities) || !index.cities.length) throw new Error('Invalid dossier index')
       return index
     }).catch(() => {
@@ -40,7 +40,7 @@ function loadCity(id) {
     if (!index.alias_map) return findLegacy(index, id)
     const canonicalId = index.alias_map[String(id)] || id
     if (!index.cities.some(c => c.city_id === canonicalId)) return null
-    return read(`/data/dossiers/${canonicalId}.json?v=20261229-top80`).then(city => {
+    return read(`/data/dossiers/${canonicalId}.json?v=20261229-top90`).then(city => {
       if (city.city_id !== canonicalId) throw new Error('Invalid dossier')
       return city
     }).catch(() => legacy().then(data => findLegacy(data, id)))

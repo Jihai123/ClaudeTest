@@ -1,0 +1,363 @@
+{
+  "city_id": 1343,
+  "alias_ids": [
+    970
+  ],
+  "name": "宝鸡",
+  "province": "陕西省",
+  "archetype": "秦岭北麓渭河谷地慢城",
+  "badge": "宜居城市深度决策档案",
+  "one_liner": "经二路适合把看病买菜放在同一趟，爱沿河走路可以往石鼓山脚找。南站坐高铁到西安北约1小时。",
+  "rental_portals": {
+    "ke_host": "https://baoji.zu.ke.com",
+    "anjuke_host": "https://baoji.zu.anjuke.com",
+    "city_query": "宝鸡"
+  },
+  "sea_access": {
+    "can_see_sea": false,
+    "label": "秦岭北麓渭河谷地慢城（无海）",
+    "best_spots": "渭河十里生态公园适合日常散步，茵香河一带可远眺秦岭。"
+  },
+  "rent_seasons": {
+    "off_season": {
+      "months": "11月-次年3月",
+      "rent_1br": "650-1000元/月",
+      "rent_2br": "950-1450元/月",
+      "tip": "经二路成熟住宅可作看房起点，旧楼加装电梯可能停在半层。"
+    },
+    "peak_season": {
+      "months": "4-10月",
+      "rent_1br": "800-1200元/月",
+      "rent_2br": "1100-1650元/月",
+      "tip": "南站周边先分清酒店式公寓与居民楼的水电单价。"
+    },
+    "best_sign_window": "11月中旬试暖后再决定是否签整年。"
+  },
+  "recommended_compounds": [
+    {
+      "name": "和谐路电梯社区",
+      "district": "高新区",
+      "tags": [
+        "高新区",
+        "日常长住"
+      ],
+      "rent_off": "一居预算约 1000元/月",
+      "rent_peak": "旺季一居参考 800-1200元/月",
+      "sea_distance": "内陆无海，渭河十里生态公园适合日常散步",
+      "nearby_market": "和谐路社区生鲜店，周末去高新大道商超",
+      "pros": "南站探亲接送方便",
+      "caveat": "靠铁路的楼栋要听早班车噪声"
+    },
+    {
+      "name": "经二路成熟住宅",
+      "district": "渭滨区",
+      "tags": [
+        "渭滨区",
+        "出行便利"
+      ],
+      "rent_off": "一居预算约 750元/月",
+      "rent_peak": "旺季一居参考 800-1200元/月",
+      "sea_distance": "内陆无海，渭河十里生态公园适合日常散步",
+      "nearby_market": "经二路背街菜摊搭配开元商圈超市",
+      "pros": "老街面馆多，去市人民医院少绕路",
+      "caveat": "旧楼加装电梯可能停在半层"
+    },
+    {
+      "name": "石鼓山脚电梯盘",
+      "district": "渭滨区",
+      "tags": [
+        "渭滨区",
+        "慢生活"
+      ],
+      "rent_off": "一居预算约 850元/月",
+      "rent_peak": "旺季一居参考 800-1200元/月",
+      "sea_distance": "内陆无海，渭河十里生态公园适合日常散步",
+      "nearby_market": "石鼓路果蔬铺，沿河散步前买好晚饭食材",
+      "pros": "步行可接河滨步道",
+      "caveat": "山脚入口和山腰楼栋高差大"
+    }
+  ],
+  "wet_markets": {
+    "markets": [
+      {
+        "name": "经二路周边菜市",
+        "area": "渭滨区",
+        "highlight": "买擀面皮和油泼辣子分开装"
+      },
+      {
+        "name": "高新大道社区菜场",
+        "area": "高新区",
+        "highlight": "比较西府苹果和当季桃子"
+      }
+    ],
+    "price_examples": [
+      {
+        "item": "擀面皮",
+        "price": "5-8元/份"
+      },
+      {
+        "item": "臊子面",
+        "price": "8-13元/碗"
+      },
+      {
+        "item": "苹果",
+        "price": "3-5元/斤"
+      },
+      {
+        "item": "芹菜",
+        "price": "2-4元/斤"
+      },
+      {
+        "item": "豆腐",
+        "price": "2-3元/斤"
+      }
+    ]
+  },
+  "cost_simulator": {
+    "tiers": {
+      "frugal": {
+        "label": "省钱自煮档（单人）",
+        "rent": 700,
+        "food": 720,
+        "utility": 210,
+        "transport": 110,
+        "misc": 200
+      },
+      "comfort": {
+        "label": "舒适旅居档（单人）",
+        "rent": 1000,
+        "food": 1170,
+        "utility": 290,
+        "transport": 210,
+        "misc": 400
+      }
+    },
+    "couple_multiplier": 1.48,
+    "cost_cuts": [
+      {
+        "id": "cut_1",
+        "sacrifice": "经二路选背街带电梯住宅",
+        "saving_monthly": 120,
+        "detail": "多走一个路口，省下经二路正街租金"
+      },
+      {
+        "id": "cut_2",
+        "sacrifice": "早市买西府时令果",
+        "saving_monthly": 60,
+        "detail": "按人数买散装苹果，整箱便宜但容易放坏"
+      },
+      {
+        "id": "cut_3",
+        "sacrifice": "住同岸少跨桥打车",
+        "saving_monthly": 70,
+        "detail": "常去市人民医院就住渭滨，减少过桥次数"
+      },
+      {
+        "id": "cut_4",
+        "sacrifice": "南站附近避开按日计价公寓",
+        "saving_monthly": 130,
+        "detail": "同一周对比和谐路住宅和站前短住公寓的月总价"
+      }
+    ]
+  },
+  "voices_are_examples": true,
+  "resident_voices": [
+    {
+      "author": "高新区探亲夫妇（情景示例）",
+      "actual_rent": "实付月租预算 1000元/月",
+      "likes": "孩子坐高铁来，和谐路接站方便。",
+      "gripes": "临轨那间小卧室清早有点吵。"
+    },
+    {
+      "author": "渭滨区退休职工（情景示例）",
+      "actual_rent": "实付月租预算 750元/月",
+      "likes": "经二路看完眼科就能吃碗臊子面。",
+      "gripes": "老楼电梯在两层之间，拖车不好提。"
+    },
+    {
+      "author": "沿河散步客（情景示例）",
+      "actual_rent": "实付月租预算 850元/月",
+      "likes": "石鼓山下走到河边不用开车。",
+      "gripes": "雨后桥下绕行，要多走一段。"
+    }
+  ],
+  "best_for": [
+    "常去西安探亲的退休夫妇",
+    "爱吃面食和滨河散步的人"
+  ],
+  "not_for": [
+    "每天跨城东西两端通勤的人",
+    "只接受平坦新街区的人"
+  ],
+  "monthly_calendar": [
+    {
+      "month": 1,
+      "level": "fair",
+      "temp": "-4~5℃",
+      "note": "河风冷，选内院晒太阳"
+    },
+    {
+      "month": 2,
+      "level": "fair",
+      "temp": "-1~9℃",
+      "note": "元宵前后经二路人多"
+    },
+    {
+      "month": 3,
+      "level": "good",
+      "temp": "4~15℃",
+      "note": "停暖后夜里加被"
+    },
+    {
+      "month": 4,
+      "level": "best",
+      "temp": "9~21℃",
+      "note": "石鼓山踏青趁晴天"
+    },
+    {
+      "month": 5,
+      "level": "best",
+      "temp": "14~25℃",
+      "note": "渭河慢走带遮阳帽"
+    },
+    {
+      "month": 6,
+      "level": "good",
+      "temp": "18~30℃",
+      "note": "午后炎热改早市采购"
+    },
+    {
+      "month": 7,
+      "level": "fair",
+      "temp": "21~30℃",
+      "note": "伏天检查空调排水"
+    },
+    {
+      "month": 8,
+      "level": "good",
+      "temp": "20~29℃",
+      "note": "山区阵雨时避开沟道"
+    },
+    {
+      "month": 9,
+      "level": "good",
+      "temp": "15~24℃",
+      "note": "秋雨时备防滑鞋"
+    },
+    {
+      "month": 10,
+      "level": "best",
+      "temp": "9~19℃",
+      "note": "秦岭秋色好，错峰上山"
+    },
+    {
+      "month": 11,
+      "level": "good",
+      "temp": "3~12℃",
+      "note": "月中检查供热管道"
+    },
+    {
+      "month": 12,
+      "level": "fair",
+      "temp": "-3~7℃",
+      "note": "早霜天避开湿滑桥面"
+    }
+  ],
+  "climate": {
+    "jan_avg": "0.1℃",
+    "jul_avg": "25.2℃",
+    "annual_avg": "13.0℃",
+    "heating": "有集中供暖（约120天，11月15日-次年3月15日）",
+    "humidity_wind": "渭河谷地早晚有风，秦岭北麓夏季有阵雨",
+    "altitude": "600米",
+    "air_quality": "冬日谷地静风时看空气预报，临路住宅留意扬尘"
+  },
+  "living_cost": {
+    "rent_1br_mature": "650-1000元/月",
+    "rent_2br_mature": "950-1450元/月",
+    "seasonal_note": "按淡季自煮至舒适档估算，不含医疗与往返大交通。南站周边先分清酒店式公寓与居民楼的水电单价。",
+    "monthly_budget_single": "1940-3070元/月",
+    "monthly_budget_couple": "2871-4544元/月",
+    "utility_note": "有集中供暖（约120天，11月15日-次年3月15日）。"
+  },
+  "medical": {
+    "tier3_hospitals": [
+      {
+        "name": "宝鸡市中心医院（三级甲等综合医院）",
+        "area": "渭滨区",
+        "note": "姜谭路方向复诊可选同岸住宅"
+      },
+      {
+        "name": "宝鸡市人民医院（三级甲等综合医院）",
+        "area": "渭滨区",
+        "note": "经二路中段，眼科复查方便"
+      },
+      {
+        "name": "宝鸡市中医医院（三级甲等中医医院）",
+        "area": "金台区",
+        "note": "骨伤康复先确认治疗院区"
+      }
+    ],
+    "insurance_note": "跨省长住宝鸡前，向参保地确认异地就医备案要求，再查门诊慢特病和住院联网结算范围。",
+    "referral_note": "需省级专科时可约西安交大一附院，西安北站下车后还要穿城。"
+  },
+  "districts": {
+    "recommended": [
+      {
+        "name": "高新区 · 和谐路电梯社区",
+        "why": "南站探亲接送方便"
+      },
+      {
+        "name": "渭滨区 · 经二路成熟住宅",
+        "why": "老街面馆多，去市人民医院少绕路"
+      },
+      {
+        "name": "渭滨区 · 石鼓山脚电梯盘",
+        "why": "步行可接河滨步道"
+      }
+    ],
+    "avoid": [
+      {
+        "name": "西端货运道路旁住宅",
+        "why": "货车早晚经过影响睡眠"
+      },
+      {
+        "name": "茵香河深处度假院落",
+        "why": "不开车买菜就诊都费时"
+      }
+    ]
+  },
+  "honest_pros": [
+    "一居月租千元内有选择",
+    "渭河两岸有连续散步空间",
+    "本地综合医院多，去西安也方便"
+  ],
+  "honest_cons": [
+    "城市狭长，住西端去南站耗时",
+    "盛夏谷地午后仍热",
+    "老城区停车难，楼梯房较多"
+  ],
+  "daily_life": "早饭来份擀面皮配豆花，中午在经二路办完事，傍晚再去河边。雨天试走桥下通道，看看有没有平缓的替代路线。",
+  "alternatives": [
+    {
+      "city_id": 1238,
+      "name": "西安",
+      "reason": "需要更多专科和地铁线路"
+    },
+    {
+      "city_id": 1420,
+      "name": "汉中",
+      "reason": "更喜欢秦岭南边湿润的冬天"
+    }
+  ],
+  "sources": [
+    "宝鸡市政府《宝鸡市人民医院》 https://www.baoji.gov.cn/col9816/col9817/ggqsydw/wsjk/202412/t20241213_905359.html",
+    "宜居城市整理的气候、交通及租金参考资料。月历为常见温度范围，列车班次以铁路12306为准。",
+    "租金与菜价为预算示例，住户视角为情景演示，未经租约或访谈核验。可在安居客宝鸡站按片区复核。"
+  ],
+  "transport": {
+    "high_speed_rail": "宝鸡南站高铁约1小时直达西安北站。",
+    "airport": "西安咸阳国际机场，先到西安北再换地铁。",
+    "local_transit": "城区沿河东西伸展，住同一岸可少绕跨河桥。"
+  }
+}

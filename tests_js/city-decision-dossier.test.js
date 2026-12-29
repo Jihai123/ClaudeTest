@@ -6,11 +6,11 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 
-test('dossiers-index.json and all 80 per-city dossiers pass strict decision-grade validation', async () => {
+test('dossiers-index.json and all 90 per-city dossiers pass strict decision-grade validation', async () => {
   const indexPath = path.join(root, 'public', 'data', 'dossiers-index.json');
   const idx = JSON.parse(fs.readFileSync(indexPath, 'utf8'));
   assert.ok(Array.isArray(idx.cities));
-  assert.ok(idx.cities.length >= 80, `expected at least 80 dossiers, got ${idx.cities.length}`);
+  assert.ok(idx.cities.length >= 90, `expected at least 90 dossiers, got ${idx.cities.length}`);
   assert.equal(idx.count, idx.cities.length);
 
   // Also ensure backward-compatible Top 30 file remains intact for WeChat MP v2.1.0
@@ -30,7 +30,8 @@ test('dossiers-index.json and all 80 per-city dossiers pass strict decision-grad
 
     assert.equal(c.monthly_calendar.length, 12, `city ${c.name} must have 12-month calendar`);
     assert.ok(c.monthly_calendar.every(m => Number.isInteger(m.month) && m.month >= 1 && m.month <= 12), `city ${c.name} invalid calendar months`);
-    assert.ok(c.medical && c.medical.tier3_hospitals.length >= 1, `city ${c.name} must list named tier-3 hospitals`);
+    assert.ok(c.medical && c.medical.tier3_hospitals.length >= 1, `city ${c.name} must list local hospitals`);
+    assert.ok(c.cost_simulator.tiers.frugal.rent >= 500, `invalid frugal rent for ${c.name}`);
     assert.ok(c.districts && c.districts.recommended.length >= 2, `city ${c.name} must list >=2 recommended districts`);
     assert.ok(c.districts && c.districts.avoid.length >= 2, `city ${c.name} must list >=2 districts to avoid`);
     assert.ok(c.honest_pros.length >= 3 && c.honest_cons.length >= 3, `city ${c.name} must list 3 pros & 3 cons`);
@@ -51,7 +52,24 @@ test('dossiers-index.json and all 80 per-city dossiers pass strict decision-grad
     assert.ok(c.transport && c.transport.high_speed_rail && c.transport.airport && c.transport.local_transit, `city ${c.name} missing transport`);
   }
 
-  // Runtime render test: execute real renderCityDecisionDossier() for every single one of the 80 cities
+  for (const id of [1238, 1502, 1343, 1490, 1418, 1400, 1117, 1025, 1012, 1070]) {
+    assert.ok(seenIds.has(id), `missing expected city_id=${id}`);
+    const city = JSON.parse(fs.readFileSync(path.join(root, 'public/data/dossiers', id + '.json'), 'utf8'));
+    for (const key of ['nearby_market', 'caveat']) {
+      const values = city.recommended_compounds.map(c => c[key]?.trim());
+      assert.ok(values.every(Boolean) && new Set(values).size === values.length, `${id} needs distinct ${key}`);
+    }
+    assert.ok(city.wet_markets.price_examples.length >= 5);
+    assert.deepEqual(city.monthly_calendar.map(m => m.month), Array.from({ length: 12 }, (_, i) => i + 1));
+  }
+  assert.equal(idx.alias_map['897'], 1502);
+  assert.equal(idx.alias_map['970'], 1343);
+  assert.equal(idx.alias_map['951'], 1490);
+  assert.equal(idx.alias_map['1111'], 1418);
+  assert.equal(idx.alias_map['1003'], 1400);
+  assert.equal(idx.cities.find(c => c.city_id === 1025).tier3_count, 0);
+
+  // Runtime render test: execute real renderCityDecisionDossier() for every single one of the 90 cities
   const webJs = fs.readFileSync(path.join(root, 'public', 'js', 'city-detail-dossier.js'), 'utf8');
   const makeEl = () => ({
     style: {},

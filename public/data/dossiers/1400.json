@@ -1,0 +1,358 @@
+{
+  "city_id": 1400,
+  "alias_ids": [
+    1003
+  ],
+  "name": "衢州",
+  "province": "浙江省",
+  "archetype": "浙西钱塘江源头生态古城",
+  "badge": "宜居城市深度决策档案",
+  "one_liner": "信安湖边能走十里绿道，水亭门外能买早餐。选长租房时，冬季制热和梅雨天晾衣条件都值得实测。",
+  "rental_portals": {
+    "ke_host": "https://quzhou.zu.ke.com",
+    "anjuke_host": "https://quzhou.zu.anjuke.com",
+    "city_query": "衢州"
+  },
+  "sea_access": {
+    "can_see_sea": false,
+    "label": "浙西钱塘江源头生态古城（无海）",
+    "best_spots": "衢江与信安湖十里滨水绿道适合骑行慢走，从水亭门看江面晚霞。"
+  },
+  "rent_seasons": {
+    "off_season": {
+      "months": "11月-次年2月",
+      "rent_1br": "800-1250元/月",
+      "rent_2br": "1250-1800元/月",
+      "tip": "南湖周边成熟小区可作看房起点，旧房窗框漏风，冬天制热耗电。"
+    },
+    "peak_season": {
+      "months": "3-10月",
+      "rent_1br": "1000-1500元/月",
+      "rent_2br": "1500-2100元/月",
+      "tip": "节假日水亭门短租波动大，年租要写清续租价。"
+    },
+    "best_sign_window": "12月阴雨天试住南湖片区，重点看制热和晾衣。"
+  },
+  "recommended_compounds": [
+    {
+      "name": "西区智慧新城电梯住宅",
+      "district": "柯城区",
+      "tags": [
+        "柯城区",
+        "日常长住"
+      ],
+      "rent_off": "一居预算约 1250元/月",
+      "rent_peak": "旺季一居参考 1000-1500元/月",
+      "sea_distance": "内陆无海，衢江与信安湖十里滨水绿道适合骑行慢走",
+      "nearby_market": "西区社区生鲜店，周末到新城商超囤米面",
+      "pros": "去四省边际中心医院方便",
+      "caveat": "新组团楼间距大，走到公交站可能缺遮阴"
+    },
+    {
+      "name": "南湖周边成熟小区",
+      "district": "柯城区",
+      "tags": [
+        "柯城区",
+        "出行便利"
+      ],
+      "rent_off": "一居预算约 900元/月",
+      "rent_peak": "旺季一居参考 1000-1500元/月",
+      "sea_distance": "内陆无海，衢江与信安湖十里滨水绿道适合骑行慢走",
+      "nearby_market": "南湖附近菜场买鱼，巷口豆制品摊补菜",
+      "pros": "老城办事和吃早餐都近",
+      "caveat": "旧房窗框漏风，冬天制热耗电"
+    },
+    {
+      "name": "水亭门外围住宅",
+      "district": "柯城区",
+      "tags": [
+        "柯城区",
+        "慢生活"
+      ],
+      "rent_off": "一居预算约 1100元/月",
+      "rent_peak": "旺季一居参考 1000-1500元/月",
+      "sea_distance": "内陆无海，衢江与信安湖十里滨水绿道适合骑行慢走",
+      "nearby_market": "水亭门外居民街早摊，避开景区特产店",
+      "pros": "散步就能看古街和江景",
+      "caveat": "节假日夜游散场时巷口叫车难"
+    }
+  ],
+  "wet_markets": {
+    "markets": [
+      {
+        "name": "南湖片区菜市",
+        "area": "柯城区",
+        "highlight": "早上比较河鱼和时蔬"
+      },
+      {
+        "name": "松园农贸市场",
+        "area": "柯城区",
+        "highlight": "买豆腐和当季柑橘，卤味先问辣度"
+      }
+    ],
+    "price_examples": [
+      {
+        "item": "三头一掌之鸭头",
+        "price": "8-14元/个"
+      },
+      {
+        "item": "烤饼",
+        "price": "2-5元/个"
+      },
+      {
+        "item": "椪柑",
+        "price": "2-5元/斤"
+      },
+      {
+        "item": "鲫鱼",
+        "price": "10-16元/斤"
+      },
+      {
+        "item": "青菜",
+        "price": "2-4元/斤"
+      }
+    ]
+  },
+  "cost_simulator": {
+    "tiers": {
+      "frugal": {
+        "label": "省钱自煮档（单人）",
+        "rent": 850,
+        "food": 850,
+        "utility": 250,
+        "transport": 130,
+        "misc": 200
+      },
+      "comfort": {
+        "label": "舒适旅居档（单人）",
+        "rent": 1250,
+        "food": 1300,
+        "utility": 330,
+        "transport": 230,
+        "misc": 400
+      }
+    },
+    "couple_multiplier": 1.48,
+    "cost_cuts": [
+      {
+        "id": "cut_1",
+        "sacrifice": "水亭门外两条街找年租房",
+        "saving_monthly": 180,
+        "detail": "绕开夜游主街，步行仍能到江边"
+      },
+      {
+        "id": "cut_2",
+        "sacrifice": "松园买当季柑橘",
+        "saving_monthly": 60,
+        "detail": "分次买小果，避免梅雨前囤积水果"
+      },
+      {
+        "id": "cut_3",
+        "sacrifice": "过江办事避开高峰坐公交",
+        "saving_monthly": 70,
+        "detail": "从西区进老城把采购和探亲放在同一天"
+      },
+      {
+        "id": "cut_4",
+        "sacrifice": "南湖选有晾晒阳台的南向房",
+        "saving_monthly": 80,
+        "detail": "冬天能晒到太阳，减少空调长时间制热"
+      }
+    ]
+  },
+  "voices_are_examples": true,
+  "resident_voices": [
+    {
+      "author": "西区陪护家属（情景示例）",
+      "actual_rent": "实付月租预算 1250元/月",
+      "likes": "复查完很快能回家做午饭。",
+      "gripes": "夏天从站牌到单元门那段路太晒。"
+    },
+    {
+      "author": "南湖老两口（情景示例）",
+      "actual_rent": "实付月租预算 900元/月",
+      "likes": "一早买鱼再带几个烤饼，附近店都熟了。",
+      "gripes": "六月衣服晾不干，要给除湿留电费。"
+    },
+    {
+      "author": "水亭门短住客（情景示例）",
+      "actual_rent": "实付月租预算 1300元/月",
+      "likes": "晚上去江边拍灯影，回住处几条巷子。",
+      "gripes": "兔头提前卤好，临时说少辣也来不及。"
+    }
+  ],
+  "best_for": [
+    "江浙沪常回家探亲的人",
+    "喜欢古街骑行和辣味小吃的人"
+  ],
+  "not_for": [
+    "靠自然通风过夏的人",
+    "冬季离不开集中供暖的人"
+  ],
+  "monthly_calendar": [
+    {
+      "month": 1,
+      "level": "fair",
+      "temp": "2~9℃",
+      "note": "冷雨天试空调制热"
+    },
+    {
+      "month": 2,
+      "level": "fair",
+      "temp": "4~12℃",
+      "note": "春节古街热闹注意限行"
+    },
+    {
+      "month": 3,
+      "level": "good",
+      "temp": "8~17℃",
+      "note": "江边风凉备薄外套"
+    },
+    {
+      "month": 4,
+      "level": "best",
+      "temp": "13~23℃",
+      "note": "信安湖骑行趁晴天"
+    },
+    {
+      "month": 5,
+      "level": "good",
+      "temp": "18~28℃",
+      "note": "午间渐热改清晨走路"
+    },
+    {
+      "month": 6,
+      "level": "fair",
+      "temp": "22~30℃",
+      "note": "梅雨季检查衣柜背板"
+    },
+    {
+      "month": 7,
+      "level": "avoid",
+      "temp": "25~34℃",
+      "note": "出梅后酷热避开西晒"
+    },
+    {
+      "month": 8,
+      "level": "avoid",
+      "temp": "25~34℃",
+      "note": "雷阵雨前收好阳台衣物"
+    },
+    {
+      "month": 9,
+      "level": "good",
+      "temp": "21~29℃",
+      "note": "入秋仍有暑气"
+    },
+    {
+      "month": 10,
+      "level": "best",
+      "temp": "15~24℃",
+      "note": "国庆后水亭门适合慢逛"
+    },
+    {
+      "month": 11,
+      "level": "good",
+      "temp": "9~18℃",
+      "note": "椪柑上市，夜凉加衣"
+    },
+    {
+      "month": 12,
+      "level": "fair",
+      "temp": "4~12℃",
+      "note": "湿冷天留意浴室取暖"
+    }
+  ],
+  "climate": {
+    "jan_avg": "5.6℃",
+    "jul_avg": "28.8℃",
+    "annual_avg": "17.5℃",
+    "heating": "无集中供暖（冬湿冷，建议选南向次新盘配空调或地暖）",
+    "humidity_wind": "六月梅雨绵长，出梅后盆地闷热",
+    "altitude": "65米",
+    "air_quality": "信安湖雾天能见度低，静风时关注空气预报"
+  },
+  "living_cost": {
+    "rent_1br_mature": "800-1250元/月",
+    "rent_2br_mature": "1250-1800元/月",
+    "seasonal_note": "按淡季自煮至舒适档估算，不含医疗与往返大交通。节假日水亭门短租波动大，年租要写清续租价。",
+    "monthly_budget_single": "2280-3510元/月",
+    "monthly_budget_couple": "3374-5195元/月",
+    "utility_note": "无集中供暖（冬湿冷，建议选南向次新盘配空调或地暖）。"
+  },
+  "medical": {
+    "tier3_hospitals": [
+      {
+        "name": "衢州市人民医院（三级甲等综合医院）",
+        "area": "柯城区",
+        "note": "挂号认准四省边际中心医院的院址"
+      },
+      {
+        "name": "衢州市中医医院（三级甲等中医医院）",
+        "area": "柯城区",
+        "note": "康复和中医门诊先核对出诊日期"
+      }
+    ],
+    "insurance_note": "跨省长住衢州前，向参保地确认异地就医备案要求，再查门诊慢特病和住院联网结算范围。",
+    "referral_note": "跨市专科可预约杭州浙大一院或浙大二院，注意多院区分布。"
+  },
+  "districts": {
+    "recommended": [
+      {
+        "name": "柯城区 · 西区智慧新城电梯住宅",
+        "why": "去四省边际中心医院方便"
+      },
+      {
+        "name": "柯城区 · 南湖周边成熟小区",
+        "why": "老城办事和吃早餐都近"
+      },
+      {
+        "name": "柯城区 · 水亭门外围住宅",
+        "why": "散步就能看古街和江景"
+      }
+    ],
+    "avoid": [
+      {
+        "name": "古街临街民宿",
+        "why": "周末短住客多，隔音差"
+      },
+      {
+        "name": "背阴江景一楼",
+        "why": "梅雨天地面返潮，晾晒困难"
+      }
+    ]
+  },
+  "honest_pros": [
+    "高铁往杭州上海方便",
+    "江边绿道与古城步行可串联",
+    "西区有综合医院和电梯新房"
+  ],
+  "honest_cons": [
+    "伏天高温持续，空调费明显",
+    "六月梅雨潮，冬天湿冷",
+    "本地菜偏辣，鸭头兔头等熟食常提前卤好"
+  ],
+  "daily_life": "早餐买个烤饼沿南湖走，怕辣可直接问有没有不放辣的馅。傍晚从水亭门往江边散步，雨后石阶湿滑可改走平路。",
+  "alternatives": [
+    {
+      "city_id": 1428,
+      "name": "丽水",
+      "reason": "想住在山水相间的瓯江边"
+    },
+    {
+      "city_id": 1299,
+      "name": "湖州",
+      "reason": "需要更频繁往返上海"
+    }
+  ],
+  "sources": [
+    "衢州市人民医院《医院介绍》 https://www.qzhospital.com/about.aspx?id=12006&menuid=17",
+    "宜居城市整理的气候、交通及租金参考资料。月历为常见温度范围，列车班次以铁路12306为准。",
+    "租金与菜价为预算示例，住户视角为情景演示，未经租约或访谈核验。可在安居客衢州站按片区复核。"
+  ],
+  "transport": {
+    "high_speed_rail": "衢州站高铁约1小时直达杭州东、约2小时达上海虹桥，依车次而定。",
+    "airport": "衢州机场靠近城区，长途也可经杭州中转。",
+    "local_transit": "城西往老城要过江，常去医院尽量选公交直达的小区。"
+  }
+}

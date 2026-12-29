@@ -207,9 +207,9 @@
                     if (!d) return '空气参考分 ' + esc(Number(c.air_quality || 0).toFixed(1));
                     return esc(d.climate.altitude.split('（')[0]) + '<br><span style="font-size:.78rem;color:#475569;">' + esc(d.climate.air_quality) + '</span>';
                 }),
-                row('🏥 实名三甲医院', function (c, d) {
+                row('🏥 本地医院与等级', function (c, d) {
                     if (!d || !d.medical || !d.medical.tier3_hospitals) return '医疗参考分 ' + esc(Number(c.medical_facilities || 0).toFixed(1));
-                    return d.medical.tier3_hospitals.slice(0, 3).map(function (h) { return '• ' + esc(h.name.split('（')[0]); }).join('<br>')
+                    return d.medical.tier3_hospitals.slice(0, 3).map(function (h) { return '• ' + esc(h.name); }).join('<br>')
                         + '<div style="font-size:.76rem;color:#475569;margin-top:4px;">' + esc(d.medical.referral_note) + '</div>';
                 }),
                 row('🥬 菜场与物价', function (c, d) {
@@ -250,7 +250,7 @@
                 + '<div class="cmp-matrix-wrap">'
                 + '  <div class="cmp-matrix-head">'
                 + '    <h3>⚖️ 待选城市核心指标对比</h3>'
-                + '    <p>横向对比环境、气候供暖、淡旺季租金、月花费、菜场物价、看海条件、三甲医院与劝退点</p>'
+                + '    <p>横向对比环境、气候供暖、淡旺季租金、月花费、菜场物价、看海条件、本地医院与劝退点</p>'
                 + '  </div>'
                 + '  <div class="cmp-table-scroll"><table class="cmp-table"><thead><tr>' + headers + '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>'
                 + (rentalCols ? '<div style="margin-top:22px;"><h3 style="font-size:1.12rem;font-weight:800;color:#0f172a;margin:0 0 4px;">🏠 推荐小区实时在租直达</h3><p style="font-size:.82rem;color:#64748b;margin:0;">直接跳转贝壳或安居客查看对应小区当前在租套数与实时挂牌价</p><div class="cmp-rental-grid">' + rentalCols + '</div></div>' : '')

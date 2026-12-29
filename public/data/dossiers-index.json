@@ -1,18 +1,22 @@
 {
   "version": "2.2",
   "updated_at": "2026-12-29",
-  "count": 80,
+  "count": 90,
   "alias_map": {
+    "897": 1502,
     "899": 1501,
     "903": 1407,
     "919": 1381,
     "922": 1316,
     "924": 1479,
     "926": 1318,
+    "951": 1490,
     "968": 1420,
+    "970": 1343,
     "976": 1283,
     "998": 1299,
     "1002": 1428,
+    "1003": 1400,
     "1010": 1401,
     "1018": 1475,
     "1036": 1328,
@@ -28,6 +32,7 @@
     "1095": 1264,
     "1097": 1352,
     "1105": 1447,
+    "1111": 1418,
     "1290": 1087,
     "1311": 1100,
     "1337": 1106,
@@ -150,7 +155,7 @@
       "annual_avg": "13.2℃",
       "off_rent_1br": "¥850–1,300/月",
       "frugal_rent": 950,
-      "tier3_count": 3
+      "tier3_count": 2
     },
     {
       "city_id": 1401,
@@ -348,7 +353,7 @@
       "annual_avg": "24.2℃",
       "off_rent_1br": "¥900–1,500/月",
       "frugal_rent": 1400,
-      "tier3_count": 1
+      "tier3_count": 0
     },
     {
       "city_id": 6,
@@ -412,7 +417,7 @@
       "annual_avg": "22.5℃",
       "off_rent_1br": "¥750–1,200/月",
       "frugal_rent": 1400,
-      "tier3_count": 2
+      "tier3_count": 1
     },
     {
       "city_id": 1265,
@@ -446,7 +451,7 @@
       "annual_avg": "13.0℃",
       "off_rent_1br": "¥600–1,000/月",
       "frugal_rent": 1000,
-      "tier3_count": 2
+      "tier3_count": 1
     },
     {
       "city_id": 1,
@@ -592,7 +597,7 @@
       "annual_avg": "12.3℃",
       "off_rent_1br": "450-800元/月",
       "frugal_rent": 650,
-      "tier3_count": 2
+      "tier3_count": 0
     },
     {
       "city_id": 982,
@@ -608,7 +613,7 @@
       "annual_avg": "12.0℃",
       "off_rent_1br": "800-1200元/月",
       "frugal_rent": 850,
-      "tier3_count": 2
+      "tier3_count": 1
     },
     {
       "city_id": 985,
@@ -624,6 +629,22 @@
       "annual_avg": "12.4℃",
       "off_rent_1br": "550-900元/月",
       "frugal_rent": 700,
+      "tier3_count": 0
+    },
+    {
+      "city_id": 1012,
+      "alias_ids": [],
+      "name": "个旧市",
+      "province": "云南",
+      "archetype": "滇南高原金湖山城",
+      "one_liner": "绕金湖走路轻松，从湖边拐进山巷却可能连爬几段坡。月租六百元上下找房，先看楼下到菜场是不是平路。",
+      "can_see_sea": false,
+      "heating": "无集中供暖（冬暖夏凉，全年几乎不用空调与暖气）",
+      "jan_avg": "10.5℃",
+      "jul_avg": "21.0℃",
+      "annual_avg": "16.4℃",
+      "off_rent_1br": "550-900元/月",
+      "frugal_rent": 600,
       "tier3_count": 2
     },
     {
@@ -640,7 +661,7 @@
       "annual_avg": "18.5℃",
       "off_rent_1br": "650-1000元/月",
       "frugal_rent": 750,
-      "tier3_count": 2
+      "tier3_count": 0
     },
     {
       "city_id": 1019,
@@ -656,6 +677,54 @@
       "annual_avg": "15.1℃",
       "off_rent_1br": "1100-1800元/月",
       "frugal_rent": 1150,
+      "tier3_count": 0
+    },
+    {
+      "city_id": 1025,
+      "alias_ids": [],
+      "name": "澄江市",
+      "province": "云南",
+      "archetype": "抚仙湖北岸高原深水湖城",
+      "one_liner": "住凤麓买菜看病方便，住广龙或月亮湾外围能多看几次湖上晨光。长住前先试一次从湖边赶早班门诊。",
+      "can_see_sea": false,
+      "heating": "无集中供暖（冬日白天阳光18℃+暖和，早晚温差大需保暖）",
+      "jan_avg": "9.5℃",
+      "jul_avg": "21.5℃",
+      "annual_avg": "16.0℃",
+      "off_rent_1br": "900-1450元/月",
+      "frugal_rent": 900,
+      "tier3_count": 0
+    },
+    {
+      "city_id": 1070,
+      "alias_ids": [],
+      "name": "利川市",
+      "province": "湖北",
+      "archetype": "鄂西清江高地避暑山城",
+      "one_liner": "七八月短租一居要1800-3000元/月。都亭、东城买菜看病稳，谋道镇苏马荡海拔更高更凉，旺季拥挤、淡季近乎空城，医疗弱于城区。",
+      "can_see_sea": false,
+      "heating": "无全市集中供暖（冬季湿冷多雨雪，主打6-9月清凉避暑旅居）",
+      "jan_avg": "2.0℃",
+      "jul_avg": "22.8℃",
+      "annual_avg": "13.0℃",
+      "off_rent_1br": "650-1050元/月",
+      "frugal_rent": 700,
+      "tier3_count": 1
+    },
+    {
+      "city_id": 1117,
+      "alias_ids": [],
+      "name": "儋州市",
+      "province": "海南",
+      "archetype": "海南西线暖冬双城生活",
+      "one_liner": "那大镇三甲和菜市集中，白马井、海花岛适合看海。两地约45分钟车程，冬天海边一居要按1600-2600元/月另算。",
+      "can_see_sea": true,
+      "heating": "无集中供暖（热带暖冬，全年几乎无需取暖）",
+      "jan_avg": "17.8℃",
+      "jul_avg": "28.6℃",
+      "annual_avg": "23.8℃",
+      "off_rent_1br": "750-1200元/月",
+      "frugal_rent": 800,
       "tier3_count": 2
     },
     {
@@ -672,7 +741,7 @@
       "annual_avg": "24.6℃",
       "off_rent_1br": "900-1400元/月",
       "frugal_rent": 1100,
-      "tier3_count": 2
+      "tier3_count": 0
     },
     {
       "city_id": 1122,
@@ -688,7 +757,7 @@
       "annual_avg": "25.2℃",
       "off_rent_1br": "1100-1800元/月",
       "frugal_rent": 1400,
-      "tier3_count": 2
+      "tier3_count": 1
     },
     {
       "city_id": 1229,
@@ -720,6 +789,22 @@
       "annual_avg": "16.8℃",
       "off_rent_1br": "1600-2400元/月",
       "frugal_rent": 1600,
+      "tier3_count": 3
+    },
+    {
+      "city_id": 1238,
+      "alias_ids": [],
+      "name": "西安",
+      "province": "陕西省",
+      "archetype": "关中平原十三朝古都",
+      "one_liner": "想常去博物馆又要方便复诊，先沿地铁找房。小寨出行省心，浐灞河边更适合晨练，两处的通勤时间差别很大。",
+      "can_see_sea": false,
+      "heating": "有集中供暖（约120天，11月15日-次年3月15日）",
+      "jan_avg": "-0.3℃",
+      "jul_avg": "27.0℃",
+      "annual_avg": "14.1℃",
+      "off_rent_1br": "1300-1900元/月",
+      "frugal_rent": 1300,
       "tier3_count": 3
     },
     {
@@ -908,7 +993,7 @@
       "annual_avg": "9.8℃",
       "off_rent_1br": "600-950元/月",
       "frugal_rent": 700,
-      "tier3_count": 2
+      "tier3_count": 1
     },
     {
       "city_id": 1318,
@@ -1011,6 +1096,24 @@
       "tier3_count": 3
     },
     {
+      "city_id": 1343,
+      "alias_ids": [
+        970
+      ],
+      "name": "宝鸡",
+      "province": "陕西省",
+      "archetype": "秦岭北麓渭河谷地慢城",
+      "one_liner": "经二路适合把看病买菜放在同一趟，爱沿河走路可以往石鼓山脚找。南站坐高铁到西安北约1小时。",
+      "can_see_sea": false,
+      "heating": "有集中供暖（约120天，11月15日-次年3月15日）",
+      "jan_avg": "0.1℃",
+      "jul_avg": "25.2℃",
+      "annual_avg": "13.0℃",
+      "off_rent_1br": "650-1000元/月",
+      "frugal_rent": 700,
+      "tier3_count": 3
+    },
+    {
       "city_id": 1352,
       "alias_ids": [
         1097
@@ -1058,7 +1161,7 @@
       "annual_avg": "19.5℃",
       "off_rent_1br": "900-1400元/月",
       "frugal_rent": 950,
-      "tier3_count": 2
+      "tier3_count": 1
     },
     {
       "city_id": 1361,
@@ -1165,6 +1268,24 @@
       "tier3_count": 3
     },
     {
+      "city_id": 1400,
+      "alias_ids": [
+        1003
+      ],
+      "name": "衢州",
+      "province": "浙江省",
+      "archetype": "浙西钱塘江源头生态古城",
+      "one_liner": "信安湖边能走十里绿道，水亭门外能买早餐。选长租房时，冬季制热和梅雨天晾衣条件都值得实测。",
+      "can_see_sea": false,
+      "heating": "无集中供暖（冬湿冷，建议选南向次新盘配空调或地暖）",
+      "jan_avg": "5.6℃",
+      "jul_avg": "28.8℃",
+      "annual_avg": "17.5℃",
+      "off_rent_1br": "800-1250元/月",
+      "frugal_rent": 850,
+      "tier3_count": 2
+    },
+    {
       "city_id": 1407,
       "alias_ids": [
         903
@@ -1181,6 +1302,24 @@
       "off_rent_1br": "600-950元/月",
       "frugal_rent": 650,
       "tier3_count": 2
+    },
+    {
+      "city_id": 1418,
+      "alias_ids": [
+        1111
+      ],
+      "name": "钦州",
+      "province": "广西壮族自治区",
+      "archetype": "北部湾蚝乡与红树林内海",
+      "one_liner": "主城住白石湖边，周末再去茅尾海买蚝。若想每天推窗见海，先算清从海边回城复诊的车费。",
+      "can_see_sea": true,
+      "heating": "无集中供暖（暖冬为主，1月寒潮偶冷数日需电暖器）",
+      "jan_avg": "13.5℃",
+      "jul_avg": "28.5℃",
+      "annual_avg": "22.0℃",
+      "off_rent_1br": "600-950元/月",
+      "frugal_rent": 650,
+      "tier3_count": 3
     },
     {
       "city_id": 1420,
@@ -1252,7 +1391,7 @@
       "annual_avg": "14.1℃",
       "off_rent_1br": "600-950元/月",
       "frugal_rent": 700,
-      "tier3_count": 2
+      "tier3_count": 1
     },
     {
       "city_id": 1474,
@@ -1270,7 +1409,7 @@
       "annual_avg": "16.4℃",
       "off_rent_1br": "700-1100元/月",
       "frugal_rent": 750,
-      "tier3_count": 2
+      "tier3_count": 1
     },
     {
       "city_id": 1475,
@@ -1322,7 +1461,7 @@
       "annual_avg": "9.6℃",
       "off_rent_1br": "550-900元/月",
       "frugal_rent": 650,
-      "tier3_count": 2
+      "tier3_count": 1
     },
     {
       "city_id": 1481,
@@ -1358,7 +1497,25 @@
       "annual_avg": "16.6℃",
       "off_rent_1br": "650-1000元/月",
       "frugal_rent": 700,
-      "tier3_count": 2
+      "tier3_count": 1
+    },
+    {
+      "city_id": 1490,
+      "alias_ids": [
+        951
+      ],
+      "name": "张掖",
+      "province": "甘肃省",
+      "archetype": "河西走廊黑河湿地绿洲古城",
+      "one_liner": "七月均温22.4℃，傍晚沿湿地走很舒服。想住满一年，先体验春风扬沙和零下的冬夜。",
+      "can_see_sea": false,
+      "heating": "有集中供暖（约150天，11月1日-次年3月31日）",
+      "jan_avg": "-9.5℃",
+      "jul_avg": "22.4℃",
+      "annual_avg": "7.5℃",
+      "off_rent_1br": "600-950元/月",
+      "frugal_rent": 650,
+      "tier3_count": 1
     },
     {
       "city_id": 1501,
@@ -1376,7 +1533,25 @@
       "annual_avg": "1.5℃",
       "off_rent_1br": "450-750元/月",
       "frugal_rent": 550,
-      "tier3_count": 2
+      "tier3_count": 1
+    },
+    {
+      "city_id": 1502,
+      "alias_ids": [
+        897
+      ],
+      "name": "鹤岗",
+      "province": "黑龙江省",
+      "archetype": "小兴安岭南麓与三江平原交界的林城",
+      "one_liner": "向阳、工农区精装电梯供暖一居，淡季月租按500-750元算。网传一两百元的多是老旧无电梯房或棚改毛坯房，冬季取暖费由房东还是租客另议。",
+      "can_see_sea": false,
+      "heating": "有集中供暖（约180天，10月中旬-次年4月中旬）",
+      "jan_avg": "-18.5℃",
+      "jul_avg": "22.0℃",
+      "annual_avg": "3.5℃",
+      "off_rent_1br": "500-750元/月",
+      "frugal_rent": 550,
+      "tier3_count": 1
     }
   ]
 }

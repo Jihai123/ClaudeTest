@@ -24,7 +24,7 @@ Page({
     dossierTabs: ['全部', '看海', '暖冬', '避暑', '供暖'],
     dossierTab: '全部',
     dossierCards: [],
-    dossierCount: 80,
+    dossierCount: 90,
     dossierReady: false,
 
     searchQuery: '',

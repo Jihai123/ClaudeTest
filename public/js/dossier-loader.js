@@ -19,7 +19,7 @@
 
     function loadIndex() {
         if (!catalog) {
-            catalog = readCatalog('/data/dossiers-index.json?v=20261229-top80')
+            catalog = readCatalog('/data/dossiers-index.json?v=20261229-top90')
                 .catch(() => readCatalog('/data/city-decision-dossiers.json?v=20261228-top30', true))
                 .catch(error => {
                     catalog = null;
@@ -39,7 +39,7 @@
             index.cities.find(c => c.city_id === numId)?.city_id;
         if (!canonicalId) return null;
         if (!details.has(canonicalId)) {
-            details.set(canonicalId, read('/data/dossiers/' + canonicalId + '.json?v=20261229-top80-fix')
+            details.set(canonicalId, read('/data/dossiers/' + canonicalId + '.json?v=20261229-top90')
                 .catch(error => {
                     details.delete(canonicalId);
                     throw error;

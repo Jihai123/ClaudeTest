@@ -160,7 +160,7 @@
             '.dossier-note-bar{margin-top:11px;padding:10px 14px;border-radius:10px;background:#eff6ff;color:#1e40af;font-size:.85rem;line-height:1.6}',
             '.dossier-sources{margin-top:12px;font-size:.81rem;color:#64748b}',
             '.dossier-sources summary{cursor:pointer;font-weight:600;color:#475569}',
-            '.unified-voice-card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px 18px;margin-bottom:14px}',
+            '.unified-voice-card,.voice-example{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px 18px;margin-bottom:14px}',
             '.unified-voice-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}',
             '.unified-voice-author{font-weight:800;font-size:.94rem;color:#0f172a}',
             '.unified-voice-badges{display:flex;flex-wrap:wrap;gap:6px}',
@@ -207,7 +207,7 @@
                 '🏠 淡季1居: ' + (d.rent_seasons ? d.rent_seasons.off_season.rent_1br : splitHead(d.living_cost.rent_1br_mature)),
                 '🔥 供暖: ' + String(d.climate.heating || '').split('｜')[0],
                 '⛰️ 海拔: ' + splitHead(d.climate.altitude),
-                '🏥 实名三甲: ' + (d.medical.tier3_hospitals ? d.medical.tier3_hospitals.length + ' 家' : '已核验')
+                '🏥 本地医院: ' + (d.medical.tier3_hospitals ? d.medical.tier3_hospitals.length + ' 家' : '已核验')
             ].filter(Boolean);
             pills.forEach(function (text) {
                 var div = document.createElement('div');
@@ -297,12 +297,12 @@
         if (!host || !Array.isArray(d.resident_voices) || !d.resident_voices.length) return;
 
         host.innerHTML = d.resident_voices.map(function (v) {
-            return '<div class="unified-voice-card">'
+            return (d.voices_are_examples ? '<div class="voice-example">' : '<div class="unified-voice-card">')
                 + '<div class="unified-voice-top">'
                 +   '<div class="unified-voice-author">👤 ' + esc(v.author) + '</div>'
                 +   '<div class="unified-voice-badges">'
-                +     '<span class="unified-badge-rent">实租：' + esc(v.actual_rent) + '</span>'
-                +     '<span class="unified-badge-src">实地调研整理</span>'
+                +     '<span class="unified-badge-rent">' + (d.voices_are_examples ? '' : '实租：') + esc(v.actual_rent) + '</span>'
+                +     '<span class="unified-badge-src">' + (d.voices_are_examples ? '预算示例' : '实地调研整理') + '</span>'
                 +   '</div>'
                 + '</div>'
                 + '<p class="unified-voice-line"><strong style="color:#15803d;">👍 最满意：</strong>' + esc(v.likes) + '</p>'
@@ -317,7 +317,7 @@
         if (badge) {
             var v3Count = document.querySelectorAll('#v3RatingsList .v3-rv').length;
             var existingUserCount = document.querySelectorAll('#reviewsList .review-item').length;
-            var total = v3Count + existingUserCount + d.resident_voices.length;
+            var total = v3Count + existingUserCount + (d.voices_are_examples ? 0 : d.resident_voices.length);
             badge.textContent = total + ' 条实住反馈';
             badge.style.display = 'inline-block';
         }
@@ -514,7 +514,7 @@
             + '    <div class="dossier-kv"><div class="dossier-kv-k">💧 湿度 / 风雪 / 回南天</div><div class="dossier-kv-v">' + esc(d.climate.humidity_wind) + '</div></div>'
             + '    <div class="dossier-kv"><div class="dossier-kv-k">⛰️ 海拔与空气质量</div><div class="dossier-kv-v">' + esc(d.climate.altitude) + '；' + esc(d.climate.air_quality) + '</div></div>'
             + '  </div>'
-            + '  <div class="dossier-subhead"><span>🏥 实名三级甲等医院清单</span></div>'
+            + '  <div class="dossier-subhead"><span>🏥 本地医院与等级</span></div>'
             + '  <div class="dossier-hosp-list">' + hospHtml + '</div>'
             + '  <div class="dossier-two-col" style="margin-top:12px;">'
             + '    <div class="dossier-box info"><h3>💳 异地医保结算</h3><p style="margin:0;font-size:.84rem;color:#334155;line-height:1.6;">' + esc(d.medical.insurance_note) + '</p></div>'
