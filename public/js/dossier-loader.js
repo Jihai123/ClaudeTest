@@ -39,7 +39,7 @@
             index.cities.find(c => c.city_id === numId)?.city_id;
         if (!canonicalId) return null;
         if (!details.has(canonicalId)) {
-            details.set(canonicalId, read('/data/dossiers/' + canonicalId + '.json?v=20261229-top80')
+            details.set(canonicalId, read('/data/dossiers/' + canonicalId + '.json?v=20261229-top80-fix')
                 .catch(error => {
                     details.delete(canonicalId);
                     throw error;

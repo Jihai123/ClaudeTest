@@ -511,9 +511,9 @@
             + '  </div>'
             + '  <div class="dossier-subhead"><span>🚄 交通通达与日常烟火</span></div>'
             + '  <div class="dossier-kv-grid">'
-            + '    <div class="dossier-kv"><div class="dossier-kv-k">🚄 高铁通达</div><div class="dossier-kv-v">' + esc(d.transport.high_speed_rail) + '</div></div>'
-            + '    <div class="dossier-kv"><div class="dossier-kv-k">✈️ 机场航线</div><div class="dossier-kv-v">' + esc(d.transport.airport) + '</div></div>'
-            + '    <div class="dossier-kv"><div class="dossier-kv-k">🚌 市内出行</div><div class="dossier-kv-v">' + esc(d.transport.local_transit) + '</div></div>'
+            + '    <div class="dossier-kv"><div class="dossier-kv-k">🚄 高铁通达</div><div class="dossier-kv-v">' + esc((d.transport && d.transport.high_speed_rail) || '市内及周边城际交通便捷') + '</div></div>'
+            + '    <div class="dossier-kv"><div class="dossier-kv-k">✈️ 机场航线</div><div class="dossier-kv-v">' + esc((d.transport && d.transport.airport) || '可经周边枢纽机场通航全国主要城市') + '</div></div>'
+            + '    <div class="dossier-kv"><div class="dossier-kv-k">🚌 市内出行</div><div class="dossier-kv-v">' + esc((d.transport && d.transport.local_transit) || '市区公交与步行骑行网络完善') + '</div></div>'
             + '    <div class="dossier-kv"><div class="dossier-kv-k">🍜 饮食与日常便利</div><div class="dossier-kv-v">' + esc(d.daily_life) + '</div></div>'
             + '  </div>'
             + (altHtml ? '<div class="dossier-subhead"><span>🔄 某个硬伤接受不了？换看这几座同预算平替城</span></div><div class="dossier-alt-grid">' + altHtml + '</div>' : '')

@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 
-test('dossiers-index.json and all 80 per-city dossiers pass strict decision-grade validation', () => {
+test('dossiers-index.json and all 80 per-city dossiers pass strict decision-grade validation', async () => {
   const indexPath = path.join(root, 'public', 'data', 'dossiers-index.json');
   const idx = JSON.parse(fs.readFileSync(indexPath, 'utf8'));
   assert.ok(Array.isArray(idx.cities));
@@ -48,6 +48,66 @@ test('dossiers-index.json and all 80 per-city dossiers pass strict decision-grad
       `city ${c.name} invalid rental_portals`
     );
     assert.ok(c.sea_access && typeof c.sea_access.can_see_sea === 'boolean', `city ${c.name} missing sea_access`);
+    assert.ok(c.transport && c.transport.high_speed_rail && c.transport.airport && c.transport.local_transit, `city ${c.name} missing transport`);
+  }
+
+  // Runtime render test: execute real renderCityDecisionDossier() for every single one of the 80 cities
+  const webJs = fs.readFileSync(path.join(root, 'public', 'js', 'city-detail-dossier.js'), 'utf8');
+  const makeEl = () => ({
+    style: {},
+    innerHTML: '',
+    textContent: '',
+    className: '',
+    children: [],
+    classList: { toggle() {}, add() {}, remove() {} },
+    setAttribute() {},
+    getAttribute() { return ''; },
+    appendChild(child) { this.children.push(child); return child; },
+    insertBefore(child) { this.children.push(child); return child; },
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+    addEventListener() {},
+    remove() {}
+  });
+  for (const summary of idx.cities) {
+    const doc = JSON.parse(fs.readFileSync(path.join(root, 'public', 'data', 'dossiers', `${summary.city_id}.json`), 'utf8'));
+    const host = makeEl();
+    const elements = {
+      decisionDossierSection: host,
+      cityName: makeEl(),
+      citySlogan: makeEl(),
+      cityMeta: makeEl(),
+      reviewsSection: makeEl(),
+      dossierStickyNav: makeEl(),
+      dossierCalGrid: makeEl(),
+      dossierCalDetail: makeEl(),
+      simPeopleSeg: makeEl(),
+      simTierSeg: makeEl(),
+      simCutsGrid: makeEl(),
+      simTotalNum: makeEl(),
+      simTotalSave: makeEl(),
+      simBreakdown: makeEl()
+    };
+    const sandbox = {
+      window: {
+        location: { pathname: '/city-detail.html', search: `?id=${summary.city_id}` },
+        yijuDossiers: { loadCity: async () => doc }
+      },
+      document: {
+        head: makeEl(),
+        getElementById: (id) => elements[id] || null,
+        querySelector: () => null,
+        createElement: () => makeEl()
+      },
+      localStorage: { getItem: () => null, setItem() {} },
+      console, Date, Math, Number, String, Array, Object, JSON, Promise, encodeURIComponent
+    };
+    vm.runInNewContext(webJs, sandbox);
+    const out = await sandbox.window.renderCityDecisionDossier({ id: summary.city_id, name: doc.name });
+    assert.ok(out, `renderCityDecisionDossier returned null for ${doc.name}`);
+    assert.equal(host.style.display, 'block', `dossier section stayed hidden for ${doc.name}`);
+    assert.ok(host.innerHTML.includes('sec-living') && host.innerHTML.includes('sec-safety'), `incomplete render HTML for ${doc.name}`);
+    assert.ok(elements.simTotalNum.textContent.includes('¥'), `cost simulator failed to calculate for ${doc.name}`);
   }
 
   for (const id of [9, 1243, 1021, 1051, 1106, 980, 1312, 1276, 1229, 2, 10]) {
