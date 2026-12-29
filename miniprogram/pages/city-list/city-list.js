@@ -12,6 +12,7 @@ Page({
     // 搜索和筛选
     searchQuery: '',
     filters: {},
+    budgetTier: '',
     isCoastal: false,
     listType: '',  // 榜单类型: world, china_general, china_layflat
 
@@ -100,6 +101,11 @@ Page({
     // 榜单类型
     if (options.list_type) {
       updates.listType = options.list_type
+    }
+
+    // 统一按月租档位
+    if (options.budget_tier) {
+      updates.budgetTier = decodeURIComponent(options.budget_tier)
     }
 
     // 沿海城市
@@ -200,8 +206,18 @@ Page({
         params.filters = JSON.stringify(filters)
       }
 
-      // 调用API
-      const result = await api.getCities(params)
+      let result
+      if (this.data.budgetTier) {
+        result = await api.getCitiesByBudget({
+          tier: this.data.budgetTier,
+          page: this.data.page,
+          limit: this.data.pageSize,
+          province: this.data.selectedProvince || ''
+        })
+      } else {
+        // 调用API
+        result = await api.getCities(params)
+      }
       const cities = result.cities || []
 
       // 处理城市数据
@@ -209,11 +225,12 @@ Page({
 
       // 更新数据
       const allCities = reset ? processedCities : [...this.data.cities, ...processedCities]
+      const realTotal = (result.pagination && result.pagination.total) || result.total || allCities.length
 
       this.setData({
         cities: allCities,
-        totalCount: result.total || allCities.length,
-        hasMore: cities.length >= this.data.pageSize,
+        totalCount: realTotal,
+        hasMore: allCities.length < realTotal && cities.length >= this.data.pageSize,
         loading: false,
         emptyText: this.data.searchQuery ? `未找到"${this.data.searchQuery}"相关城市` : '暂无符合条件的城市'
       })
@@ -288,34 +305,27 @@ Page({
 
   // 处理城市数据
   processCityData(city) {
-    // 根据榜单类型选择正确的评分
-    let score = city.overall_score || 0
+    const score = util.calibrateScore(city, this.data.listType || city.list_type)
     let scoreLabel = '综合评分'
-
     if (this.data.listType === 'world' || city.list_type === 'world') {
-      score = city.world_score || city.overall_score || 0
-      scoreLabel = '宜居指数'
+      scoreLabel = '旅居指数'
     } else if (this.data.listType === 'china_layflat' || city.list_type === 'china_layflat') {
-      score = city.layflat_score || city.overall_score || 0
-      scoreLabel = '躺平指数'
+      scoreLabel = '旅居指数'
     }
 
     const emotional = util.getEmotionalScore(score)
-
-    // 获取前2个标签
     const topDimensions = util.getTopDimensions(city)
     let mainTag = topDimensions.length > 0 ? topDimensions[0].label : '宜居城市'
     const secondTag = topDimensions.length > 1 ? topDimensions[1].label : ''
-
-    // 躺平榜显示月租金
-    if ((this.data.listType === 'china_layflat' || city.list_type === 'china_layflat') && city.avg_rent) {
-      mainTag = `月租${city.avg_rent}元`
+    const rentVal = city.effective_rent || city.avg_rent
+    if (rentVal) {
+      mainTag = `参考月租 ¥${rentVal}`
     }
 
     return {
       ...city,
-      display_score: score.toFixed(1),
-      overall_score: score.toFixed(0),
+      display_score: Number(score).toFixed(1),
+      overall_score: Number(score).toFixed(1),
       scoreLabel,
       emoji: emotional.emoji,
       mainTag,

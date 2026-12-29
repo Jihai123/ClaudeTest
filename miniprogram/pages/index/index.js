@@ -4,7 +4,7 @@ const api = require('../../utils/api')
 const util = require('../../utils/util')
 const app = getApp()
 
-const HOME_CACHE_KEY = 'yiju_home_bundle_v2'
+const HOME_CACHE_KEY = 'yiju_home_bundle_v3'
 
 const CITY_IMAGES = {
   '北京': 'https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=800&h=600&fit=crop',
@@ -50,10 +50,10 @@ Page({
 
     featuredCities: [],
     budgetRanges: [
-      { range: '0-500', tier: '轻居', label: '500元内', desc: '高性价比宝藏城', count: 138 },
-      { range: '500-1000', tier: '经济', label: '500-1000元', desc: '舒居小城之选', count: 14 },
-      { range: '1000-2000', tier: '舒适', label: '1000-2000元', desc: '成熟宜居城', count: 4 },
-      { range: '2000-5000', tier: '品质', label: '2000-5000元', desc: '品质旅居城', count: 7 }
+      { range: '1', tier: '轻居', label: '1000元内', desc: '轻成本宝藏小城', count: 160 },
+      { range: '2', tier: '舒居', label: '1000-2000元', desc: '热门旅居性价比', count: 55 },
+      { range: '3', tier: '品质', label: '2000元以上', desc: '成熟配套大城', count: 25 },
+      { range: 'all', tier: '不设限', label: '全部城市', desc: '先看哪里好再算钱', count: 554 }
     ],
 
     rankingTabs: [
@@ -153,10 +153,10 @@ Page({
   applyBundle(bundle) {
     const bc = bundle.budgetCounts || {}
     const budgetRanges = [
-      { range: '0-500', tier: '轻居', label: '500元内', desc: '高性价比宝藏城', count: bc['0-500'] ?? 138 },
-      { range: '500-1000', tier: '经济', label: '500-1000元', desc: '舒居小城之选', count: bc['500-1000'] ?? 14 },
-      { range: '1000-2000', tier: '舒适', label: '1000-2000元', desc: '成熟宜居城', count: bc['1000-2000'] ?? 4 },
-      { range: '2000-5000', tier: '品质', label: '2000-5000元', desc: '品质旅居城', count: bc['2000-5000'] ?? 7 }
+      { range: '1', tier: '轻居', label: '1000元内', desc: '轻成本宝藏小城', count: bc['1'] ?? 160 },
+      { range: '2', tier: '舒居', label: '1000-2000元', desc: '热门旅居性价比', count: bc['2'] ?? 55 },
+      { range: '3', tier: '品质', label: '2000元以上', desc: '成熟配套大城', count: bc['3'] ?? 25 },
+      { range: 'all', tier: '不设限', label: '全部城市', desc: '先看哪里好再算钱', count: bc.all ?? (bundle.totalCities || 554) }
     ]
 
     const featuredCities = (bundle.featured || []).slice(0, 5).map(c => this.processCity(c, true, 'overall_score'))
@@ -229,18 +229,15 @@ Page({
 
   processCity(city, isFeatured = false, scoreField = 'overall_score') {
     const v3 = city.v3_score
-    const rawScore = (v3 && v3.combined_score != null)
-      ? Number(v3.combined_score)
-      : Number(city[scoreField] || city.overall_score || city.layflat_score || city.world_score || 0)
-    const displayScore = rawScore.toFixed(1)
+    const listHint = scoreField === 'world_score' ? 'world' : (scoreField === 'layflat_score' ? 'china_layflat' : (city.list_type || 'china_general'))
+    const calibrated = util.calibrateScore(city, listHint)
+    const displayScore = Number(calibrated).toFixed(1)
 
     let scoreSummary = '客观五维综合评估'
-    if (v3) {
-      if (v3.reputation_score != null && v3.rated_count > 0) {
-        scoreSummary = `客观 ${Number(v3.objective_score).toFixed(1)} · 口碑 ${Number(v3.reputation_score).toFixed(1)} · ${v3.rated_count}人评`
-      } else {
-        scoreSummary = `客观五维 ${Number(v3.objective_score).toFixed(1)} · 持续积累口碑`
-      }
+    if (v3 && v3.reputation_score != null && v3.rated_count >= 5) {
+      scoreSummary = `客观 ${Number(v3.objective_score).toFixed(1)} · 口碑 ${Number(v3.reputation_score).toFixed(1)}`
+    } else if (v3 && v3.objective_score != null) {
+      scoreSummary = `客观五维 ${Number(v3.objective_score).toFixed(1)} · 综合评估`
     }
 
     const topDims = util.getTopDimensions(city)
@@ -362,11 +359,11 @@ Page({
   },
 
   onBudgetTap(e) {
-    const range = e.currentTarget.dataset.range
+    const tier = e.currentTarget.dataset.range
     const label = e.currentTarget.dataset.label || '按月租找城市'
-    const title = `月租 ${label} 城市`
+    const title = tier === 'all' ? '全部宜居城市' : `月租 ${label} 城市`
     wx.navigateTo({
-      url: `/pages/city-list/city-list?title=${encodeURIComponent(title)}&sort=avg_rent&order=ASC&filter=${encodeURIComponent(JSON.stringify({ rent: range }))}`
+      url: `/pages/city-list/city-list?budget_tier=${encodeURIComponent(tier)}&title=${encodeURIComponent(title)}`
     })
   },
 
@@ -397,7 +394,7 @@ Page({
     const type = e.currentTarget.dataset.type
     const title = type === 'featured' ? '精选宜居城市' : '全部高分城市'
     wx.navigateTo({
-      url: `/pages/city-list/city-list?title=${encodeURIComponent(title)}&sort=overall_score&order=DESC`
+      url: `/pages/city-list/city-list?budget_tier=all&title=${encodeURIComponent(title)}`
     })
   },
 

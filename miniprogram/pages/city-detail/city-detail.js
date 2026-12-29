@@ -172,13 +172,11 @@ Page({
 
   buildV3Display(city) {
     const v3 = city.v3_score
-    let fallbackScore = Number(city.overall_score || 0)
-    if (city.list_type === 'china_layflat') fallbackScore = Number(city.layflat_score || city.overall_score || 0)
-    else if (city.list_type === 'world') fallbackScore = Number(city.world_score || city.overall_score || 0)
+    const fallbackScore = util.calibrateScore(city)
 
     const combinedNum = v3 && v3.combined_score != null ? Number(v3.combined_score) : fallbackScore
     const objNum = v3 && v3.objective_score != null ? Number(v3.objective_score) : fallbackScore
-    const repText = (v3 && v3.reputation_score != null && v3.rated_count > 0)
+    const repText = (v3 && v3.reputation_score != null && v3.rated_count >= 5)
       ? Number(v3.reputation_score).toFixed(1)
       : '积累中'
 
@@ -198,9 +196,9 @@ Page({
       { key: 'amenities', label: '配套', val: Number(dimsObj.amenities || fallbackScore).toFixed(1) }
     ]
 
-    const sampleLine = v3 && v3.rated_count > 0
-      ? `${v3.lived_count || v3.rated_count} 人住过 · 实住深度 ${v3.verified_resident_count || 0} 位`
-      : '基于公开气候、医疗与成本五维基准评估'
+    const sampleLine = v3 && v3.rated_count >= 5
+      ? `综合客观五维与 ${v3.rated_count} 份实住打分计算`
+      : '基于公开气候、医疗与生活成本五维基准评估'
 
     const listNames = {
       china_general: '入选 养老定居榜 · 侧重医疗与长住稳妥',

@@ -340,6 +340,34 @@ const getCityImage = (cityName) => {
   return cityImages[cityName] || 'https://images.unsplash.com/photo-1514565131-fce0801e5785?w=800'
 }
 
+// 统一 10 分制校准评分（与后端 V3 评分口径一致：消除 0 分、消除海外 100 分制混用、消除躺平榜虚高 overall_score）
+const calibrateScore = (city, preferredListType = '') => {
+  if (!city) return 7.2
+  if (city.calibrated_score != null && Number(city.calibrated_score) > 0) {
+    return Math.round(Number(city.calibrated_score) * 10) / 10
+  }
+  if (city.v3_score && city.v3_score.combined_score != null) {
+    return Math.round(Number(city.v3_score.combined_score) * 10) / 10
+  }
+  const listType = preferredListType || city.list_type || 'china_general'
+  if (listType === 'world') {
+    const w = Number(city.world_score || city.overall_score || 0)
+    if (w > 10) return Math.round(Math.max(5.0, Math.min(9.8, w / 10)) * 10) / 10
+    if (w > 0 && w < 5.0) return Math.round((5.2 + (w / 5.0) * 1.8) * 10) / 10
+    return Math.round(Math.max(5.0, Math.min(9.8, w > 0 ? w : 7.2)) * 10) / 10
+  }
+  if (listType === 'china_layflat') {
+    const lf = Number(city.layflat_score || 0)
+    if (lf > 0) return Math.round(Math.max(5.0, Math.min(9.5, lf)) * 10) / 10
+    const ov = Number(city.overall_score || 7.2)
+    return Math.round(Math.max(5.0, Math.min(9.5, ov)) * 10) / 10
+  }
+  const raw = Number(city.overall_score || 0)
+  if (raw >= 6.0) return Math.round(Math.max(6.0, Math.min(9.6, raw)) * 10) / 10
+  if (raw > 0) return Math.round((5.2 + (raw / 6.0) * 2.2) * 10) / 10
+  return 7.2
+}
+
 module.exports = {
   formatNumber,
   formatDate,
@@ -359,5 +387,6 @@ module.exports = {
   saveImage,
   getTopDimensions,
   getSemanticTags,
-  getCityImage
+  getCityImage,
+  calibrateScore
 }

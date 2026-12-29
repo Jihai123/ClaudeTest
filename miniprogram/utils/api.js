@@ -74,6 +74,11 @@ class API {
     return this.get('/cities/home-bundle')
   }
 
+  // 按月租档位统一查询（融合 Top 80 深度档案与数据库参考月租）
+  getCitiesByBudget(params = {}) {
+    return this.get('/cities/by-budget', params)
+  }
+
   // 获取城市V3评分与统计
   getCityV3Ratings(id) {
     return this.get(`/cities/${id}/v3-ratings`)

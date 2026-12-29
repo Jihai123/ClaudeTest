@@ -1,9 +1,22 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  calibrateRawScore,
   classifyRatingTier,
   computeV3Score
 } = require('../server/utils/v3Scoring');
+
+test('calibrateRawScore eliminates 0-score rounding, normalizes 100-scale world scores, and prevents layflat inflation', () => {
+  // Legacy compressed china_general city (e.g. Liupanshui 0.49) never rounds to 0
+  const lowGeneral = calibrateRawScore({ list_type: 'china_general', overall_score: 0.49 });
+  assert.ok(lowGeneral >= 5.2 && lowGeneral <= 5.6, `expected 5.2-5.6, got ${lowGeneral}`);
+  // Top china_general preserved
+  assert.equal(calibrateRawScore({ list_type: 'china_general', overall_score: 8.05 }), 8.1);
+  // World 100-point scale normalized to 10-point scale
+  assert.equal(calibrateRawScore({ list_type: 'world', world_score: 97.4, overall_score: 98 }), 9.7);
+  // Layflat uses layflat_score, ignoring bogus overall_score=9.0
+  assert.equal(calibrateRawScore({ list_type: 'china_layflat', overall_score: 9.0, layflat_score: 6.5 }), 6.5);
+});
 
 test('classifyRatingTier assigns exact weights for want, guest, member, and verified resident', () => {
   assert.equal(

@@ -140,7 +140,7 @@
               <text class="fn-city">{{item.name}}</text>
               <text class="fn-prov">{{item.province}}</text>
             </view>
-            <view wx:if="{{item.avg_rent}}" class="fhero-badge">月租约 ¥{{item.avg_rent}}</view>
+            <view wx:if="{{item.effective_rent || item.avg_rent}}" class="fhero-badge">淡季月租约 ¥{{item.effective_rent || item.avg_rent}}</view>
           </view>
           <view class="fbody">
             <view class="score-line">

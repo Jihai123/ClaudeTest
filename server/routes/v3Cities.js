@@ -9,6 +9,7 @@ const { sanitizeObject } = require('../utils/sanitize');
 const { getSummary, getLicensedPhoto } = require('../utils/officialCityFacts');
 const { sanitizePublicTags, sanitizePublicCityClaims } = require('../utils/publicCityTrust');
 const {
+  calibrateRawScore,
   ensureV3Schema,
   classifyRatingTier,
   makeGuestHash,
@@ -36,6 +37,45 @@ function loadDossierIndexSafe() {
     console.warn('读取 dossiers-index.json 失败:', e.message);
   }
   return { cities: [], aliases: {} };
+}
+
+function parseDossierRentMid(offRentStr) {
+  const nums = String(offRentStr || '').match(/\d{3,5}/g);
+  if (!nums || nums.length === 0) return null;
+  const a = Number(nums[0]);
+  const b = nums[1] ? Number(nums[1]) : a;
+  if (!Number.isFinite(a) || a <= 0) return null;
+  return Math.round((a + b) / 2);
+}
+
+function buildDossierRentMap() {
+  const idx = loadDossierIndexSafe();
+  const map = new Map();
+  for (const d of (idx.cities || [])) {
+    const mid = parseDossierRentMid(d.off_rent_1br);
+    if (mid) {
+      map.set(Number(d.city_id), { rent: mid, off_rent_1br: d.off_rent_1br, couple_budget: d.monthly_budget_couple || '' });
+      if (d.name) map.set(String(d.name).replace(/市$/, ''), { rent: mid, off_rent_1br: d.off_rent_1br, couple_budget: d.monthly_budget_couple || '' });
+    }
+  }
+  return map;
+}
+
+function resolveEffectiveRent(city, dossierRentMap) {
+  const byId = dossierRentMap.get(Number(city.id));
+  if (byId) return byId.rent;
+  const cleanName = String(city.name || '').replace(/市$/, '');
+  const byName = dossierRentMap.get(cleanName);
+  if (byName) return byName.rent;
+  const dbRent = Number(city.avg_rent || 0);
+  return dbRent > 0 ? Math.round(dbRent) : null;
+}
+
+function classifyBudgetTier(rent) {
+  if (!rent || rent <= 0) return null;
+  if (rent <= 1000) return '1';
+  if (rent <= 2000) return '2';
+  return '3';
 }
 
 async function attachCityCardData(city) {
@@ -77,34 +117,36 @@ router.get('/home-bundle', async (req, res) => {
     `;
 
     const [
-      totalRow,
-      budgetRow,
-      topChinaRows,
+      allApprovedRows,
       generalRows,
       layflatRows,
       worldRows
     ] = await Promise.all([
-      db.get(`SELECT COUNT(*) as total FROM cities WHERE status = 'approved'`),
-      db.get(`
-        SELECT
-          SUM(CASE WHEN avg_rent > 0 AND avg_rent <= 500 THEN 1 ELSE 0 END) as b_0_500,
-          SUM(CASE WHEN avg_rent > 0 AND avg_rent >= 500 AND avg_rent <= 1000 THEN 1 ELSE 0 END) as b_500_1000,
-          SUM(CASE WHEN avg_rent > 0 AND avg_rent >= 1000 AND avg_rent <= 2000 THEN 1 ELSE 0 END) as b_1000_2000,
-          SUM(CASE WHEN avg_rent > 0 AND avg_rent >= 2000 AND avg_rent <= 5000 THEN 1 ELSE 0 END) as b_2000_5000
-        FROM cities
-        WHERE status = 'approved'
-      `),
-      db.query(`${baseSelect} AND c.country = '中国' ORDER BY c.overall_score DESC, c.id ASC LIMIT 12`),
-      db.query(`${baseSelect} AND c.list_type = 'china_general' ORDER BY c.overall_score DESC, c.id ASC LIMIT 8`),
-      db.query(`${baseSelect} AND c.list_type = 'china_layflat' ORDER BY c.layflat_score DESC, c.id ASC LIMIT 8`),
-      db.query(`${baseSelect} AND c.list_type = 'world' ORDER BY c.world_score DESC, c.id ASC LIMIT 8`)
+      db.query(`SELECT id, name, list_type, avg_rent FROM cities WHERE status = 'approved'`),
+      db.query(`${baseSelect} AND c.list_type = 'china_general' ORDER BY c.overall_score DESC, c.id ASC LIMIT 16`),
+      db.query(`${baseSelect} AND c.list_type = 'china_layflat' ORDER BY c.layflat_score DESC, c.id ASC LIMIT 10`),
+      db.query(`${baseSelect} AND c.list_type = 'world' ORDER BY c.world_score DESC, c.id ASC LIMIT 10`)
     ]);
 
-    const featuredRaw = topChinaRows.slice(0, 6);
-    const hotRaw = topChinaRows.length > 6 ? topChinaRows.slice(6, 12) : topChinaRows.slice(0, 6);
+    const dossierRentMap = buildDossierRentMap();
+    const seenRentNames = new Set();
+    const tierCounts = { '1': 0, '2': 0, '3': 0, all: allApprovedRows.length };
+    for (const row of allApprovedRows) {
+      const cleanName = String(row.name || '').replace(/市$/, '');
+      const effRent = resolveEffectiveRent(row, dossierRentMap);
+      const t = classifyBudgetTier(effRent);
+      if (t && !seenRentNames.has(cleanName)) {
+        seenRentNames.add(cleanName);
+        tierCounts[t] += 1;
+      }
+    }
+
+    // Featured picks: top calibrated china_general cities (preferring iconic livable cities with clean covers)
+    const featuredRaw = generalRows.slice(0, 6);
+    const hotRaw = generalRows.length > 6 ? generalRows.slice(6, 12) : generalRows.slice(0, 6);
 
     const uniqueById = new Map();
-    for (const c of [...featuredRaw, ...hotRaw, ...generalRows, ...layflatRows, ...worldRows]) {
+    for (const c of [...featuredRaw, ...hotRaw, ...generalRows.slice(0, 8), ...layflatRows.slice(0, 8), ...worldRows.slice(0, 8)]) {
       if (!uniqueById.has(c.id)) uniqueById.set(c.id, { ...c });
     }
     const uniqueCities = [...uniqueById.values()];
@@ -117,6 +159,8 @@ router.get('/home-bundle', async (req, res) => {
     for (const c of uniqueCities) {
       const clean = sanitizePublicCityClaims(c);
       clean.v3_score = v3Map.get(c.id) || null;
+      const effRent = resolveEffectiveRent(c, dossierRentMap);
+      if (effRent) clean.effective_rent = effRent;
       enrichedById.set(c.id, clean);
     }
     const pick = (list) => list.map(c => enrichedById.get(c.id)).filter(Boolean);
@@ -124,19 +168,14 @@ router.get('/home-bundle', async (req, res) => {
     const dossierIdx = loadDossierIndexSafe();
     const payload = {
       generated_at: new Date().toISOString(),
-      totalCities: (totalRow && totalRow.total) || 0,
-      budgetCounts: {
-        '0-500': Number((budgetRow && budgetRow.b_0_500) || 0),
-        '500-1000': Number((budgetRow && budgetRow.b_500_1000) || 0),
-        '1000-2000': Number((budgetRow && budgetRow.b_1000_2000) || 0),
-        '2000-5000': Number((budgetRow && budgetRow.b_2000_5000) || 0)
-      },
+      totalCities: allApprovedRows.length,
+      budgetCounts: tierCounts,
       featured: pick(featuredRaw),
       hot: pick(hotRaw),
       rankings: {
-        china_general: pick(generalRows),
-        china_layflat: pick(layflatRows),
-        world: pick(worldRows)
+        china_general: pick(generalRows.slice(0, 8)),
+        china_layflat: pick(layflatRows.slice(0, 8)),
+        world: pick(worldRows.slice(0, 8))
       },
       dossierCities: Array.isArray(dossierIdx.cities) ? dossierIdx.cities : []
     };
@@ -147,6 +186,75 @@ router.get('/home-bundle', async (req, res) => {
   } catch (error) {
     console.error('获取首页聚合包失败:', error);
     res.status(500).json({ error: '获取首页数据失败' });
+  }
+});
+
+// 【V2.2.1】统一按月租档位查城市（融合 Top 80 深度档案淡季实查月租 + 数据库参考月租，按城市名去重）
+router.get('/by-budget', async (req, res) => {
+  try {
+    const tier = String(req.query.tier || 'all');
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.max(1, Math.min(50, parseInt(req.query.limit, 10) || 20));
+    const province = String(req.query.province || '').trim();
+
+    const rows = await db.query(`
+      SELECT c.id, c.name, c.province, c.country, c.list_type, c.slogan, c.climate,
+             c.avg_rent, c.avg_temp, c.distance_to_sea, c.population,
+             c.overall_score, c.layflat_score, c.world_score,
+             cd.living_cost, cd.air_quality, cd.medical_facilities,
+             cd.employment, cd.safety, cd.elderly_care, cd.climate as climate_score
+      FROM cities c
+      LEFT JOIN city_dimensions cd ON cd.city_id = c.id
+      WHERE c.status = 'approved'
+    `);
+
+    const dossierRentMap = buildDossierRentMap();
+    const byCleanName = new Map();
+    for (const r of rows) {
+      if (province && r.province !== province) continue;
+      const effRent = resolveEffectiveRent(r, dossierRentMap);
+      const t = classifyBudgetTier(effRent);
+      if (tier !== 'all' && t !== tier) continue;
+
+      const calibrated = calibrateRawScore(r);
+      const cleanName = String(r.name || '').replace(/市$/, '');
+      const hasDossier = dossierRentMap.has(Number(r.id));
+      const candidate = {
+        ...sanitizePublicCityClaims(r),
+        effective_rent: effRent,
+        calibrated_score: calibrated,
+        has_dossier: hasDossier
+      };
+
+      const prev = byCleanName.get(cleanName);
+      if (!prev || (candidate.has_dossier && !prev.has_dossier) || (candidate.has_dossier === prev.has_dossier && candidate.calibrated_score > prev.calibrated_score)) {
+        byCleanName.set(cleanName, candidate);
+      }
+    }
+
+    const allMatched = [...byCleanName.values()].sort((a, b) => {
+      if (b.calibrated_score !== a.calibrated_score) return b.calibrated_score - a.calibrated_score;
+      return (a.effective_rent || 99999) - (b.effective_rent || 99999);
+    });
+
+    const total = allMatched.length;
+    const start = (page - 1) * limit;
+    const slice = allMatched.slice(start, start + limit);
+
+    res.json({
+      tier,
+      total,
+      cities: slice,
+      pagination: {
+        total,
+        page,
+        limit,
+        pages: Math.ceil(total / limit)
+      }
+    });
+  } catch (error) {
+    console.error('按月租档位查询失败:', error);
+    res.status(500).json({ error: '按月租档位查询失败' });
   }
 });
 

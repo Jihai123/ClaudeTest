@@ -123,19 +123,37 @@ function classifyRatingTier({ isLoggedIn, relation, stayDuration, staySeasons, d
   return { tier: 'user_member', weight: TIER_WEIGHTS.user_member, label: '登录用户' };
 }
 
+function calibrateRawScore(city) {
+  const listType = city.list_type || 'china_general';
+  if (listType === 'world') {
+    const w = Number(city.world_score || city.overall_score || 0);
+    if (w > 10) return round1(clamp(w / 10, 5.0, 9.8));
+    if (w > 0 && w < 5.0) return round1(5.2 + (w / 5.0) * 1.8);
+    return round1(clamp(w > 0 ? w : BAYESIAN_PRIOR, 5.0, 9.8));
+  }
+  if (listType === 'china_layflat') {
+    // Always use layflat_score (avoid legacy inflated overall_score=9 on small towns)
+    const lf = Number(city.layflat_score || 0);
+    if (lf > 0) return round1(clamp(lf, 5.0, 9.5));
+    const ov = Number(city.overall_score || BAYESIAN_PRIOR);
+    return round1(clamp(ov, 5.0, 9.5));
+  }
+  // china_general: keep top tier (>=6.0) intact; monotonically calibrate legacy compressed <6.0 rows to 5.2-7.4
+  const raw = Number(city.overall_score || 0);
+  if (raw >= 6.0) return round1(clamp(raw, 6.0, 9.6));
+  if (raw > 0) return round1(5.2 + (raw / 6.0) * 2.2);
+  return BAYESIAN_PRIOR;
+}
+
 function extractObjectiveDimensions(city) {
-  const baseFallback = clamp(
-    city.list_type === 'world'
-      ? (city.world_score || city.overall_score || 7.5)
-      : (city.list_type === 'china_layflat'
-        ? (city.layflat_score || city.overall_score || 7.5)
-        : (city.overall_score || city.layflat_score || 7.5)),
-    1, 10
-  );
+  const baseFallback = calibrateRawScore(city);
   const pick = (...vals) => {
     for (const v of vals) {
       const n = Number(v);
-      if (Number.isFinite(n) && n > 0) return round1(clamp(n, 1, 10));
+      if (Number.isFinite(n) && n > 0) {
+        const scaled = n > 10 ? n / 10 : n;
+        return round1(clamp(scaled, 1, 10));
+      }
     }
     return round1(baseFallback);
   };
@@ -150,11 +168,7 @@ function extractObjectiveDimensions(city) {
 
 function computeV3Score(city, v3Rows = [], legacyReviewStats = null) {
   const listType = city.list_type || 'china_general';
-  let rawBase = Number(city.overall_score || 0);
-  if (listType === 'china_layflat') rawBase = Number(city.layflat_score || city.overall_score || 0);
-  else if (listType === 'world') rawBase = Number(city.world_score || city.overall_score || 0);
-
-  const objectiveScore = round1(clamp(rawBase > 0 ? rawBase : BAYESIAN_PRIOR, 1, 10));
+  const objectiveScore = calibrateRawScore(city);
   const dims = extractObjectiveDimensions(city);
 
   let weightedScoreSum = 0;
@@ -291,6 +305,7 @@ async function getCitiesV3ScoresBatch(db, cities) {
 module.exports = {
   TIER_WEIGHTS,
   RANKING_WEIGHTS,
+  calibrateRawScore,
   ensureV3Schema,
   classifyRatingTier,
   computeV3Score,

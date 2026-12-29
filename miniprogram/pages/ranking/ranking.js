@@ -141,13 +141,10 @@ Page({
     const mainTag = (city.tags && city.tags[0] && city.tags[0].tag_name) || (topDimensions[0] && topDimensions[0].label) || '宜居城市'
     const secondTag = topDimensions.length > 1 ? topDimensions[1].label : ''
 
-    let displayScore = Number(city.overall_score || 0).toFixed(1)
+    const listHint = activeTab === 'world' ? 'world' : (activeTab === 'layflat' ? 'china_layflat' : 'china_general')
+    const displayScore = Number(util.calibrateScore(city, listHint)).toFixed(1)
     let scoreLabel = '定居指数'
-    if (activeTab === 'world') {
-      displayScore = Number(city.world_score || city.overall_score || 0).toFixed(1)
-      scoreLabel = '旅居指数'
-    } else if (activeTab === 'layflat') {
-      displayScore = Number(city.layflat_score || city.overall_score || 0).toFixed(1)
+    if (activeTab === 'world' || activeTab === 'layflat') {
       scoreLabel = '旅居指数'
     }
 

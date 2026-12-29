@@ -109,7 +109,7 @@
 
       <!-- 右侧评分 -->
       <view class="city-item-right">
-        <text class="city-score">{{item.overall_score}}</text>
+        <text class="city-score">{{item.display_score}}</text>
         <text class="city-emoji">{{item.emoji}}</text>
       </view>
     </view>
