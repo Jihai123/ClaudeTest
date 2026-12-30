@@ -859,8 +859,10 @@
             const isFav = readWebFavorites().some(x => x.id === cid);
             updateFavoriteButtonsUI(cid, isFav);
             btn.onclick = function () { toggleWebFavoriteCity(city); };
-            window.yijuToggleFavoriteCity = function () { return toggleWebFavoriteCity(city); };
-            window.yijuIsFavoriteCity = function (id) { return readWebFavorites().some(x => x.id === Number(id || cid)); };
+            if (typeof window !== 'undefined') {
+                window.yijuToggleFavoriteCity = function () { return toggleWebFavoriteCity(city); };
+                window.yijuIsFavoriteCity = function (id) { return readWebFavorites().some(x => x.id === Number(id || cid)); };
+            }
         }
 
         function renderCityHeader() {
@@ -871,14 +873,14 @@
                 checklistLink.href = 'city-living-checklist.html?city=' + encodeURIComponent(cityData.name.trim());
                 checklistLink.hidden = false;
                 checklistLink.onclick = function () {
-                    if (window.yijuTrack) window.yijuTrack('checklist_click', Number(cityData.id));
+                    if (typeof window !== 'undefined' && window.yijuTrack) window.yijuTrack('checklist_click', Number(cityData.id));
                 };
             }
-            if (window.yijuTrack && Number(cityData.id) > 0) {
+            if (typeof window !== 'undefined' && window.yijuTrack && Number(cityData.id) > 0) {
                 window.yijuTrack('detail_view', Number(cityData.id));
             }
             document.getElementById('citySlogan').textContent = cityData.slogan || cityData.location_intro || cityData.evaluation || '宜居之城';
-            initHeaderFavoriteButton(cityData);
+            if (typeof initHeaderFavoriteButton === 'function') initHeaderFavoriteButton(cityData);
             const compareBtn = document.getElementById('headerCompareBtn');
             if (compareBtn) {
                 compareBtn.onclick = function () {
@@ -890,7 +892,7 @@
                         if (ids.length > 4) ids = ids.slice(-4);
                         localStorage.setItem('compareCities', JSON.stringify(ids));
                     }
-                    if (window.yijuTrack && cid) window.yijuTrack('compare_add', cid);
+                    if (typeof window !== 'undefined' && window.yijuTrack && cid) window.yijuTrack('compare_add', cid);
                     window.location.href = 'city-compare.html?ids=' + ids.join(',');
                 };
             }
