@@ -60,6 +60,9 @@ Page({
     this.syncFavoriteState(options.id)
     this.loadChecklist(options.id)
     this.loadCityDetail()
+    if (options && Number(options.id) > 0 && api.trackEvent) {
+      api.trackEvent('detail_view', Number(options.id))
+    }
   },
 
   onShow() {
@@ -108,6 +111,7 @@ Page({
           ...arr.filter(item => Number(item.id) !== cityId)
         ].slice(0, 50)
         util.showToast('已收藏到「我的」', 'success')
+        if (api.trackEvent) api.trackEvent('favorite_add', cityId)
       }
       wx.setStorageSync('favoriteCities', next)
       this.setData({ isFavorite: !exists })
@@ -135,6 +139,7 @@ Page({
     try {
       wx.setStorageSync('pendingCompareIds', ids)
     } catch (e) {}
+    if (api.trackEvent) api.trackEvent('compare_add', cityId)
     wx.switchTab({ url: '/pages/city-compare/city-compare' })
   },
 

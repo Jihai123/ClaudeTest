@@ -1,4 +1,5 @@
 const express = require('express');
+const fsSync = require('node:fs');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const db = require('../models/database');
@@ -11,6 +12,27 @@ const redirects = new Map([
   [1026, '/city-detail.html?id=1600'],
   [1030, '/?search=%E6%98%86%E6%98%8E']
 ]);
+
+let cachedDossierLookup = null;
+function findDossierSummary(cityId) {
+  if (!cachedDossierLookup) {
+    cachedDossierLookup = { byId: new Map(), aliasMap: {} };
+    try {
+      const idxPath = path.join(__dirname, '../../public/data/dossiers-index.json');
+      if (fsSync.existsSync(idxPath)) {
+        const parsed = JSON.parse(fsSync.readFileSync(idxPath, 'utf8'));
+        cachedDossierLookup.aliasMap = parsed.alias_map || {};
+        for (const item of (parsed.cities || [])) {
+          cachedDossierLookup.byId.set(Number(item.city_id), item);
+        }
+      }
+    } catch (_) {}
+  }
+  const numId = Number(cityId);
+  if (!numId) return null;
+  const canonicalId = Number(cachedDossierLookup.aliasMap[String(numId)] || numId);
+  return cachedDossierLookup.byId.get(canonicalId) || null;
+}
 
 function notFound(res) {
   return res.status(404).type('html').send(`<!doctype html>
@@ -26,9 +48,17 @@ function escapeHtml(value) {
 
 function describe(city) {
   const parts = [`${city.province || ''}${city.name}宜居参考`];
-  const intro = city.slogan || city.climate_desc || city.climate;
-  if (intro) parts.push(intro.slice(0, 60));
-  if (city.avg_rent > 0) parts.push(`历史参考月租 ¥${city.avg_rent}/月`);
+  const dossier = findDossierSummary(city.id);
+  const rawSlogan = String(city.slogan || '').trim();
+  const isPlaceholderSlogan = !rawSlogan || /，未来可期$/.test(rawSlogan);
+  const intro = (!isPlaceholderSlogan ? rawSlogan : (dossier?.archetype || '')) || city.climate_desc || city.climate;
+  if (intro) parts.push(String(intro).slice(0, 60));
+  const avgRent = Number(city.avg_rent);
+  if (Number.isFinite(avgRent) && avgRent >= 500) {
+    parts.push(`历史参考月租 ¥${avgRent}/月`);
+  } else if (dossier?.off_rent_1br) {
+    parts.push(`实查淡季一居 ${dossier.off_rent_1br}`);
+  }
   if (city.overall_score > 0) parts.push(`综合评分 ${city.overall_score}`);
   if (city.layflat_score > 0) parts.push(`躺平评分 ${city.layflat_score}`);
   const summary = getSummary(city.id);

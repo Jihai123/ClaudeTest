@@ -47,6 +47,7 @@ Page({
     }
     this.setCompareIds(initIds, false)
     this.loadPopularCandidates()
+    if (api.trackEvent) api.trackEvent('compare_view', initIds[0] || 0)
   },
 
   onShow() {

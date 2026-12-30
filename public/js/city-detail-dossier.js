@@ -266,11 +266,21 @@
                 } else {
                     if (ids.length >= 4) ids.shift();
                     ids.push(canonicalId);
+                    if (window.yijuTrack) window.yijuTrack('compare_add', canonicalId);
                 }
                 saveCompareIds(ids);
                 syncCompareBtns();
             });
+            goBtn.addEventListener('click', function () {
+                if (window.yijuTrack) window.yijuTrack('compare_add', canonicalId);
+            });
+            var simJumpBtn = document.createElement('a');
+            simJumpBtn.id = 'dossierSimJumpBtn';
+            simJumpBtn.className = 'btn btn-outline';
+            simJumpBtn.href = '#sec-cost';
+            simJumpBtn.textContent = '🧮 算算月花费';
             syncCompareBtns();
+            wrap.appendChild(simJumpBtn);
             wrap.appendChild(addBtn);
             wrap.appendChild(goBtn);
         }
@@ -482,6 +492,13 @@
             + '  <div class="dossier-breakdown" id="simBreakdown"></div>'
             + '  <div class="dossier-cuts-grid" id="simCutsGrid">' + cutsHtml + '</div>'
             + '  <div class="dossier-note-bar"><strong>水电与取暖实话：</strong>' + esc(d.living_cost.utility_note) + '</div>'
+            + '  <div class="dossier-sim-next" style="margin-top:14px;padding:14px 16px;border-radius:12px;background:#f0fdfa;border:1px solid #99f6e4;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">'
+            + '    <div style="font-size:.88rem;font-weight:700;color:#115e59;">算完月花费，下一步直接做决定</div>'
+            + '    <div style="display:flex;flex-wrap:wrap;gap:8px;">'
+            + '      <a id="dossierSimCompareBtn" class="dossier-portal-btn ke" style="background:#0f766e;" href="city-compare.html?ids=' + encodeURIComponent(d.city_id + ',' + ((d.alternatives && d.alternatives[0]) ? d.alternatives[0].city_id : 9)) + '">⚔️ 带着预算去对比 ' + esc((d.alternatives && d.alternatives[0]) ? d.alternatives[0].name : '其他城') + ' →</a>'
+            + '      <button type="button" id="dossierSimFavBtn" class="dossier-portal-btn amap" style="cursor:pointer;">⭐ 收藏这座城慢慢看</button>'
+            + '    </div>'
+            + '  </div>'
             ) : '')
             + '</section>'
 
@@ -617,6 +634,7 @@
                 if (!btn) return;
                 state.people = Number(btn.getAttribute('data-people')) || 1;
                 peopleSeg.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', b === btn); });
+                if (window.yijuTrack) window.yijuTrack('simulator_use', Number(d.city_id));
                 recalc();
             });
             if (tierSeg) tierSeg.addEventListener('click', function (e) {
@@ -624,6 +642,7 @@
                 if (!btn) return;
                 state.tier = btn.getAttribute('data-tier') || 'comfort';
                 tierSeg.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', b === btn); });
+                if (window.yijuTrack) window.yijuTrack('simulator_use', Number(d.city_id));
                 recalc();
             });
             if (cutsGrid) cutsGrid.addEventListener('change', function (e) {
@@ -632,8 +651,24 @@
                 var idx = Number(label.getAttribute('data-cut-idx'));
                 state.checked[idx] = e.target.checked;
                 label.classList.toggle('checked', e.target.checked);
+                if (window.yijuTrack) window.yijuTrack('simulator_use', Number(d.city_id));
                 recalc();
             });
+            var simCompareBtn = document.getElementById('dossierSimCompareBtn');
+            if (simCompareBtn) simCompareBtn.addEventListener('click', function () {
+                if (window.yijuTrack) window.yijuTrack('compare_add', Number(d.city_id));
+            });
+            var simFavBtn = document.getElementById('dossierSimFavBtn');
+            if (simFavBtn) {
+                if (typeof window.yijuIsFavoriteCity === 'function' && window.yijuIsFavoriteCity(d.city_id)) {
+                    simFavBtn.textContent = '★ 已收藏这座城';
+                }
+                simFavBtn.addEventListener('click', function () {
+                    if (typeof window.yijuToggleFavoriteCity === 'function') {
+                        window.yijuToggleFavoriteCity();
+                    }
+                });
+            }
             recalc();
         }
     }

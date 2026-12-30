@@ -86,6 +86,34 @@ class DiskBlockRetryTests(unittest.TestCase):
                 runner.one_cycle()
             mocks['run_deploy'].assert_not_called()
 
+    def test_origin_sitemap_prefers_live_dynamic_route_and_falls_back_to_static(self):
+        origin = self.state / 'public'
+        origin.mkdir()
+        def make_xml(n):
+            body = ''.join(f'<url><loc>https://yiju.zhibeimao.com/city-detail.html?id={i}</loc></url>' for i in range(1, n + 1))
+            return f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'.encode('utf-8')
+
+        (origin / 'sitemap.xml').write_bytes(make_xml(505))
+        dynamic_xml = make_xml(520)
+
+        class FakeResp:
+            def __init__(self, body):
+                self._body = body
+            def read(self):
+                return self._body
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        with patch.object(runner, 'urlopen', return_value=FakeResp(dynamic_xml)):
+            count, src = runner.resolve_origin_sitemap_urls(origin, 'http://127.0.0.1:3007')
+            self.assertEqual((count, src), (520, 'dynamic'))
+
+        with patch.object(runner, 'urlopen', side_effect=OSError('connection refused')):
+            count, src = runner.resolve_origin_sitemap_urls(origin, 'http://127.0.0.1:3007')
+            self.assertEqual((count, src), (505, 'static'))
+
 
 if __name__ == '__main__':
     unittest.main()

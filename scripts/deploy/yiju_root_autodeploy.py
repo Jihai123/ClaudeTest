@@ -41,6 +41,7 @@ ALLOWED_ORIGINS = {'https://github.com/Jihai123/ClaudeTest.git',
                    'git@github.com:Jihai123/ClaudeTest.git'}
 SERVICE = 'yijucity'
 BASE = 'https://yiju.zhibeimao.com'
+LOCAL_ORIGIN_BASE = 'http://127.0.0.1:3007'
 
 
 class Abort(Exception):
@@ -480,6 +481,22 @@ def sitemap_urls(payload):
     return len(urls)
 
 
+def resolve_origin_sitemap_urls(origin, local_base=LOCAL_ORIGIN_BASE):
+    """Prefer live Express dynamic /sitemap.xml when Nginx proxies it; fall back to static file."""
+    if local_base:
+        try:
+            with urlopen(Request(local_base.rstrip('/') + '/sitemap.xml', headers={
+                'User-Agent': 'YijuReleaseCheck/3.0',
+                'Cache-Control': 'no-cache',
+            }), timeout=5) as res:
+                count = sitemap_urls(res.read())
+                if count > 0:
+                    return count, 'dynamic'
+        except Exception:
+            pass
+    return sitemap_urls((origin / 'sitemap.xml').read_bytes()), 'static'
+
+
 def health_smoke(target):
     """Hard gate: deployed origin files + public application health.
 
@@ -516,7 +533,7 @@ def health_smoke(target):
     local_robots=(origin/'robots.txt').read_text(encoding='utf8')
     if expected not in local_robots or 'tangping.com' in local_robots:
         raise Abort('Origin robots.txt is not the new version')
-    origin_urls=sitemap_urls((origin/'sitemap.xml').read_bytes())
+    origin_urls, origin_source = resolve_origin_sitemap_urls(origin)
     if 'href="upload-images.html"' not in (origin/'index.html').read_text(encoding='utf8'):
         raise Abort('Origin homepage still has dead upload link')
     if 'https://yiju.zhibeimao.com/city-compare.html' not in (origin/'city-compare.html').read_text(encoding='utf8'):
@@ -564,6 +581,7 @@ def health_smoke(target):
     return {
         'sitemapUrls':origin_urls,
         'originSitemapUrls':origin_urls,
+        'originSitemapSource':origin_source,
         'publicAppHealth':True,
         'cdnUnversionedFresh':cdn['robotsPublic'] and cdn['sitemapPublic'],
         'cdnCacheBustedFresh':all(cdn[name] for name in

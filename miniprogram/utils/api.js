@@ -99,6 +99,24 @@ class API {
     return this.put('/cities/user-sync', payload)
   }
 
+  // 轻量匿名漏斗统计（零UGC、零PII，仅用于去重访问与对比/收藏转化分析）
+  trackEvent(eventType, cityId = 0, source = 'miniprogram') {
+    try {
+      let vid = wx.getStorageSync('yiju_mp_vid_v1')
+      if (!vid || String(vid).length < 10) {
+        vid = 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
+        wx.setStorageSync('yiju_mp_vid_v1', vid)
+      }
+      this.post('/cities/v3/event', {
+        client: 'mp',
+        event_type: eventType,
+        city_id: Number(cityId) > 0 ? Math.floor(Number(cityId)) : 0,
+        visitor_id: vid,
+        source: source || 'miniprogram'
+      }).catch(() => {})
+    } catch (e) {}
+  }
+
   // 获取城市V3评分与统计
   getCityV3Ratings(id) {
     return this.get(`/cities/${id}/v3-ratings`)

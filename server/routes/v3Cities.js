@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const router = express.Router();
@@ -1152,6 +1153,251 @@ router.post('/:id/v3-rating', validateId, optionalAuth, async (req, res) => {
   } catch (error) {
     console.error('提交 V3 评分失败:', error);
     res.status(500).json({ error: '提交评分失败' });
+  }
+});
+
+// 【COO-20261230-04 第一方分端去重 UV 与同访客转化漏斗埋点】
+const FUNNEL_CLIENTS = new Set(['web', 'mp']);
+const FUNNEL_EVENTS = new Set([
+  'home_view', 'detail_view', 'compare_add', 'compare_view',
+  'favorite_add', 'simulator_use', 'checklist_click', 'recommend_view'
+]);
+const FUNNEL_BOT_RE = /(bot|spider|crawler|headless|yijureleasecheck|yiju-daily-health|curl|python|wget|go-http|axios|scrapy|visionheight|geedo|webindexer|keenable|zgrab|censys|monitor|uptime|probe)/i;
+
+let funnelSchemaReady = false;
+async function ensureFunnelSchema() {
+  if (funnelSchemaReady) return;
+  await db.run(`
+    CREATE TABLE IF NOT EXISTS city_funnel_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      day TEXT NOT NULL,
+      client TEXT NOT NULL,
+      visitor_hash TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      city_id INTEGER NOT NULL DEFAULT 0,
+      source TEXT DEFAULT 'direct',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(day, client, visitor_hash, event_type, city_id)
+    )
+  `);
+  await db.run('CREATE INDEX IF NOT EXISTS idx_funnel_day_client ON city_funnel_events(day, client)');
+  funnelSchemaReady = true;
+}
+
+function getShanghaiDay(date = new Date()) {
+  const shifted = new Date(date.getTime() + 8 * 3600 * 1000);
+  return shifted.toISOString().slice(0, 10);
+}
+
+function sanitizeFunnelSource(raw) {
+  const clean = String(raw || '').trim().toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/.*$/, '')
+    .replace(/[^a-z0-9._-]/g, '')
+    .slice(0, 48);
+  return clean || 'direct';
+}
+
+router.post('/v3/event', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const client = String(body.client || '').trim().toLowerCase();
+    const eventType = String(body.event_type || '').trim().toLowerCase();
+    if (!FUNNEL_CLIENTS.has(client) || !FUNNEL_EVENTS.has(eventType)) {
+      return res.status(400).json({ ok: false, error: 'invalid_event_payload' });
+    }
+    const ua = String(req.headers['user-agent'] || '');
+    if (body.is_test === true || body.is_test === '1' || FUNNEL_BOT_RE.test(ua)) {
+      return res.json({ ok: true, recorded: false, ignored: 'bot_or_test' });
+    }
+    const rawCityId = Number(body.city_id);
+    const cityId = Number.isInteger(rawCityId) && rawCityId > 0 ? rawCityId : 0;
+    const day = getShanghaiDay();
+    const rawVid = String(body.visitor_id || '').trim().slice(0, 80);
+    const fallbackIp = String(
+      req.headers['cf-connecting-ip'] ||
+      String(req.headers['x-forwarded-for'] || '').split(',')[0] ||
+      req.ip || ''
+    ).trim();
+    const visitorSeed = rawVid.length >= 8 ? rawVid : `${fallbackIp}|${ua.slice(0, 120)}`;
+    if (!visitorSeed || visitorSeed === '|') {
+      return res.json({ ok: true, recorded: false, ignored: 'missing_visitor' });
+    }
+    const visitorHash = crypto.createHash('sha256')
+      .update(`${day}|${client}|${visitorSeed}`)
+      .digest('hex')
+      .slice(0, 24);
+    const source = sanitizeFunnelSource(body.source);
+
+    await ensureFunnelSchema();
+    const r = await db.run(
+      `INSERT OR IGNORE INTO city_funnel_events (day, client, visitor_hash, event_type, city_id, source)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [day, client, visitorHash, eventType, cityId, source]
+    );
+    res.json({ ok: true, recorded: Number(r && r.changes) > 0, day, client });
+  } catch (error) {
+    console.error('记录漏斗事件失败:', error);
+    res.status(500).json({ ok: false, error: 'event_record_failed' });
+  }
+});
+
+function buildClientFunnel(rows) {
+  const allVisitors = new Set();
+  const byVisitor = new Map();
+  const byCity = new Map();
+  const bySource = new Map();
+
+  for (const r of rows) {
+    allVisitors.add(r.visitor_hash);
+    let evs = byVisitor.get(r.visitor_hash);
+    if (!evs) {
+      evs = new Set();
+      byVisitor.set(r.visitor_hash, evs);
+    }
+    evs.add(r.event_type);
+
+    if (r.source) {
+      let sSet = bySource.get(r.source);
+      if (!sSet) {
+        sSet = new Set();
+        bySource.set(r.source, sSet);
+      }
+      sSet.add(r.visitor_hash);
+    }
+
+    if (Number(r.city_id) > 0) {
+      let cMap = byCity.get(Number(r.city_id));
+      if (!cMap) {
+        cMap = { detail: new Set(), compare: new Set(), favorite: new Set(), simulator: new Set(), checklist: new Set() };
+        byCity.set(Number(r.city_id), cMap);
+      }
+      if (r.event_type === 'detail_view') cMap.detail.add(r.visitor_hash);
+      else if (r.event_type === 'compare_add' || r.event_type === 'compare_view') cMap.compare.add(r.visitor_hash);
+      else if (r.event_type === 'favorite_add') cMap.favorite.add(r.visitor_hash);
+      else if (r.event_type === 'simulator_use') cMap.simulator.add(r.visitor_hash);
+      else if (r.event_type === 'checklist_click') cMap.checklist.add(r.visitor_hash);
+    }
+  }
+
+  let detailUv = 0;
+  let compareUv = 0;
+  let favoriteUv = 0;
+  let simulatorUv = 0;
+  let checklistUv = 0;
+  let anyDecisionUv = 0;
+
+  for (const [, evs] of byVisitor.entries()) {
+    if (!evs.has('detail_view')) continue;
+    detailUv += 1;
+    const didCompare = evs.has('compare_add') || evs.has('compare_view');
+    const didFav = evs.has('favorite_add');
+    const didSim = evs.has('simulator_use');
+    const didCheck = evs.has('checklist_click');
+    if (didCompare) compareUv += 1;
+    if (didFav) favoriteUv += 1;
+    if (didSim) simulatorUv += 1;
+    if (didCheck) checklistUv += 1;
+    if (didCompare || didFav || didSim || didCheck) anyDecisionUv += 1;
+  }
+
+  const pct = (n, d) => (d > 0 ? Math.round((n / d) * 1000) / 10 : 0);
+  const topCities = [...byCity.entries()]
+    .map(([cityId, sets]) => {
+      const d = sets.detail;
+      const intersect = (s) => [...s].filter(v => d.has(v)).length;
+      return {
+        city_id: cityId,
+        detail_uv: d.size,
+        compare_uv: intersect(sets.compare),
+        favorite_uv: intersect(sets.favorite),
+        simulator_uv: intersect(sets.simulator),
+        checklist_uv: intersect(sets.checklist)
+      };
+    })
+    .filter(x => x.detail_uv > 0)
+    .sort((a, b) => b.detail_uv - a.detail_uv)
+    .slice(0, 10);
+
+  const sources = Object.fromEntries(
+    [...bySource.entries()]
+      .map(([k, s]) => [k, s.size])
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+  );
+
+  return {
+    uv: allVisitors.size,
+    funnel: {
+      detail_uv: detailUv,
+      compare_uv: compareUv,
+      favorite_uv: favoriteUv,
+      simulator_uv: simulatorUv,
+      checklist_uv: checklistUv,
+      any_decision_uv: anyDecisionUv,
+      compare_rate_pct: pct(compareUv, detailUv),
+      favorite_rate_pct: pct(favoriteUv, detailUv),
+      simulator_rate_pct: pct(simulatorUv, detailUv),
+      checklist_rate_pct: pct(checklistUv, detailUv),
+      any_decision_rate_pct: pct(anyDecisionUv, detailUv)
+    },
+    top_cities: topCities,
+    sources
+  };
+}
+
+router.get('/v3/funnel-stats', async (req, res) => {
+  try {
+    await ensureFunnelSchema();
+    const rawDays = Number(req.query.days || 7);
+    const days = Math.max(1, Math.min(30, Number.isFinite(rawDays) ? Math.floor(rawDays) : 7));
+    const today = getShanghaiDay();
+    const startDate = new Date(Date.now() - (days - 1) * 86400 * 1000);
+    const sinceDay = getShanghaiDay(startDate);
+
+    const rows = await db.query(
+      `SELECT day, client, visitor_hash, event_type, city_id, source
+       FROM city_funnel_events
+       WHERE day >= ?
+       ORDER BY day DESC`,
+      [sinceDay]
+    );
+
+    const byDay = new Map();
+    for (const r of rows) {
+      if (!byDay.has(r.day)) byDay.set(r.day, { web: [], mp: [] });
+      if (r.client === 'web') byDay.get(r.day).web.push(r);
+      else if (r.client === 'mp') byDay.get(r.day).mp.push(r);
+    }
+
+    const daily = [...byDay.entries()]
+      .sort((a, b) => (a[0] < b[0] ? 1 : -1))
+      .map(([day, buckets]) => {
+        const webStats = buildClientFunnel(buckets.web);
+        const mpStats = buildClientFunnel(buckets.mp);
+        return {
+          day,
+          is_complete_day: day < today,
+          web_uv: webStats.uv,
+          mp_uv: mpStats.uv,
+          web_funnel: webStats.funnel,
+          mp_funnel: mpStats.funnel,
+          web_top_cities: webStats.top_cities,
+          mp_top_cities: mpStats.top_cities,
+          web_sources: webStats.sources
+        };
+      });
+
+    res.json({
+      timezone: 'Asia/Shanghai',
+      today,
+      days_requested: days,
+      note: 'web_uv 与 mp_uv 严格分端统计，严禁异口径相加；正式环比仅比较 is_complete_day=true 的完整自然日',
+      daily
+    });
+  } catch (error) {
+    console.error('获取漏斗统计失败:', error);
+    res.status(500).json({ error: '获取漏斗统计失败' });
   }
 });
 

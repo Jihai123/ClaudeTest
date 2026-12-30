@@ -13,6 +13,9 @@ before(async () => {
   await db.run(`INSERT INTO cities
     (id,name,province,status,slogan,avg_rent,overall_score,layflat_score) VALUES
     (951,'张掖市','甘肃省','approved','气候凉爽',800,7.5,8.2),
+    (897,'鹤岗市','黑龙江','approved','网上的话题比较高',100,9,6.6),
+    (1238,'西安','陕西省','approved','西安，未来可期',NULL,5.25,0),
+    (999,'无档案小城','测试省','approved','安静小城',250,6.5,6.8),
     (1026,'重复',NULL,'rejected',NULL,NULL,NULL,NULL),
     (1030,'重复',NULL,'rejected',NULL,NULL,NULL,NULL),
     (31,'待审',NULL,'pending',NULL,NULL,NULL,NULL),
@@ -97,4 +100,20 @@ test('known rejected duplicates redirect permanently', async () => {
     assert.equal(response.status, 301);
     assert.equal(response.headers.get('location'), target);
   }
+});
+
+test('SSR blocks sub-500 unverified rent and uses verified dossier rent & archetype', async () => {
+  const hegangHtml = await (await get('?id=897')).text();
+  const hegangData = schema(hegangHtml);
+  assert.doesNotMatch(hegangData.description, /¥100/);
+  assert.match(hegangData.description, /实查淡季一居 500-750元\/月/);
+
+  const xianHtml = await (await get('?id=1238')).text();
+  const xianData = schema(xianHtml);
+  assert.doesNotMatch(xianData.description, /未来可期/);
+  assert.match(xianData.description, /实查淡季一居 1300-1900元\/月/);
+
+  const smallHtml = await (await get('?id=999')).text();
+  const smallData = schema(smallHtml);
+  assert.doesNotMatch(smallData.description, /¥250|月租/);
 });

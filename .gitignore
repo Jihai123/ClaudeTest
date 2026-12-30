@@ -5,3 +5,4 @@ database.sqlite
 .DS_Store
 __pycache__/
 *.pyc
+.tmp/

@@ -611,6 +611,7 @@
                 <div class="city-tags" id="cityTags"></div>
                 <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
                     <a id="cityChecklistLink" class="btn btn-primary" href="city-living-checklist.html" hidden>查看6项实地核查清单</a>
+                    <button type="button" id="headerFavoriteBtn" class="btn btn-outline">⭐ 收藏这座城</button>
                     <button type="button" id="headerCompareBtn" class="btn btn-outline">⚖️ 加入对比</button>
                 </div>
             </div>
@@ -712,8 +713,9 @@
     <div id="notification" class="notification"></div>
 
     <script src="city-detail-official.js?v=20261228-1530"></script>
+    <script defer src="/js/yiju-funnel.js?v=20261230"></script>
     <script src="/js/dossier-loader.js?v=20261229-top90"></script>
-    <script src="/js/city-detail-dossier.js?v=20261229-top90"></script>
+    <script src="/js/city-detail-dossier.js?v=20261230"></script>
     <script>
         // 全局变量
         let cityId = null;
@@ -788,6 +790,79 @@
         }
 
         // 渲染城市头部
+        function readWebFavorites() {
+            try {
+                const raw = JSON.parse(localStorage.getItem('favoriteCities') || '[]');
+                if (!Array.isArray(raw)) return [];
+                return raw.map(item => (typeof item === 'object' && item && item.id)
+                    ? { id: Number(item.id), name: item.name || '', province: item.province || '', score: item.score || '' }
+                    : { id: Number(item), name: '', province: '', score: '' }
+                ).filter(x => Number.isInteger(x.id) && x.id > 0);
+            } catch (_) { return []; }
+        }
+
+        function syncWebFavoritesCloud(list, mode) {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) return;
+                const favIds = list.map(x => x.id);
+                let compIds = [];
+                try { compIds = JSON.parse(localStorage.getItem('compareCities') || '[]'); } catch (_) {}
+                fetch(`${getApiBase()}/api/cities/user-sync`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify({ mode: mode || 'replace', favorites: favIds, compare_ids: compIds }),
+                    keepalive: true
+                }).catch(() => {});
+            } catch (_) {}
+        }
+
+        function toggleWebFavoriteCity(city) {
+            const cid = Number(city && city.id);
+            if (!cid) return false;
+            const list = readWebFavorites();
+            const exists = list.some(x => x.id === cid);
+            let next;
+            if (exists) {
+                next = list.filter(x => x.id !== cid);
+                showNotification('已取消收藏', 'info');
+            } else {
+                const scoreText = (document.getElementById('cityScore') && document.getElementById('cityScore').textContent) || '';
+                next = [{ id: cid, name: city.name || '', province: city.province || city.country || '', score: scoreText }, ...list].slice(0, 60);
+                showNotification('已收藏这座城，随时回来看或对比', 'success');
+                if (window.yijuTrack) window.yijuTrack('favorite_add', cid);
+            }
+            try { localStorage.setItem('favoriteCities', JSON.stringify(next)); } catch (_) {}
+            syncWebFavoritesCloud(next, 'replace');
+            updateFavoriteButtonsUI(cid, !exists);
+            return !exists;
+        }
+
+        function updateFavoriteButtonsUI(cid, isFav) {
+            const headerBtn = document.getElementById('headerFavoriteBtn');
+            if (headerBtn) {
+                headerBtn.textContent = isFav ? '★ 已收藏' : '⭐ 收藏这座城';
+                headerBtn.style.borderColor = isFav ? '#d97706' : '';
+                headerBtn.style.color = isFav ? '#b45309' : '';
+                headerBtn.style.background = isFav ? '#fffbeb' : '';
+            }
+            const simFavBtn = document.getElementById('dossierSimFavBtn');
+            if (simFavBtn) {
+                simFavBtn.textContent = isFav ? '★ 已收藏这座城' : '⭐ 收藏这座城慢慢看';
+            }
+        }
+
+        function initHeaderFavoriteButton(city) {
+            const cid = Number(city && city.id);
+            const btn = document.getElementById('headerFavoriteBtn');
+            if (!btn || !cid) return;
+            const isFav = readWebFavorites().some(x => x.id === cid);
+            updateFavoriteButtonsUI(cid, isFav);
+            btn.onclick = function () { toggleWebFavoriteCity(city); };
+            window.yijuToggleFavoriteCity = function () { return toggleWebFavoriteCity(city); };
+            window.yijuIsFavoriteCity = function (id) { return readWebFavorites().some(x => x.id === Number(id || cid)); };
+        }
+
         function renderCityHeader() {
             const displayName = cityData.display_name || cityData.name;
             document.getElementById('cityName').textContent = displayName;
@@ -795,8 +870,15 @@
             if (typeof cityData.name === 'string' && cityData.name.trim()) {
                 checklistLink.href = 'city-living-checklist.html?city=' + encodeURIComponent(cityData.name.trim());
                 checklistLink.hidden = false;
+                checklistLink.onclick = function () {
+                    if (window.yijuTrack) window.yijuTrack('checklist_click', Number(cityData.id));
+                };
+            }
+            if (window.yijuTrack && Number(cityData.id) > 0) {
+                window.yijuTrack('detail_view', Number(cityData.id));
             }
             document.getElementById('citySlogan').textContent = cityData.slogan || cityData.location_intro || cityData.evaluation || '宜居之城';
+            initHeaderFavoriteButton(cityData);
             const compareBtn = document.getElementById('headerCompareBtn');
             if (compareBtn) {
                 compareBtn.onclick = function () {
@@ -808,6 +890,7 @@
                         if (ids.length > 4) ids = ids.slice(-4);
                         localStorage.setItem('compareCities', JSON.stringify(ids));
                     }
+                    if (window.yijuTrack && cid) window.yijuTrack('compare_add', cid);
                     window.location.href = 'city-compare.html?ids=' + ids.join(',');
                 };
             }
