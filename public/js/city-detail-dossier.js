@@ -673,13 +673,98 @@
         }
     }
 
+    function normalizeProv(p) {
+        return String(p || '').replace(/(省|市|壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区)$/g, '').trim();
+    }
+
+    function renderNonDossierFallback(cityData) {
+        var host = document.getElementById('decisionDossierSection');
+        if (!host || !cityData || !cityData.id) return Promise.resolve(null);
+        var loadIdx = (window.yijuDossiers && typeof window.yijuDossiers.loadIndex === 'function')
+            ? window.yijuDossiers.loadIndex().catch(function () { return null; })
+            : Promise.resolve(null);
+        return loadIdx.then(function (idx) {
+            var all = (idx && Array.isArray(idx.cities)) ? idx.cities : [];
+            var prov = normalizeProv(cityData.province);
+            var sameProv = prov ? all.filter(function (c) {
+                return Number(c.city_id) !== Number(cityData.id) && normalizeProv(c.province) === prov;
+            }) : [];
+            var picks = sameProv.slice(0, 3);
+            var flagshipIds = [9, 1021, 1106, 1238, 1];
+            if (picks.length < 3) {
+                flagshipIds.forEach(function (fid) {
+                    if (picks.length >= 3) return;
+                    var found = all.find(function (c) { return Number(c.city_id) === fid; });
+                    if (found && !picks.some(function (x) { return Number(x.city_id) === fid; })) {
+                        picks.push(found);
+                    }
+                });
+            }
+
+            var avgRent = Number(cityData.avg_rent);
+            var rentNotice = (Number.isFinite(avgRent) && avgRent >= 500)
+                ? '本城目前展示历史参考月租 ¥' + avgRent + '/月，淡旺季与采暖物业口径仍在进一步实查中；建议结合实地核查清单与下方已实查样板城交叉对比。'
+                : '本城成熟社区淡旺季月租仍在实查补充中，本站不展示未经核实的单点低价；建议先参考下方同省或热门已实查样板城的租金与生活成本，再做实地考察。';
+
+            var cardsHtml = picks.map(function (c) {
+                var cid = Number(c.city_id);
+                var cmpHref = 'city-compare.html?ids=' + encodeURIComponent(cityData.id + ',' + cid);
+                return '<div class="dossier-compound">'
+                    + '<div><div class="dossier-compound-name">🧭 ' + esc(c.name) + '</div><div class="dossier-compound-dist">' + esc(c.province || '') + ' · ' + esc((c.archetype || '').split(/[（(]/)[0]) + '</div></div>'
+                    + '<div class="dossier-c-meta"><strong>淡季实查一居：</strong>' + esc(c.off_rent_1br || '详见实查档案') + '</div>'
+                    + '<div class="dossier-c-meta"><strong>1月 / 7月均温：</strong>' + esc(c.jan_avg || '—') + ' / ' + esc(c.jul_avg || '—') + '</div>'
+                    + '<div class="dossier-portal-row">'
+                    +   '<a class="dossier-portal-btn ke" style="background:#0f766e;" href="city-detail.html?id=' + encodeURIComponent(cid) + '">看实查档案 →</a>'
+                    +   '<a class="dossier-portal-btn amap dossier-fallback-cmp" href="' + esc(cmpHref) + '">⚔️ 与本城对比</a>'
+                    + '</div>'
+                    + '</div>';
+            }).join('');
+
+            host.innerHTML = ''
+                + '<div class="dossier-wrap">'
+                + '<section class="dossier-card" id="sec-non-dossier-fallback">'
+                + '  <div class="dossier-card-head">'
+                + '    <h2 class="dossier-card-title">🧭 实查建档进展与同省平替参考</h2>'
+                + '    <span class="dossier-card-sub">数据有口径，未实查项不猜不编</span>'
+                + '  </div>'
+                + '  <div class="dossier-note-bar" style="margin-top:0;margin-bottom:16px;"><strong>租金口径说明：</strong>' + esc(rentNotice) + '</div>'
+                + (cardsHtml ? '<div class="dossier-subhead"><span>🔄 同省与热门已实查样板城参考</span></div><div class="dossier-compound-grid">' + cardsHtml + '</div>' : '')
+                + '  <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;">'
+                + '    <button type="button" id="nonDossierFavBtn" class="dossier-portal-btn amap" style="cursor:pointer;">⭐ 收藏这座城</button>'
+                + '    <a class="dossier-portal-btn ke" style="background:#0f766e;" href="recommend.html">🧭 30秒按预算和气候选城 →</a>'
+                + '  </div>'
+                + '</section>'
+                + '</div>';
+            host.style.display = 'block';
+
+            host.querySelectorAll('.dossier-fallback-cmp').forEach(function (a) {
+                a.addEventListener('click', function () {
+                    if (window.yijuTrack) window.yijuTrack('compare_add', Number(cityData.id));
+                });
+            });
+            var favBtn = document.getElementById('nonDossierFavBtn');
+            if (favBtn) {
+                if (typeof window.yijuIsFavoriteCity === 'function' && window.yijuIsFavoriteCity(cityData.id)) {
+                    favBtn.textContent = '★ 已收藏这座城';
+                }
+                favBtn.addEventListener('click', function () {
+                    if (typeof window.yijuToggleFavoriteCity === 'function') {
+                        var nowFav = window.yijuToggleFavoriteCity();
+                        favBtn.textContent = nowFav ? '★ 已收藏这座城' : '⭐ 收藏这座城';
+                    }
+                });
+            }
+            return null;
+        });
+    }
+
     window.renderCityDecisionDossier = function (cityData) {
         if (!cityData || !cityData.id) return Promise.resolve(null);
         injectStyles();
         return window.yijuDossiers.loadCity(cityData.id).catch(() => null).then(function (d) {
             if (!d) {
                 softenLowRentForNonDossier(cityData);
-                return null;
+                return renderNonDossierFallback(cityData);
             }
             upgradeHeaderWithDossier(cityData, d);
             renderDossierSection(cityData, d);

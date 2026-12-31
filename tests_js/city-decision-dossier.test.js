@@ -161,6 +161,51 @@ test('web dossier scripts, home showcase, and HTML wiring compile cleanly with c
 
   const indexHtml = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
   assert.match(indexHtml, /id="dossierShowcase"/);
+  assert.match(indexHtml, /id="crossSiteLandingBanner"/);
+  assert.match(indexHtml, /handleCrossSiteCityParam/);
   assert.match(indexHtml, /home-dossier-showcase\.js/);
   assert.match(indexHtml, /city-detail\.html\?id=9/);
+});
+
+test('non-dossier high-visit city renders honest rent-gap fallback and same-province verified alternatives', async () => {
+  const idx = JSON.parse(fs.readFileSync(path.join(root, 'public', 'data', 'dossiers-index.json'), 'utf8'));
+  const webJs = fs.readFileSync(path.join(root, 'public', 'js', 'city-detail-dossier.js'), 'utf8');
+  const makeEl = () => ({
+    style: {},
+    innerHTML: '',
+    textContent: '',
+    className: '',
+    children: [],
+    classList: { toggle() {}, add() {}, remove() {} },
+    setAttribute() {},
+    getAttribute() { return ''; },
+    appendChild(child) { this.children.push(child); return child; },
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+    addEventListener() {}
+  });
+  const host = makeEl();
+  const sandbox = {
+    window: {
+      location: { pathname: '/city-detail.html', search: '?id=1449' },
+      yijuDossiers: {
+        loadCity: async () => null,
+        loadIndex: async () => idx
+      }
+    },
+    document: {
+      head: makeEl(),
+      getElementById: (id) => (id === 'decisionDossierSection' ? host : null),
+      querySelector: () => null,
+      createElement: () => makeEl()
+    },
+    localStorage: { getItem: () => null, setItem() {} },
+    console, Date, Math, Number, String, Array, Object, JSON, Promise, encodeURIComponent
+  };
+  vm.runInNewContext(webJs, sandbox);
+  await sandbox.window.renderCityDecisionDossier({ id: 1449, name: '安康', province: '陕西省', avg_rent: null });
+  assert.equal(host.style.display, 'block');
+  assert.match(host.innerHTML, /sec-non-dossier-fallback/);
+  assert.match(host.innerHTML, /西安|宝鸡|汉中/);
+  assert.match(host.innerHTML, /city-compare\.html\?ids=1449%2C/);
 });

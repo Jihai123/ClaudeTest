@@ -138,7 +138,7 @@ def submit_batch(access_token, pages_batch):
 def main():
     parser = argparse.ArgumentParser(description="WeChat Miniprogram Search wxaapi_submitpages push tool")
     parser.add_argument("--appid", default=os.environ.get("WECHAT_APPID", DEFAULT_APPID))
-    parser.add_argument("--secret", default=os.environ.get("WECHAT_APPSECRET", ""))
+    parser.add_argument("--secret", default=os.environ.get("WECHAT_APPSECRET") or os.environ.get("WECHAT_SECRET", ""))
     parser.add_argument("--access-token", default=os.environ.get("WECHAT_ACCESS_TOKEN", ""))
     parser.add_argument("--all-cities", action="store_true", help="Include all approved production cities (up to 1000)")
     parser.add_argument("--batch-size", type=int, default=200, help="Pages per API request (max 1000)")

@@ -184,14 +184,15 @@ def load_first_party_funnel(days=7):
         since = (
             datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=8) - datetime.timedelta(days=days - 1)
         ).strftime("%Y-%m-%d")
-        rows = conn.execute(
-            "SELECT day, client, visitor_hash, event_type, city_id, source FROM city_funnel_events WHERE day >= ? ORDER BY day DESC",
-            (since,),
-        ).fetchall()
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(city_funnel_events)").fetchall()}
+        has_medium = "medium" in cols
+        sel = "SELECT day, client, visitor_hash, event_type, city_id, source, medium FROM city_funnel_events WHERE day >= ? ORDER BY day DESC" if has_medium else "SELECT day, client, visitor_hash, event_type, city_id, source, '' AS medium FROM city_funnel_events WHERE day >= ? ORDER BY day DESC"
+        rows = conn.execute(sel, (since,)).fetchall()
         conn.close()
     except Exception:
         return []
 
+    WEB_FIRST_COMPLETE_DAY = "2026-12-31"
     by_day = {}
     for r in rows:
         b = by_day.setdefault(r["day"], {"web": [], "mp": []})
@@ -202,12 +203,20 @@ def load_first_party_funnel(days=7):
         all_v = set()
         by_v = {}
         sources = {}
+        source_mediums = {}
+        landings = {}
         for it in items:
             vh = it["visitor_hash"]
             all_v.add(vh)
             by_v.setdefault(vh, set()).add(it["event_type"])
-            if it["source"]:
-                sources.setdefault(it["source"], set()).add(vh)
+            src = it.get("source") or ""
+            med = it.get("medium") or ""
+            if src:
+                sources.setdefault(src, set()).add(vh)
+                sm = f"{src} / {med}" if med else src
+                source_mediums.setdefault(sm, set()).add(vh)
+                if it["event_type"] == "landing_city" and int(it.get("city_id") or 0) > 0:
+                    landings.setdefault((int(it["city_id"]), sm), set()).add(vh)
         detail = [v for v, evs in by_v.items() if "detail_view" in evs]
         d_n = len(detail)
         cmp_n = sum(1 for v in detail if ("compare_add" in by_v[v] or "compare_view" in by_v[v]))
@@ -229,20 +238,30 @@ def load_first_party_funnel(days=7):
             "simulator_rate_pct": pct(sim_n, d_n),
             "any_decision_rate_pct": pct(any_n, d_n),
             "sources": {k: len(v) for k, v in sorted(sources.items(), key=lambda kv: -len(kv[1]))[:8]},
+            "source_mediums": {k: len(v) for k, v in sorted(source_mediums.items(), key=lambda kv: -len(kv[1]))[:10]},
+            "landing_cities": [
+                {"city_id": cid, "source_medium": sm, "uv": len(vs)}
+                for (cid, sm), vs in sorted(landings.items(), key=lambda kv: -len(kv[1]))[:8]
+            ],
         }
 
     out = []
     for day in sorted(by_day.keys(), reverse=True):
         w = summarize(by_day[day]["web"])
         m = summarize(by_day[day]["mp"])
+        day_status = "live_incomplete" if day >= today else ("partial_launch_day" if day < WEB_FIRST_COMPLETE_DAY else "complete")
         out.append({
             "day": day,
-            "is_complete_day": day < today,
+            "day_status": day_status,
+            "is_complete_day": day_status == "complete",
             "web_uv": w["uv"],
             "mp_uv": m["uv"],
-            "web_funnel": {k: v for k, v in w.items() if k not in ("uv", "sources")},
-            "mp_funnel": {k: v for k, v in m.items() if k not in ("uv", "sources")},
+            "mp_telemetry_coverage": "pending_next_mp_release",
+            "web_funnel": {k: v for k, v in w.items() if k not in ("uv", "sources", "source_mediums", "landing_cities")},
+            "mp_funnel": {k: v for k, v in m.items() if k not in ("uv", "sources", "source_mediums", "landing_cities")},
             "web_sources": w["sources"],
+            "web_source_mediums": w["source_mediums"],
+            "web_landing_cities": w["landing_cities"],
         })
     return out
 
@@ -251,17 +270,23 @@ def compute_dod(complete_days):
     if len(complete_days) < 2:
         return None
     d2, d1 = complete_days[-2], complete_days[-1]
+    cf_distorted = (d1.get("cf_edge_ip_ratio", 0) >= 0.5) or (d2.get("cf_edge_ip_ratio", 0) >= 0.5)
     def pct_delta(cur, prev):
-        if prev == 0:
+        if cf_distorted or prev == 0:
             return None
         return round((cur - prev) * 100.0 / prev, 1)
     return {
         "d1_day": d1.get("traffic_day"),
         "d2_day": d2.get("traffic_day"),
+        "cf_edge_ip_distorted": cf_distorted,
         "web_browser_uv_nginx_ip": {"d1": d1["web_browser_uv_nginx_ip"], "d2": d2["web_browser_uv_nginx_ip"], "dod_pct": pct_delta(d1["web_browser_uv_nginx_ip"], d2["web_browser_uv_nginx_ip"])},
         "mp_unique_ips": {"d1": d1["mp_unique_ips"], "d2": d2["mp_unique_ips"], "dod_pct": pct_delta(d1["mp_unique_ips"], d2["mp_unique_ips"])},
         "mp_requests": {"d1": d1["mp_requests"], "d2": d2["mp_requests"], "dod_pct": pct_delta(d1["mp_requests"], d2["mp_requests"])},
-        "note": "正式环比仅对比完整自然日 D-1 vs D-2；严禁将官网与小程序或请求次数异口径相加。",
+        "note": (
+            "Nginx 独立 IP 受 Cloudflare 边缘节点干扰（cf_edge_ip_ratio>=0.5），已禁止计算正式增长环比，仅作边缘代理参考；正式日活与环比以 first_party_funnel_daily 完整自然日（>=2026-12-31）为准。"
+            if cf_distorted
+            else "正式环比仅对比完整自然日 D-1 vs D-2；严禁将官网与小程序或请求次数异口径相加。"
+        ),
     }
 
 

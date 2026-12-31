@@ -35,18 +35,25 @@
         }
     }
 
-    function detectSource() {
+    function detectAttribution() {
+        var source = 'direct';
+        var medium = '';
         try {
             var params = new URLSearchParams(location.search || '');
-            var utm = (params.get('utm_source') || '').trim();
-            if (utm) return utm.slice(0, 48);
-            var ref = String(document.referrer || '').trim();
-            if (ref && ref.indexOf('yiju.zhibeimao.com') === -1) {
-                var host = ref.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
-                if (host) return host.slice(0, 48);
+            var utmSrc = (params.get('utm_source') || '').trim();
+            var utmMed = (params.get('utm_medium') || '').trim();
+            if (utmMed) medium = utmMed.slice(0, 48);
+            if (utmSrc) {
+                source = utmSrc.slice(0, 48);
+            } else {
+                var ref = String(document.referrer || '').trim();
+                if (ref && ref.indexOf('yiju.zhibeimao.com') === -1) {
+                    var host = ref.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+                    if (host) source = host.slice(0, 48);
+                }
             }
         } catch (_) {}
-        return 'direct';
+        return { source: source, medium: medium };
     }
 
     function getApiBase() {
@@ -58,19 +65,21 @@
         return '';
     }
 
-    function yijuTrack(eventType, cityId, extraSource) {
+    function yijuTrack(eventType, cityId, extraSource, extraMedium) {
         if (!eventType || isDisabled()) return;
         var cid = Number(cityId) > 0 ? Math.floor(Number(cityId)) : 0;
         var dedupKey = eventType + ':' + cid;
         if (sentKeys.has(dedupKey)) return;
         sentKeys.add(dedupKey);
 
+        var attr = detectAttribution();
         var payload = JSON.stringify({
             client: 'web',
             event_type: String(eventType),
             city_id: cid,
             visitor_id: getVisitorId(),
-            source: extraSource || detectSource()
+            source: extraSource || attr.source,
+            medium: extraMedium !== undefined ? extraMedium : attr.medium
         });
         var url = getApiBase() + '/api/cities/v3/event';
         try {
@@ -93,7 +102,6 @@
 
     window.yijuTrack = yijuTrack;
 
-    // Auto-fire page-level funnel views cleanly
     try {
         var path = (location.pathname || '').toLowerCase();
         if (path === '/' || path.endsWith('/index.html')) {

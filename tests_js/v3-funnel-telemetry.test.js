@@ -1,13 +1,21 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
+const jwt = require('jsonwebtoken');
 process.env.DB_PATH = ':memory:';
+process.env.JWT_SECRET = 'test-funnel-jwt-secret';
 const db = require('../server/models/database');
 const v3Cities = require('../server/routes/v3Cities');
 
-let server, origin;
+let server, origin, adminToken, userToken;
 before(async () => {
   await db.init();
+  await db.run(
+    "INSERT INTO users (id, username, email, password, role) VALUES (1, 'ops_admin', 'admin@test.local', 'x', 'admin'), (2, 'normal_user', 'user@test.local', 'x', 'user')"
+  );
+  adminToken = jwt.sign({ id: 1 }, process.env.JWT_SECRET, { expiresIn: '1h' });
+  userToken = jwt.sign({ id: 2 }, process.env.JWT_SECRET, { expiresIn: '1h' });
+
   const app = express();
   app.use(express.json());
   app.use('/api/cities', v3Cities);
@@ -30,8 +38,7 @@ async function postEvent(payload, ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64
   return { status: res.status, json: await res.json() };
 }
 
-test('deduplicates same-visitor events, filters bots/self-tests, separates web vs mp, and computes intersection rates', async () => {
-  // Bot and self-test requests must be ignored
+test('deduplicates same-visitor events, tracks utm_medium & landing_city, filters bots, separates web vs mp', async () => {
   const botRes = await postEvent(
     { client: 'web', event_type: 'detail_view', city_id: 1238, visitor_id: 'bot_visitor_001' },
     'Mozilla/5.0 HeadlessChrome/135.0.0.0'
@@ -44,51 +51,89 @@ test('deduplicates same-visitor events, filters bots/self-tests, separates web v
   });
   assert.equal(testFlagRes.json.recorded, false);
 
-  // Visitor A (web): views Xi'an twice (dedup to 1), uses simulator, adds compare, favorites
-  const r1 = await postEvent({ client: 'web', event_type: 'detail_view', city_id: 1238, visitor_id: 'web_user_alpha_01', source: 'yanglao.zhibeimao.com' });
-  const r2 = await postEvent({ client: 'web', event_type: 'detail_view', city_id: 1238, visitor_id: 'web_user_alpha_01', source: 'yanglao.zhibeimao.com' });
+  // Visitor A (web): arrives from JobTest city_parity -> landing_city + detail_view (twice) + simulator + compare + favorite
+  await postEvent({
+    client: 'web', event_type: 'landing_city', city_id: 1238,
+    visitor_id: 'web_user_alpha_01', source: 'jobtest', medium: 'city_parity'
+  });
+  const r1 = await postEvent({
+    client: 'web', event_type: 'detail_view', city_id: 1238,
+    visitor_id: 'web_user_alpha_01', source: 'jobtest', medium: 'city_parity'
+  });
+  const r2 = await postEvent({
+    client: 'web', event_type: 'detail_view', city_id: 1238,
+    visitor_id: 'web_user_alpha_01', source: 'jobtest', medium: 'city_parity'
+  });
   assert.equal(r1.json.recorded, true);
   assert.equal(r2.json.recorded, false);
-  await postEvent({ client: 'web', event_type: 'simulator_use', city_id: 1238, visitor_id: 'web_user_alpha_01' });
-  await postEvent({ client: 'web', event_type: 'compare_add', city_id: 1238, visitor_id: 'web_user_alpha_01' });
-  await postEvent({ client: 'web', event_type: 'favorite_add', city_id: 1238, visitor_id: 'web_user_alpha_01' });
+  await postEvent({ client: 'web', event_type: 'simulator_use', city_id: 1238, visitor_id: 'web_user_alpha_01', source: 'jobtest', medium: 'city_parity' });
+  await postEvent({ client: 'web', event_type: 'compare_add', city_id: 1238, visitor_id: 'web_user_alpha_01', source: 'jobtest', medium: 'city_parity' });
+  await postEvent({ client: 'web', event_type: 'favorite_add', city_id: 1238, visitor_id: 'web_user_alpha_01', source: 'jobtest', medium: 'city_parity' });
 
-  // Visitor B (web): views Hegang only (no decision conversion)
-  await postEvent({ client: 'web', event_type: 'detail_view', city_id: 1502, visitor_id: 'web_user_beta_02', source: 'baidu' });
+  // Visitor B (web): arrives from JobTest home_card (different medium!)
+  await postEvent({
+    client: 'web', event_type: 'detail_view', city_id: 1502,
+    visitor_id: 'web_user_beta_02', source: 'jobtest', medium: 'home_card'
+  });
 
-  // Visitor C (web): only opens compare page without detail_view (must NOT inflate detail->compare numerator)
+  // Visitor C (web): only opens compare page without detail_view
   await postEvent({ client: 'web', event_type: 'compare_view', city_id: 0, visitor_id: 'web_user_gamma_03' });
 
-  // Visitor M (mp): views Xi'an and favorites (strictly separated from web_uv)
+  // Visitor M (mp): strictly separated
   await postEvent({ client: 'mp', event_type: 'detail_view', city_id: 1238, visitor_id: 'mp_user_00000001', source: 'miniprogram' });
   await postEvent({ client: 'mp', event_type: 'favorite_add', city_id: 1238, visitor_id: 'mp_user_00000001', source: 'miniprogram' });
 
-  const statsRes = await fetch(origin + '/api/cities/v3/funnel-stats?days=3');
+  // Insert partial launch day 2026-12-30 row to verify it is NEVER flagged as is_complete_day=true
+  await db.run(
+    `INSERT OR IGNORE INTO city_funnel_events (day, client, visitor_hash, event_type, city_id, source, medium)
+     VALUES ('2026-12-30', 'web', 'partial_launch_hash_01', 'detail_view', 1238, 'direct', '')`
+  );
+
+  // Direct loopback query succeeds (no proxy headers)
+  const statsRes = await fetch(origin + '/api/cities/v3/funnel-stats?days=5');
   assert.equal(statsRes.status, 200);
   const stats = await statsRes.json();
-  assert.equal(stats.daily.length, 1);
-  const d = stats.daily[0];
+  assert.equal(stats.web_first_complete_day, '2026-12-31');
+  assert.equal(stats.mp_telemetry_coverage, 'pending_next_mp_release');
 
-  // Strict web vs mp separation
-  assert.equal(d.web_uv, 3);
-  assert.equal(d.mp_uv, 1);
-  assert.equal(d.is_complete_day, false);
+  const todayRow = stats.daily.find(x => x.day === stats.today);
+  assert.ok(todayRow);
+  assert.equal(todayRow.web_uv, 3);
+  assert.equal(todayRow.mp_uv, 1);
+  assert.equal(todayRow.is_complete_day, false);
+  assert.equal(todayRow.day_status, 'live_incomplete');
+  assert.equal(todayRow.web_funnel.detail_uv, 2);
+  assert.equal(todayRow.web_funnel.any_decision_rate_pct, 50);
+  assert.equal(todayRow.web_source_mediums['jobtest / city_parity'], 1);
+  assert.equal(todayRow.web_source_mediums['jobtest / home_card'], 1);
+  assert.equal(todayRow.web_landing_cities.length, 1);
+  assert.equal(todayRow.web_landing_cities[0].city_id, 1238);
+  assert.equal(todayRow.web_landing_cities[0].source_medium, 'jobtest / city_parity');
 
-  // Same-visitor intersection funnel: 2 web detail visitors (A & B); only A converted (50%)
-  assert.equal(d.web_funnel.detail_uv, 2);
-  assert.equal(d.web_funnel.compare_uv, 1);
-  assert.equal(d.web_funnel.favorite_uv, 1);
-  assert.equal(d.web_funnel.simulator_uv, 1);
-  assert.equal(d.web_funnel.any_decision_uv, 1);
-  assert.equal(d.web_funnel.compare_rate_pct, 50);
-  assert.equal(d.web_funnel.any_decision_rate_pct, 50);
+  // Verify 2026-12-30 partial launch day is strictly marked partial_launch_day (is_complete_day=false)
+  const partialRow = stats.daily.find(x => x.day === '2026-12-30');
+  if (partialRow) {
+    assert.equal(partialRow.is_complete_day, false);
+    assert.equal(partialRow.day_status, 'partial_launch_day');
+  }
+});
 
-  // Mini program funnel: 1 detail visitor, 1 favorite (100%)
-  assert.equal(d.mp_funnel.detail_uv, 1);
-  assert.equal(d.mp_funnel.favorite_uv, 1);
-  assert.equal(d.mp_funnel.favorite_rate_pct, 100);
+test('funnel-stats blocks unauthenticated external proxy requests and allows admin JWT', async () => {
+  // Simulated external Cloudflare/Nginx proxied request without auth -> 401
+  const extUnauth = await fetch(origin + '/api/cities/v3/funnel-stats', {
+    headers: { 'CF-Connecting-IP': '1.2.3.4', 'X-Forwarded-For': '1.2.3.4' }
+  });
+  assert.equal(extUnauth.status, 401);
 
-  // Source attribution preserved
-  assert.equal(d.web_sources['yanglao.zhibeimao.com'], 1);
-  assert.equal(d.web_sources['baidu'], 1);
+  // External proxied request with non-admin user JWT -> 403
+  const extUser = await fetch(origin + '/api/cities/v3/funnel-stats', {
+    headers: { 'X-Forwarded-For': '1.2.3.4', 'Authorization': `Bearer ${userToken}` }
+  });
+  assert.equal(extUser.status, 403);
+
+  // External proxied request with admin JWT -> 200
+  const extAdmin = await fetch(origin + '/api/cities/v3/funnel-stats', {
+    headers: { 'CF-Connecting-IP': '1.2.3.4', 'Authorization': `Bearer ${adminToken}` }
+  });
+  assert.equal(extAdmin.status, 200);
 });

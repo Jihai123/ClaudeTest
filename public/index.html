@@ -1307,6 +1307,7 @@
 
     <!-- Main Content -->
     <main class="main-content">
+        <section id="crossSiteLandingBanner" style="display:none;margin-bottom:1.5rem;padding:18px 20px;border-radius:16px;background:linear-gradient(135deg,#f0fdfa 0%,#ecfdf5 100%);border:1.5px solid #99f6e4;box-shadow:0 6px 20px rgba(15,118,110,.08);" aria-label="目标城市直达"></section>
         <!-- 深度实查样板城（退休与旅居决策百科） -->
         <section id="dossierShowcase" style="margin-bottom:2rem;" aria-labelledby="dossierShowcaseTitle">
             <div class="section-header" style="margin-bottom:.75rem;">
@@ -2333,11 +2334,61 @@
         }
 
         // ===== Initialize =====
+        async function handleCrossSiteCityParam() {
+            try {
+                const params = new URLSearchParams(window.location.search || '');
+                const rawCity = (params.get('city') || params.get('search') || '').trim();
+                if (!rawCity) return;
+                const searchInput = document.getElementById('heroSearchInput');
+                if (searchInput) searchInput.value = rawCity;
+                state.filters.search = rawCity;
+
+                const res = await fetch(`${API_BASE}/cities/v3/catalog?scope=all&q=${encodeURIComponent(rawCity)}&limit=3`);
+                if (!res.ok) return;
+                const data = await res.json();
+                const hit = Array.isArray(data && data.cities) ? data.cities[0] : null;
+                if (!hit || !hit.id) return;
+
+                if (typeof window !== 'undefined' && window.yijuTrack) {
+                    window.yijuTrack('landing_city', Number(hit.id));
+                }
+                const banner = document.getElementById('crossSiteLandingBanner');
+                if (!banner) return;
+                const escText = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+                const displayName = hit.display_name || hit.name || rawCity;
+                const province = hit.province || hit.country || '';
+                const scoreText = Number(hit.calibrated_score || hit.overall_score || 0) > 0
+                    ? `综合参考 ${Number(hit.calibrated_score || hit.overall_score).toFixed(1)} 分`
+                    : '';
+                const rentText = hit.rent_verified && hit.rent_range_label
+                    ? hit.rent_range_label
+                    : (Number(hit.avg_rent) >= 500 ? `历史参考月租 ¥${hit.avg_rent}/月` : '成熟社区月租实查补充中');
+                const altId = Number(hit.id) === 9 ? 1243 : 9;
+                const utmSrc = (params.get('utm_source') || '').trim().toLowerCase();
+                const sourceNote = utmSrc === 'jobtest' ? '来自跨城薪资对比直达 · ' : '';
+
+                banner.innerHTML = ''
+                    + '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">'
+                    +   '<div>'
+                    +     '<div style="font-size:.8rem;font-weight:700;color:#0f766e;margin-bottom:4px;">' + escText(sourceNote) + '已为你精准定位目标城市</div>'
+                    +     '<div style="font-size:1.22rem;font-weight:800;color:#0f172a;">' + escText(displayName) + (province ? ' <span style="font-size:.9rem;font-weight:600;color:#475569;">' + escText(province) + '</span>' : '') + '</div>'
+                    +     '<div style="font-size:.86rem;color:#334155;margin-top:4px;">' + [scoreText, rentText].filter(Boolean).map(escText).join(' · ') + '</div>'
+                    +   '</div>'
+                    +   '<div style="display:flex;flex-wrap:wrap;gap:10px;">'
+                    +     '<a href="city-detail.html?id=' + encodeURIComponent(hit.id) + '" class="btn btn-primary" style="background:#0f766e;border-color:#0f766e;text-decoration:none;">查看完整宜居档案 →</a>'
+                    +     '<a href="city-compare.html?ids=' + encodeURIComponent(hit.id + ',' + altId) + '" class="btn btn-outline" style="text-decoration:none;">⚔️ 去多城对比</a>'
+                    +   '</div>'
+                    + '</div>';
+                banner.style.display = 'block';
+            } catch (_) {}
+        }
+
         async function init() {
             console.log('🚀 初始化应用...');
             console.log('API Base:', API_BASE);
 
             initEventListeners();
+            await handleCrossSiteCityParam();
 
             await Promise.all([
                 loadFeaturedCities(),
@@ -2348,7 +2399,7 @@
         document.addEventListener('DOMContentLoaded', init);
     </script>
     <script src="city-evidence-explorer.js?v=20261202-1800" defer></script>
-<script defer src="/js/yiju-funnel.js?v=20261230"></script>
+<script defer src="/js/yiju-funnel.js?v=20261231"></script>
 <script src="/js/mp-bridge.js?v=20261228"></script>
 </body>
 </html>

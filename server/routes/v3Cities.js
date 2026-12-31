@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const router = express.Router();
 const db = require('../models/database');
-const { verifyToken, optionalAuth } = require('../middleware/auth');
+const { verifyToken, verifyAdmin, optionalAuth } = require('../middleware/auth');
 const { validateId } = require('../middleware/validator');
 const { sanitizeObject } = require('../utils/sanitize');
 const { getSummary, getLicensedPhoto } = require('../utils/officialCityFacts');
@@ -1159,29 +1159,49 @@ router.post('/:id/v3-rating', validateId, optionalAuth, async (req, res) => {
 // 【COO-20261230-04 第一方分端去重 UV 与同访客转化漏斗埋点】
 const FUNNEL_CLIENTS = new Set(['web', 'mp']);
 const FUNNEL_EVENTS = new Set([
-  'home_view', 'detail_view', 'compare_add', 'compare_view',
+  'home_view', 'landing_city', 'detail_view', 'compare_add', 'compare_view',
   'favorite_add', 'simulator_use', 'checklist_click', 'recommend_view'
 ]);
 const FUNNEL_BOT_RE = /(bot|spider|crawler|headless|yijureleasecheck|yiju-daily-health|curl|python|wget|go-http|axios|scrapy|visionheight|geedo|webindexer|keenable|zgrab|censys|monitor|uptime|probe)/i;
+// 埋点于 2026-12-30 19:20 (Asia/Shanghai) 上线，12-30 仅为部分日；官网首个完整自然日为 2026-12-31
+const WEB_FUNNEL_FIRST_COMPLETE_DAY = '2026-12-31';
+const FUNNEL_RETENTION_DAYS = 90;
 
 let funnelSchemaReady = false;
+let lastFunnelPruneAt = 0;
+
 async function ensureFunnelSchema() {
-  if (funnelSchemaReady) return;
-  await db.run(`
-    CREATE TABLE IF NOT EXISTS city_funnel_events (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      day TEXT NOT NULL,
-      client TEXT NOT NULL,
-      visitor_hash TEXT NOT NULL,
-      event_type TEXT NOT NULL,
-      city_id INTEGER NOT NULL DEFAULT 0,
-      source TEXT DEFAULT 'direct',
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE(day, client, visitor_hash, event_type, city_id)
-    )
-  `);
-  await db.run('CREATE INDEX IF NOT EXISTS idx_funnel_day_client ON city_funnel_events(day, client)');
-  funnelSchemaReady = true;
+  if (!funnelSchemaReady) {
+    await db.run(`
+      CREATE TABLE IF NOT EXISTS city_funnel_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        day TEXT NOT NULL,
+        client TEXT NOT NULL,
+        visitor_hash TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        city_id INTEGER NOT NULL DEFAULT 0,
+        source TEXT DEFAULT 'direct',
+        medium TEXT DEFAULT '',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(day, client, visitor_hash, event_type, city_id)
+      )
+    `);
+    try {
+      await db.run("ALTER TABLE city_funnel_events ADD COLUMN medium TEXT DEFAULT ''");
+    } catch (_) {
+      // Column already exists on fresh or migrated DBs
+    }
+    await db.run('CREATE INDEX IF NOT EXISTS idx_funnel_day_client ON city_funnel_events(day, client)');
+    funnelSchemaReady = true;
+  }
+  const nowMs = Date.now();
+  if (nowMs - lastFunnelPruneAt > 24 * 3600 * 1000) {
+    lastFunnelPruneAt = nowMs;
+    try {
+      const cutoffDay = getShanghaiDay(new Date(nowMs - FUNNEL_RETENTION_DAYS * 86400 * 1000));
+      await db.run('DELETE FROM city_funnel_events WHERE day < ?', [cutoffDay]);
+    } catch (_) {}
+  }
 }
 
 function getShanghaiDay(date = new Date()) {
@@ -1189,13 +1209,29 @@ function getShanghaiDay(date = new Date()) {
   return shifted.toISOString().slice(0, 10);
 }
 
-function sanitizeFunnelSource(raw) {
+function sanitizeFunnelSource(raw, fallback = 'direct') {
   const clean = String(raw || '').trim().toLowerCase()
     .replace(/^https?:\/\//, '')
     .replace(/\/.*$/, '')
     .replace(/[^a-z0-9._-]/g, '')
     .slice(0, 48);
-  return clean || 'direct';
+  return clean || fallback;
+}
+
+function isDirectLoopbackRequest(req) {
+  const remote = String(req.socket?.remoteAddress || req.connection?.remoteAddress || '');
+  const isLocalSock = remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+  const hasProxyForwardHeaders = Boolean(
+    req.headers['cf-connecting-ip'] ||
+    req.headers['x-forwarded-for'] ||
+    req.headers['x-real-ip']
+  );
+  return isLocalSock && !hasProxyForwardHeaders;
+}
+
+function requireLocalOrAdmin(req, res, next) {
+  if (isDirectLoopbackRequest(req)) return next();
+  return verifyToken(req, res, () => verifyAdmin(req, res, next));
 }
 
 router.post('/v3/event', async (req, res) => {
@@ -1227,13 +1263,14 @@ router.post('/v3/event', async (req, res) => {
       .update(`${day}|${client}|${visitorSeed}`)
       .digest('hex')
       .slice(0, 24);
-    const source = sanitizeFunnelSource(body.source);
+    const source = sanitizeFunnelSource(body.source, 'direct');
+    const medium = sanitizeFunnelSource(body.medium, '');
 
     await ensureFunnelSchema();
     const r = await db.run(
-      `INSERT OR IGNORE INTO city_funnel_events (day, client, visitor_hash, event_type, city_id, source)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [day, client, visitorHash, eventType, cityId, source]
+      `INSERT OR IGNORE INTO city_funnel_events (day, client, visitor_hash, event_type, city_id, source, medium)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [day, client, visitorHash, eventType, cityId, source, medium]
     );
     res.json({ ok: true, recorded: Number(r && r.changes) > 0, day, client });
   } catch (error) {
@@ -1247,6 +1284,8 @@ function buildClientFunnel(rows) {
   const byVisitor = new Map();
   const byCity = new Map();
   const bySource = new Map();
+  const bySourceMedium = new Map();
+  const landingByKey = new Map();
 
   for (const r of rows) {
     allVisitors.add(r.visitor_hash);
@@ -1264,6 +1303,24 @@ function buildClientFunnel(rows) {
         bySource.set(r.source, sSet);
       }
       sSet.add(r.visitor_hash);
+
+      const smKey = r.medium ? `${r.source} / ${r.medium}` : r.source;
+      let smSet = bySourceMedium.get(smKey);
+      if (!smSet) {
+        smSet = new Set();
+        bySourceMedium.set(smKey, smSet);
+      }
+      smSet.add(r.visitor_hash);
+
+      if (r.event_type === 'landing_city' && Number(r.city_id) > 0) {
+        const lKey = `${r.city_id}|${smKey}`;
+        let lSet = landingByKey.get(lKey);
+        if (!lSet) {
+          lSet = new Set();
+          landingByKey.set(lKey, lSet);
+        }
+        lSet.add(r.visitor_hash);
+      }
     }
 
     if (Number(r.city_id) > 0) {
@@ -1325,6 +1382,19 @@ function buildClientFunnel(rows) {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 10)
   );
+  const sourceMediums = Object.fromEntries(
+    [...bySourceMedium.entries()]
+      .map(([k, s]) => [k, s.size])
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 12)
+  );
+  const landingCities = [...landingByKey.entries()]
+    .map(([k, s]) => {
+      const [cid, sm] = k.split('|');
+      return { city_id: Number(cid), source_medium: sm, uv: s.size };
+    })
+    .sort((a, b) => b.uv - a.uv)
+    .slice(0, 10);
 
   return {
     uv: allVisitors.size,
@@ -1342,11 +1412,13 @@ function buildClientFunnel(rows) {
       any_decision_rate_pct: pct(anyDecisionUv, detailUv)
     },
     top_cities: topCities,
-    sources
+    sources,
+    source_mediums: sourceMediums,
+    landing_cities: landingCities
   };
 }
 
-router.get('/v3/funnel-stats', async (req, res) => {
+router.get('/v3/funnel-stats', requireLocalOrAdmin, async (req, res) => {
   try {
     await ensureFunnelSchema();
     const rawDays = Number(req.query.days || 7);
@@ -1356,7 +1428,7 @@ router.get('/v3/funnel-stats', async (req, res) => {
     const sinceDay = getShanghaiDay(startDate);
 
     const rows = await db.query(
-      `SELECT day, client, visitor_hash, event_type, city_id, source
+      `SELECT day, client, visitor_hash, event_type, city_id, source, medium
        FROM city_funnel_events
        WHERE day >= ?
        ORDER BY day DESC`,
@@ -1375,24 +1447,34 @@ router.get('/v3/funnel-stats', async (req, res) => {
       .map(([day, buckets]) => {
         const webStats = buildClientFunnel(buckets.web);
         const mpStats = buildClientFunnel(buckets.mp);
+        const dayStatus = day >= today
+          ? 'live_incomplete'
+          : (day < WEB_FUNNEL_FIRST_COMPLETE_DAY ? 'partial_launch_day' : 'complete');
         return {
           day,
-          is_complete_day: day < today,
+          day_status: dayStatus,
+          is_complete_day: dayStatus === 'complete',
           web_uv: webStats.uv,
           mp_uv: mpStats.uv,
           web_funnel: webStats.funnel,
           mp_funnel: mpStats.funnel,
           web_top_cities: webStats.top_cities,
           mp_top_cities: mpStats.top_cities,
-          web_sources: webStats.sources
+          web_sources: webStats.sources,
+          web_source_mediums: webStats.source_mediums,
+          web_landing_cities: webStats.landing_cities
         };
       });
 
     res.json({
       timezone: 'Asia/Shanghai',
       today,
+      web_first_complete_day: WEB_FUNNEL_FIRST_COMPLETE_DAY,
+      retention_days: FUNNEL_RETENTION_DAYS,
+      mp_telemetry_coverage: 'pending_next_mp_release',
+      mp_coverage_note: '小程序线上正式版 v2.3.0 未包含 12-30 新增埋点补丁，小程序新漏斗基线待下一正式版发布后另行起算',
       days_requested: days,
-      note: 'web_uv 与 mp_uv 严格分端统计，严禁异口径相加；正式环比仅比较 is_complete_day=true 的完整自然日',
+      note: 'web_uv 与 mp_uv 严格分端统计，严禁异口径相加；正式环比仅比较 is_complete_day=true 且 day>=2026-12-31 的完整自然日',
       daily
     });
   } catch (error) {
