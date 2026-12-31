@@ -163,6 +163,7 @@ test('web dossier scripts, home showcase, and HTML wiring compile cleanly with c
   assert.match(indexHtml, /id="dossierShowcase"/);
   assert.match(indexHtml, /id="crossSiteLandingBanner"/);
   assert.match(indexHtml, /handleCrossSiteCityParam/);
+  assert.match(indexHtml, /cities\/v3\/catalog\?scope=all&search=/);
   assert.match(indexHtml, /home-dossier-showcase\.js/);
   assert.match(indexHtml, /city-detail\.html\?id=9/);
 });

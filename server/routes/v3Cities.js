@@ -402,7 +402,7 @@ router.get('/home-bundle', async (req, res) => {
 router.get('/v3/catalog', async (req, res) => {
   try {
     const listType = String(req.query.list_type || '').trim();
-    const queryText = String(req.query.search || req.query.keywords || '').trim();
+    const queryText = String(req.query.search || req.query.keywords || req.query.q || '').trim();
     const rawScope = String(req.query.scope || '').trim();
     const province = String(req.query.province || '').trim();
     const country = String(req.query.country || '').trim();
