@@ -15,7 +15,7 @@ const {
   sanitizePublicTags,
   sanitizePublicCityClaims
 } = require('../utils/publicCityTrust');
-const { buildCitySearchIndex, matchesSearchQuery } = require('../utils/pinyinSearch');
+const { buildCitySearchIndex, scoreSearchMatch } = require('../utils/pinyinSearch');
 const {
   calibrateRawScore,
   ensureV3Schema,
@@ -436,8 +436,17 @@ router.get('/v3/catalog', async (req, res) => {
       list = catalog.china;
     }
 
+    let matchScores = null;
     if (queryText) {
-      list = list.filter(c => matchesSearchQuery(c._search, queryText));
+      matchScores = new Map();
+      list = list.filter(c => {
+        const s = scoreSearchMatch(c._search, queryText);
+        if (s > 0) {
+          matchScores.set(c.id, s);
+          return true;
+        }
+        return false;
+      });
     }
     if (province) {
       const pShort = normalizeProvinceShort(province);
@@ -471,6 +480,11 @@ router.get('/v3/catalog', async (req, res) => {
     }
 
     const sorted = list.slice().sort((a, b) => {
+      if (matchScores && sort === 'score') {
+        const ma = matchScores.get(a.id) || 0;
+        const mb = matchScores.get(b.id) || 0;
+        if (mb !== ma) return mb - ma;
+      }
       let va = 0;
       let vb = 0;
       switch (sort) {
@@ -1164,6 +1178,7 @@ const FUNNEL_EVENTS = new Set([
 ]);
 const FUNNEL_BOT_RE = /(bot|spider|crawler|headless|yijureleasecheck|yiju-daily-health|curl|python|wget|go-http|axios|scrapy|visionheight|geedo|webindexer|keenable|zgrab|censys|monitor|uptime|probe)/i;
 // 埋点于 2026-12-30 19:20 (Asia/Shanghai) 上线，12-30 仅为部分日；官网首个完整自然日为 2026-12-31
+const WEB_FUNNEL_LAUNCH_DAY = '2026-12-30';
 const WEB_FUNNEL_FIRST_COMPLETE_DAY = '2026-12-31';
 const FUNNEL_RETENTION_DAYS = 90;
 
@@ -1196,11 +1211,13 @@ async function ensureFunnelSchema() {
   }
   const nowMs = Date.now();
   if (nowMs - lastFunnelPruneAt > 24 * 3600 * 1000) {
-    lastFunnelPruneAt = nowMs;
     try {
       const cutoffDay = getShanghaiDay(new Date(nowMs - FUNNEL_RETENTION_DAYS * 86400 * 1000));
       await db.run('DELETE FROM city_funnel_events WHERE day < ?', [cutoffDay]);
-    } catch (_) {}
+      lastFunnelPruneAt = nowMs;
+    } catch (pruneErr) {
+      console.warn('清理过期漏斗事件失败（保留上次清理时间戳以便下次重试）:', pruneErr && pruneErr.message ? pruneErr.message : pruneErr);
+    }
   }
 }
 
@@ -1358,7 +1375,7 @@ function buildClientFunnel(rows) {
     if (didCompare || didFav || didSim || didCheck) anyDecisionUv += 1;
   }
 
-  const pct = (n, d) => (d > 0 ? Math.round((n / d) * 1000) / 10 : 0);
+  const pct = (n, d) => (d > 0 ? Math.round((n / d) * 1000) / 10 : null);
   const topCities = [...byCity.entries()]
     .map(([cityId, sets]) => {
       const d = sets.detail;
@@ -1442,39 +1459,72 @@ router.get('/v3/funnel-stats', requireLocalOrAdmin, async (req, res) => {
       else if (r.client === 'mp') byDay.get(r.day).mp.push(r);
     }
 
-    const daily = [...byDay.entries()]
-      .sort((a, b) => (a[0] < b[0] ? 1 : -1))
-      .map(([day, buckets]) => {
-        const webStats = buildClientFunnel(buckets.web);
-        const mpStats = buildClientFunnel(buckets.mp);
-        const dayStatus = day >= today
-          ? 'live_incomplete'
-          : (day < WEB_FUNNEL_FIRST_COMPLETE_DAY ? 'partial_launch_day' : 'complete');
+    const dayList = [];
+    for (let i = 0; i < days; i++) {
+      dayList.push(getShanghaiDay(new Date(Date.now() - i * 86400 * 1000)));
+    }
+    for (const d of byDay.keys()) {
+      if (!dayList.includes(d)) dayList.push(d);
+    }
+    dayList.sort((a, b) => (a < b ? 1 : -1));
+
+    const daily = dayList.map((day) => {
+      const buckets = byDay.get(day) || { web: [], mp: [] };
+      const eventRowsCount = buckets.web.length + buckets.mp.length;
+      const hasEventRows = eventRowsCount > 0;
+
+      if (day < WEB_FUNNEL_LAUNCH_DAY && !hasEventRows) {
         return {
           day,
-          day_status: dayStatus,
-          is_complete_day: dayStatus === 'complete',
-          web_uv: webStats.uv,
-          mp_uv: mpStats.uv,
-          web_funnel: webStats.funnel,
-          mp_funnel: mpStats.funnel,
-          web_top_cities: webStats.top_cities,
-          mp_top_cities: mpStats.top_cities,
-          web_sources: webStats.sources,
-          web_source_mediums: webStats.source_mediums,
-          web_landing_cities: webStats.landing_cities
+          day_status: 'pre_launch',
+          is_complete_day: false,
+          has_event_rows: false,
+          event_rows_count: 0,
+          web_uv: null,
+          mp_uv: null,
+          web_funnel: null,
+          mp_funnel: null,
+          web_top_cities: [],
+          mp_top_cities: [],
+          web_sources: {},
+          web_source_mediums: {},
+          web_landing_cities: []
         };
-      });
+      }
+
+      const webStats = buildClientFunnel(buckets.web);
+      const mpStats = buildClientFunnel(buckets.mp);
+      const dayStatus = day >= today
+        ? 'live_incomplete'
+        : (day < WEB_FUNNEL_FIRST_COMPLETE_DAY ? 'partial_launch_day' : 'complete');
+      return {
+        day,
+        day_status: dayStatus,
+        is_complete_day: dayStatus === 'complete',
+        has_event_rows: hasEventRows,
+        event_rows_count: eventRowsCount,
+        web_uv: webStats.uv,
+        mp_uv: mpStats.uv,
+        web_funnel: webStats.funnel,
+        mp_funnel: mpStats.funnel,
+        web_top_cities: webStats.top_cities,
+        mp_top_cities: mpStats.top_cities,
+        web_sources: webStats.sources,
+        web_source_mediums: webStats.source_mediums,
+        web_landing_cities: webStats.landing_cities
+      };
+    });
 
     res.json({
       timezone: 'Asia/Shanghai',
       today,
+      web_launch_day: WEB_FUNNEL_LAUNCH_DAY,
       web_first_complete_day: WEB_FUNNEL_FIRST_COMPLETE_DAY,
       retention_days: FUNNEL_RETENTION_DAYS,
       mp_telemetry_coverage: 'pending_next_mp_release',
       mp_coverage_note: '小程序线上正式版 v2.3.0 未包含 12-30 新增埋点补丁，小程序新漏斗基线待下一正式版发布后另行起算',
       days_requested: days,
-      note: 'web_uv 与 mp_uv 严格分端统计，严禁异口径相加；正式环比仅比较 is_complete_day=true 且 day>=2026-12-31 的完整自然日',
+      note: 'web_uv 与 mp_uv 严格分端统计，严禁异口径相加；detail_uv=0 时转化率为 null（报表标 N/A）；零事件日显式标 has_event_rows=false，埋点上线前标 pre_launch 且 UV 为 null；正式环比仅比较 is_complete_day=true 且 day>=2026-12-31 的完整自然日',
       daily
     });
   } catch (error) {
@@ -1482,5 +1532,11 @@ router.get('/v3/funnel-stats', requireLocalOrAdmin, async (req, res) => {
     res.status(500).json({ error: '获取漏斗统计失败' });
   }
 });
+
+router._testFunnelPrune = {
+  reset() { lastFunnelPruneAt = 0; },
+  getLastPruneAt() { return lastFunnelPruneAt; },
+  ensureFunnelSchema
+};
 
 module.exports = router;

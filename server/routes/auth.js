@@ -85,7 +85,13 @@ router.post('/wechat-login', async (req, res) => {
         https.get(wxUrl, (response) => {
           let data = '';
           response.on('data', chunk => data += chunk);
-          response.on('end', () => resolve(JSON.parse(data)));
+          response.on('end', () => {
+            try {
+              resolve(JSON.parse(data));
+            } catch (parseErr) {
+              reject(new Error('微信接口返回格式异常'));
+            }
+          });
         }).on('error', reject);
       });
 
@@ -103,25 +109,59 @@ router.post('/wechat-login', async (req, res) => {
     let user = await db.get('SELECT * FROM users WHERE wechat_openid = ?', [openid]);
 
     if (!user) {
-      // 创建新用户
-      const nickname = userInfo?.nickName || '微信用户' + openid.substring(0, 6);
-      const avatar = userInfo?.avatarUrl || '';
-      // 为微信用户生成默认的email和password（占位用）
-      const defaultEmail = `wx_${openid.substring(0, 16)}@wechat.placeholder`;
+      // 创建新用户（微信 OpenID 前缀按 AppID 相同，取尾部随机段并处理重名约束避免 UNIQUE 500）
+      const safeOpenid = String(openid || '').replace(/[^a-zA-Z0-9_-]/g, '') || String(Date.now());
+      const openidTail = (safeOpenid.replace(/[^a-zA-Z0-9]/g, '').slice(-6) || safeOpenid.slice(-6) || 'wx');
+      const rawNick = String(userInfo?.nickName || '').trim().slice(0, 32);
+      const baseNickname = rawNick || (`微信用户_${openidTail}`);
+      const avatar = String(userInfo?.avatarUrl || '').trim().slice(0, 500);
+      // 为微信用户生成全局唯一的默认 email 和占位 password
+      const defaultEmail = `wx_${safeOpenid.slice(0, 64)}@wechat.placeholder`;
       const defaultPassword = await bcrypt.hash(openid + Date.now(), 10);
 
-      const result = await db.run(
-        'INSERT INTO users (username, email, password, wechat_openid, avatar, role) VALUES (?, ?, ?, ?, ?, ?)',
-        [nickname, defaultEmail, defaultPassword, openid, avatar, 'user']
-      );
+      let inserted = null;
+      let finalUsername = baseNickname;
+      for (let attempt = 0; attempt < 6; attempt++) {
+        if (attempt === 0) {
+          finalUsername = baseNickname.slice(0, 50);
+        } else if (attempt === 1) {
+          finalUsername = `${baseNickname.slice(0, 42)}_${openidTail}`.slice(0, 50);
+        } else {
+          const randSuffix = Math.random().toString(36).slice(2, 6);
+          finalUsername = `${baseNickname.slice(0, 36)}_${openidTail}_${randSuffix}`.slice(0, 50);
+        }
+        try {
+          inserted = await db.run(
+            'INSERT INTO users (username, email, password, wechat_openid, avatar, role) VALUES (?, ?, ?, ?, ?, ?)',
+            [finalUsername, defaultEmail, defaultPassword, openid, avatar, 'user']
+          );
+          break;
+        } catch (insertErr) {
+          const msg = String(insertErr && insertErr.message || '');
+          const isConstraint = insertErr && (insertErr.code === 'SQLITE_CONSTRAINT' || /UNIQUE constraint failed/i.test(msg));
+          if (!isConstraint) throw insertErr;
+          // 并发重复登录时优先回查已创建的同 openid 用户
+          const raceUser = await db.get('SELECT * FROM users WHERE wechat_openid = ?', [openid]);
+          if (raceUser) {
+            user = raceUser;
+            break;
+          }
+          if (/users\.username/i.test(msg) && attempt < 5) {
+            continue;
+          }
+          throw insertErr;
+        }
+      }
 
-      user = {
-        id: result.id,
-        username: nickname,
-        wechat_openid: openid,
-        avatar,
-        role: 'user'
-      };
+      if (!user && inserted) {
+        user = {
+          id: inserted.id,
+          username: finalUsername,
+          wechat_openid: openid,
+          avatar,
+          role: 'user'
+        };
+      }
     }
 
     const token = generateToken(user);

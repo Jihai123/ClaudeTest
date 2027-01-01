@@ -192,6 +192,7 @@ def load_first_party_funnel(days=7):
     except Exception:
         return []
 
+    WEB_LAUNCH_DAY = "2026-12-30"
     WEB_FIRST_COMPLETE_DAY = "2026-12-31"
     by_day = {}
     for r in rows:
@@ -224,7 +225,7 @@ def load_first_party_funnel(days=7):
         sim_n = sum(1 for v in detail if "simulator_use" in by_v[v])
         chk_n = sum(1 for v in detail if "checklist_click" in by_v[v])
         any_n = sum(1 for v in detail if ({"compare_add", "compare_view", "favorite_add", "simulator_use", "checklist_click"} & by_v[v]))
-        pct = lambda a, b: round(a * 100.0 / b, 1) if b else 0.0
+        pct = lambda a, b: round(a * 100.0 / b, 1) if b else None
         return {
             "uv": len(all_v),
             "detail_uv": d_n,
@@ -236,6 +237,7 @@ def load_first_party_funnel(days=7):
             "compare_rate_pct": pct(cmp_n, d_n),
             "favorite_rate_pct": pct(fav_n, d_n),
             "simulator_rate_pct": pct(sim_n, d_n),
+            "checklist_rate_pct": pct(chk_n, d_n),
             "any_decision_rate_pct": pct(any_n, d_n),
             "sources": {k: len(v) for k, v in sorted(sources.items(), key=lambda kv: -len(kv[1]))[:8]},
             "source_mediums": {k: len(v) for k, v in sorted(source_mediums.items(), key=lambda kv: -len(kv[1]))[:10]},
@@ -245,15 +247,44 @@ def load_first_party_funnel(days=7):
             ],
         }
 
+    now_sh = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=8)
+    day_list = [(now_sh - datetime.timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days)]
+    for d in by_day.keys():
+        if d not in day_list:
+            day_list.append(d)
+    day_list.sort(reverse=True)
+
     out = []
-    for day in sorted(by_day.keys(), reverse=True):
-        w = summarize(by_day[day]["web"])
-        m = summarize(by_day[day]["mp"])
+    for day in day_list:
+        buckets = by_day.get(day, {"web": [], "mp": []})
+        event_rows_count = len(buckets["web"]) + len(buckets["mp"])
+        has_event_rows = event_rows_count > 0
+        if day < WEB_LAUNCH_DAY and not has_event_rows:
+            out.append({
+                "day": day,
+                "day_status": "pre_launch",
+                "is_complete_day": False,
+                "has_event_rows": False,
+                "event_rows_count": 0,
+                "web_uv": None,
+                "mp_uv": None,
+                "mp_telemetry_coverage": "pending_next_mp_release",
+                "web_funnel": None,
+                "mp_funnel": None,
+                "web_sources": {},
+                "web_source_mediums": {},
+                "web_landing_cities": [],
+            })
+            continue
+        w = summarize(buckets["web"])
+        m = summarize(buckets["mp"])
         day_status = "live_incomplete" if day >= today else ("partial_launch_day" if day < WEB_FIRST_COMPLETE_DAY else "complete")
         out.append({
             "day": day,
             "day_status": day_status,
             "is_complete_day": day_status == "complete",
+            "has_event_rows": has_event_rows,
+            "event_rows_count": event_rows_count,
             "web_uv": w["uv"],
             "mp_uv": m["uv"],
             "mp_telemetry_coverage": "pending_next_mp_release",

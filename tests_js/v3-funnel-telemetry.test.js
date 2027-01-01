@@ -13,6 +13,15 @@ before(async () => {
   await db.run(
     "INSERT INTO users (id, username, email, password, role) VALUES (1, 'ops_admin', 'admin@test.local', 'x', 'admin'), (2, 'normal_user', 'user@test.local', 'x', 'user')"
   );
+  await db.run(
+    `INSERT INTO cities (id, name, province, country, list_type, overall_score, layflat_score, status) VALUES
+      (1211, '香港', '香港特别行政区', '中国', 'china_general', 9.56, 0, 'approved'),
+      (1238, '西安', '陕西省', '中国', 'china_general', 5.25, 0, 'approved'),
+      (966,  '咸阳市', '陕西', '中国', 'china_layflat', 8.2, 6.9, 'approved'),
+      (5,    '大连', '辽宁省', '中国', 'china_general', 7.55, 0, 'approved'),
+      (1021, '大理市', '云南', '中国', 'china_layflat', 8.5, 8.5, 'approved'),
+      (1268, '哈尔滨', '黑龙江省', '中国', 'china_general', 4.01, 0, 'approved')`
+  );
   adminToken = jwt.sign({ id: 1 }, process.env.JWT_SECRET, { expiresIn: '1h' });
   userToken = jwt.sign({ id: 2 }, process.env.JWT_SECRET, { expiresIn: '1h' });
 
@@ -90,9 +99,10 @@ test('deduplicates same-visitor events, tracks utm_medium & landing_city, filter
   );
 
   // Direct loopback query succeeds (no proxy headers)
-  const statsRes = await fetch(origin + '/api/cities/v3/funnel-stats?days=5');
+  const statsRes = await fetch(origin + '/api/cities/v3/funnel-stats?days=10');
   assert.equal(statsRes.status, 200);
   const stats = await statsRes.json();
+  assert.equal(stats.web_launch_day, '2026-12-30');
   assert.equal(stats.web_first_complete_day, '2026-12-31');
   assert.equal(stats.mp_telemetry_coverage, 'pending_next_mp_release');
 
@@ -102,6 +112,7 @@ test('deduplicates same-visitor events, tracks utm_medium & landing_city, filter
   assert.equal(todayRow.mp_uv, 1);
   assert.equal(todayRow.is_complete_day, false);
   assert.equal(todayRow.day_status, 'live_incomplete');
+  assert.equal(todayRow.has_event_rows, true);
   assert.equal(todayRow.web_funnel.detail_uv, 2);
   assert.equal(todayRow.web_funnel.any_decision_rate_pct, 50);
   assert.equal(todayRow.web_source_mediums['jobtest / city_parity'], 1);
@@ -115,6 +126,74 @@ test('deduplicates same-visitor events, tracks utm_medium & landing_city, filter
   if (partialRow) {
     assert.equal(partialRow.is_complete_day, false);
     assert.equal(partialRow.day_status, 'partial_launch_day');
+  }
+
+  // Verify zero-event complete day & detail_uv=0 conversion rates return null (rendered as N/A, never 0.0%)
+  const zeroDetailDay = stats.daily.find(x => x.day === '2026-12-31');
+  if (zeroDetailDay && zeroDetailDay.day !== stats.today) {
+    assert.equal(zeroDetailDay.day_status, 'complete');
+    assert.equal(zeroDetailDay.has_event_rows, false);
+    assert.equal(zeroDetailDay.web_funnel.detail_uv, 0);
+    assert.equal(zeroDetailDay.web_funnel.compare_rate_pct, null);
+    assert.equal(zeroDetailDay.web_funnel.favorite_rate_pct, null);
+    assert.equal(zeroDetailDay.web_funnel.simulator_rate_pct, null);
+    assert.equal(zeroDetailDay.web_funnel.any_decision_rate_pct, null);
+  }
+
+  // Verify pre-launch day (< 2026-12-30) is explicitly flagged pre_launch with null UV (never falsely 0)
+  const preLaunchRow = stats.daily.find(x => x.day < '2026-12-30');
+  if (preLaunchRow) {
+    assert.equal(preLaunchRow.day_status, 'pre_launch');
+    assert.equal(preLaunchRow.is_complete_day, false);
+    assert.equal(preLaunchRow.has_event_rows, false);
+    assert.equal(preLaunchRow.web_uv, null);
+    assert.equal(preLaunchRow.mp_uv, null);
+  }
+});
+
+test('v3/catalog ranks exact full-pinyin matches (xian->西安, dali->大理, harbin->哈尔滨) above higher-score prefix cities', async () => {
+  const xianRes = await fetch(origin + '/api/cities/v3/catalog?scope=all&search=xian&limit=3');
+  assert.equal(xianRes.status, 200);
+  const xianJson = await xianRes.json();
+  assert.ok(xianJson.cities.length >= 2);
+  assert.equal(xianJson.cities[0].id, 1238, 'xian must hit 西安 (1238) first, not 香港 (1211)');
+  assert.equal(xianJson.cities[0].name, '西安');
+
+  const qAliasRes = await fetch(origin + '/api/cities/v3/catalog?scope=all&q=xian&limit=1');
+  const qAliasJson = await qAliasRes.json();
+  assert.equal(qAliasJson.cities[0].id, 1238);
+
+  const daliRes = await fetch(origin + '/api/cities/v3/catalog?scope=all&search=dali&limit=3');
+  const daliJson = await daliRes.json();
+  assert.equal(daliJson.cities[0].id, 1021, 'dali must hit 大理市 (1021) first, not 大连 (5)');
+
+  const harbinRes = await fetch(origin + '/api/cities/v3/catalog?scope=all&search=harbin&limit=2');
+  const harbinJson = await harbinRes.json();
+  assert.equal(harbinJson.cities[0].id, 1268, 'harbin alias must hit 哈尔滨 (1268)');
+});
+
+test('90-day funnel prune does not advance timestamp when DELETE fails', async () => {
+  v3Cities._testFunnelPrune.reset();
+  assert.equal(v3Cities._testFunnelPrune.getLastPruneAt(), 0);
+
+  const origRun = db.run.bind(db);
+  let injectedFail = false;
+  db.run = async (sql, params) => {
+    if (!injectedFail && String(sql).includes('DELETE FROM city_funnel_events')) {
+      injectedFail = true;
+      throw new Error('simulated transient sqlite busy');
+    }
+    return origRun(sql, params);
+  };
+  try {
+    await v3Cities._testFunnelPrune.ensureFunnelSchema();
+    assert.equal(injectedFail, true);
+    assert.equal(v3Cities._testFunnelPrune.getLastPruneAt(), 0, 'must not update lastFunnelPruneAt on DELETE error');
+
+    await v3Cities._testFunnelPrune.ensureFunnelSchema();
+    assert.ok(v3Cities._testFunnelPrune.getLastPruneAt() > 0, 'should update lastFunnelPruneAt after successful DELETE');
+  } finally {
+    db.run = origRun;
   }
 });
 

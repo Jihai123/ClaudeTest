@@ -14,6 +14,7 @@ const {
 const {
   toPinyinTokens,
   buildCitySearchIndex,
+  scoreSearchMatch,
   matchesSearchQuery
 } = require('../server/utils/pinyinSearch');
 
@@ -168,4 +169,22 @@ test('pinyinSearch matches Chinese, province, full pinyin, and initials includin
   assert.equal(matchesSearchQuery(hongta, '玉溪'), true);
   assert.equal(matchesSearchQuery(hongta, 'yn'), true);
   assert.equal(toPinyinTokens('攀枝花').initials, 'pzh');
+
+  // Exact full-pinyin / alias match must strictly outrank prefix-contains cities (COO-20261230-04)
+  const xian = buildCitySearchIndex({ name: '西安', display_name: '西安', province: '陕西省', country: '中国' });
+  const hongkong = buildCitySearchIndex({ name: '香港', display_name: '香港', province: '香港特别行政区', country: '中国' });
+  const xianyang = buildCitySearchIndex({ name: '咸阳市', display_name: '咸阳市', province: '陕西', country: '中国' });
+  assert.equal(scoreSearchMatch(xian, 'xian'), 100);
+  assert.ok(scoreSearchMatch(xian, 'xian') > scoreSearchMatch(hongkong, 'xian'));
+  assert.ok(scoreSearchMatch(xian, 'xian') > scoreSearchMatch(xianyang, 'xian'));
+  assert.equal(scoreSearchMatch(hongkong, 'hongkong'), 100);
+
+  const dali = buildCitySearchIndex({ name: '大理市', display_name: '大理市', province: '云南', country: '中国' });
+  const dalian = buildCitySearchIndex({ name: '大连', display_name: '大连', province: '辽宁省', country: '中国' });
+  assert.equal(scoreSearchMatch(dali, 'dali'), 100);
+  assert.ok(scoreSearchMatch(dali, 'dali') > scoreSearchMatch(dalian, 'dali'));
+
+  const harbin = buildCitySearchIndex({ name: '哈尔滨', display_name: '哈尔滨', province: '黑龙江省', country: '中国' });
+  assert.equal(scoreSearchMatch(harbin, 'harbin'), 100);
+  assert.equal(scoreSearchMatch(harbin, 'haerbin'), 100);
 });

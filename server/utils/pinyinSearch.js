@@ -105,7 +105,28 @@ const WORD_OVERRIDES = {
   '辽宁': ['liaoning', 'ln'],
   '吉林': ['jilin', 'jl'],
   '陕西': ['shaanxi', 'sx'],
-  '山西': ['shanxi', 'sx']
+  '山西': ['shanxi', 'sx'],
+  '西安': ['xian', 'xa'],
+  '香港': ['xianggang', 'xg'],
+  '澳门': ['aomen', 'am'],
+  '哈尔滨': ['haerbin', 'heb'],
+  '呼和浩特': ['huhehaote', 'hhht'],
+  '乌鲁木齐': ['wulumuqi', 'wlmq'],
+  '咸阳': ['xianyang', 'xy'],
+  '襄阳': ['xiangyang', 'xy'],
+  '宿州': ['suzhou', 'sz']
+};
+
+// Common English / romanized city aliases for cross-site ?city= handoffs
+const ENGLISH_ALIASES = {
+  '西安': ['xian'],
+  '香港': ['hongkong', 'hk'],
+  '澳门': ['macau', 'macao'],
+  '哈尔滨': ['harbin'],
+  '呼和浩特': ['hohhot'],
+  '乌鲁木齐': ['urumqi'],
+  '厦门': ['amoy'],
+  '西藏': ['tibet']
 };
 
 const charCache = new Map();
@@ -150,6 +171,13 @@ function toPinyinTokens(text) {
   return { full, initials };
 }
 
+function stripAdminSuffix(text) {
+  const s = String(text || '').trim();
+  if (!s) return '';
+  if (s.length <= 2) return s;
+  return s.replace(/(市|省|自治区|特别行政区|壮族自治区|回族自治区|维吾尔自治区)$/, '') || s;
+}
+
 function buildCitySearchIndex(city) {
   const parts = [
     city.name,
@@ -159,43 +187,143 @@ function buildCitySearchIndex(city) {
     city.name_en
   ].filter(Boolean);
   const rawLower = parts.join(' ').toLowerCase();
-  const pyFulls = [];
-  const pyInits = [];
-  for (const p of [city.name, city.display_name, city.province, city.country]) {
-    if (!p) continue;
-    const { full, initials } = toPinyinTokens(p);
-    if (full) pyFulls.push(full);
-    if (initials) pyInits.push(initials);
-    // Also add base name without 市/省
-    const base = String(p).replace(/(市|省|自治区|特别行政区|壮族自治区|回族自治区|维吾尔自治区)$/, '');
-    if (base && base !== p) {
+
+  const nameLowerSet = new Set();
+  const nameEnSet = new Set();
+  const namePyFullSet = new Set();
+  const namePyInitSet = new Set();
+  const provLowerSet = new Set();
+  const provPyFullSet = new Set();
+  const provPyInitSet = new Set();
+
+  const addNameField = (val) => {
+    if (!val) return;
+    const raw = String(val).trim();
+    if (!raw) return;
+    const lower = raw.toLowerCase();
+    nameLowerSet.add(lower);
+    const base = stripAdminSuffix(raw);
+    if (base && base !== raw) {
+      nameLowerSet.add(base.toLowerCase());
+    }
+    const { full, initials } = toPinyinTokens(raw);
+    if (full) namePyFullSet.add(full);
+    if (initials) namePyInitSet.add(initials);
+    if (base && base !== raw) {
       const b = toPinyinTokens(base);
-      if (b.full) pyFulls.push(b.full);
-      if (b.initials) pyInits.push(b.initials);
+      if (b.full) namePyFullSet.add(b.full);
+      if (b.initials) namePyInitSet.add(b.initials);
+    }
+    const aliases = ENGLISH_ALIASES[raw] || ENGLISH_ALIASES[base];
+    if (aliases) {
+      for (const a of aliases) nameEnSet.add(a);
+    }
+  };
+
+  addNameField(city.name);
+  addNameField(city.display_name);
+  if (city.name_en) {
+    const cleanEn = String(city.name_en).toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (cleanEn) nameEnSet.add(cleanEn);
+  }
+
+  for (const p of [city.province, city.country]) {
+    if (!p) continue;
+    const raw = String(p).trim();
+    if (!raw) continue;
+    provLowerSet.add(raw.toLowerCase());
+    const base = stripAdminSuffix(raw);
+    if (base && base !== raw) provLowerSet.add(base.toLowerCase());
+    const { full, initials } = toPinyinTokens(raw);
+    if (full) provPyFullSet.add(full);
+    if (initials) provPyInitSet.add(initials);
+    if (base && base !== raw) {
+      const b = toPinyinTokens(base);
+      if (b.full) provPyFullSet.add(b.full);
+      if (b.initials) provPyInitSet.add(b.initials);
     }
   }
+
+  const pyFullAll = [...new Set([...namePyFullSet, ...provPyFullSet, ...nameEnSet])];
+  const pyInitAll = [...new Set([...namePyInitSet, ...provPyInitSet])];
+
   return {
     rawLower,
-    pyFull: [...new Set(pyFulls)].join(' '),
-    pyInit: [...new Set(pyInits)].join(' ')
+    pyFull: pyFullAll.join(' '),
+    pyInit: pyInitAll.join(' '),
+    nameLowerList: [...nameLowerSet],
+    nameEnList: [...nameEnSet],
+    namePyFulls: [...namePyFullSet],
+    namePyInits: [...namePyInitSet],
+    provLowerList: [...provLowerSet],
+    provPyFulls: [...provPyFullSet],
+    provPyInits: [...provPyInitSet]
   };
 }
 
-function matchesSearchQuery(searchIdx, query) {
+function scoreSearchMatch(searchIdx, query) {
   const q = String(query || '').trim().toLowerCase();
-  if (!q) return true;
-  if (searchIdx.rawLower.includes(q)) return true;
+  if (!q) return 1;
+  if (!searchIdx) return 0;
+
   const ascii = q.replace(/[^a-z0-9]/g, '');
-  if (!ascii) return false;
-  if (searchIdx.pyFull.includes(ascii)) return true;
-  if (ascii.length >= 2 && searchIdx.pyInit.split(' ').some(init => init.startsWith(ascii) || init.includes(ascii))) {
-    return true;
+  const hasCjk = /[\u4e00-\u9fff]/.test(q);
+  const isAsciiOnly = Boolean(ascii) && !hasCjk;
+
+  const nameLowers = searchIdx.nameLowerList || [];
+  const nameEns = searchIdx.nameEnList || [];
+  const namePyFulls = searchIdx.namePyFulls || [];
+  const namePyInits = searchIdx.namePyInits || [];
+  const provLowers = searchIdx.provLowerList || [];
+  const provPyFulls = searchIdx.provPyFulls || [];
+  const provPyInits = searchIdx.provPyInits || [];
+
+  // 100: exact Chinese city name, exact English/alias name, or exact city full-pinyin match
+  if (nameLowers.includes(q)) return 100;
+  if (isAsciiOnly && (nameEns.includes(ascii) || namePyFulls.includes(ascii))) return 100;
+
+  // 90: city Chinese prefix match or exact city initials match (len >= 2)
+  if (!isAsciiOnly && nameLowers.some(n => n.startsWith(q))) return 90;
+  if (isAsciiOnly && ascii.length >= 2 && namePyInits.includes(ascii)) return 90;
+
+  // 80: exact province / country match (Chinese or full pinyin)
+  if (provLowers.includes(q)) return 80;
+  if (isAsciiOnly && provPyFulls.includes(ascii)) return 80;
+
+  // 70: city full-pinyin prefix match or English/alias prefix match
+  if (isAsciiOnly && (namePyFulls.some(p => p.startsWith(ascii)) || nameEns.some(e => e.startsWith(ascii)))) {
+    return 70;
   }
-  return false;
+
+  // 60: city Chinese substring match or city initials prefix match
+  if (!isAsciiOnly && nameLowers.some(n => n.includes(q))) return 60;
+  if (isAsciiOnly && ascii.length >= 2 && namePyInits.some(i => i.startsWith(ascii))) return 60;
+
+  // 50: province/country prefix or substring match, or exact province initials match
+  if (provLowers.some(p => p.includes(q))) return 50;
+  if (isAsciiOnly && provPyFulls.some(p => p.startsWith(ascii))) return 50;
+  if (isAsciiOnly && ascii.length >= 2 && provPyInits.includes(ascii)) return 50;
+
+  // 40: rawLower substring or full-pinyin interior substring match
+  if (searchIdx.rawLower && searchIdx.rawLower.includes(q)) return 40;
+  if (isAsciiOnly && searchIdx.pyFull && searchIdx.pyFull.includes(ascii)) return 40;
+
+  // 30: initials interior substring match
+  if (isAsciiOnly && ascii.length >= 2 && searchIdx.pyInit &&
+      searchIdx.pyInit.split(' ').some(init => init.startsWith(ascii) || init.includes(ascii))) {
+    return 30;
+  }
+
+  return 0;
+}
+
+function matchesSearchQuery(searchIdx, query) {
+  return scoreSearchMatch(searchIdx, query) > 0;
 }
 
 module.exports = {
   toPinyinTokens,
   buildCitySearchIndex,
+  scoreSearchMatch,
   matchesSearchQuery
 };
