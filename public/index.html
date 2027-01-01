@@ -2343,7 +2343,7 @@
                 if (searchInput) searchInput.value = rawCity;
                 state.filters.search = rawCity;
 
-                const res = await fetch(`${API_BASE}/cities/v3/catalog?scope=all&search=${encodeURIComponent(rawCity)}&limit=3`);
+                const res = await fetch(`${API_BASE}/api/cities/v3/catalog?scope=all&search=${encodeURIComponent(rawCity)}&limit=3`);
                 if (!res.ok) return;
                 const data = await res.json();
                 const hit = Array.isArray(data && data.cities) ? data.cities[0] : null;

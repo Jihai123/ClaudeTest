@@ -216,3 +216,17 @@ test('funnel-stats blocks unauthenticated external proxy requests and allows adm
   });
   assert.equal(extAdmin.status, 200);
 });
+
+test('public/index.html cross-site ?city= handoff calls /api/cities/v3/catalog with full /api prefix', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  assert.ok(
+    html.includes('${API_BASE}/api/cities/v3/catalog?scope=all&search='),
+    'handleCrossSiteCityParam must call ${API_BASE}/api/cities/v3/catalog'
+  );
+  assert.ok(
+    !html.includes('${API_BASE}/cities/v3/catalog'),
+    'must not omit /api prefix when fetching /api/cities/v3/catalog'
+  );
+});
