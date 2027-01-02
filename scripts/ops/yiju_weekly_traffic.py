@@ -23,7 +23,7 @@ from collections import Counter
 
 BOT_MARKERS = [
     "bot", "spider", "crawler", "curl", "python", "wget", "http", "go-http", "axios",
-    "headless", "scrapy", "ahrefs", "semrush", "bytespider", "petalbot", "yandex",
+    "headless", "antigravity", "scrapy", "ahrefs", "semrush", "bytespider", "petalbot", "yandex",
     "gptbot", "claudebot", "facebookexternalhit", "slurp", "duckduck",
     "webindexer", "keenable", "visionheight", "geedoshop", "yijureleasecheck",
     "yiju-daily-health", "yijudiag", "uptime", "monitor", "probe", "java/",
@@ -206,18 +206,22 @@ def load_first_party_funnel(days=7):
         sources = {}
         source_mediums = {}
         landings = {}
+        compare_cities = {}
         for it in items:
             vh = it["visitor_hash"]
             all_v.add(vh)
             by_v.setdefault(vh, set()).add(it["event_type"])
             src = it.get("source") or ""
             med = it.get("medium") or ""
+            cid = int(it.get("city_id") or 0)
+            if it["event_type"] in ("compare_view", "compare_add") and cid > 0:
+                compare_cities.setdefault(cid, set()).add(vh)
             if src:
                 sources.setdefault(src, set()).add(vh)
                 sm = f"{src} / {med}" if med else src
                 source_mediums.setdefault(sm, set()).add(vh)
-                if it["event_type"] == "landing_city" and int(it.get("city_id") or 0) > 0:
-                    landings.setdefault((int(it["city_id"]), sm), set()).add(vh)
+                if it["event_type"] == "landing_city" and cid > 0:
+                    landings.setdefault((cid, sm), set()).add(vh)
         detail = [v for v, evs in by_v.items() if "detail_view" in evs]
         d_n = len(detail)
         cmp_n = sum(1 for v in detail if ("compare_add" in by_v[v] or "compare_view" in by_v[v]))
@@ -225,6 +229,14 @@ def load_first_party_funnel(days=7):
         sim_n = sum(1 for v in detail if "simulator_use" in by_v[v])
         chk_n = sum(1 for v in detail if "checklist_click" in by_v[v])
         any_n = sum(1 for v in detail if ({"compare_add", "compare_view", "favorite_add", "simulator_use", "checklist_click"} & by_v[v]))
+        st_home = sum(1 for evs in by_v.values() if "home_view" in evs)
+        st_land = sum(1 for evs in by_v.values() if "landing_city" in evs)
+        st_rec = sum(1 for evs in by_v.values() if "recommend_view" in evs)
+        st_cmp = sum(1 for evs in by_v.values() if ("compare_add" in evs or "compare_view" in evs))
+        st_fav = sum(1 for evs in by_v.values() if "favorite_add" in evs)
+        st_sim = sum(1 for evs in by_v.values() if "simulator_use" in evs)
+        st_chk = sum(1 for evs in by_v.values() if "checklist_click" in evs)
+        st_any = sum(1 for evs in by_v.values() if ({"compare_add", "compare_view", "favorite_add", "simulator_use", "checklist_click"} & evs))
         pct = lambda a, b: round(a * 100.0 / b, 1) if b else None
         return {
             "uv": len(all_v),
@@ -234,6 +246,14 @@ def load_first_party_funnel(days=7):
             "simulator_uv": sim_n,
             "checklist_uv": chk_n,
             "any_decision_uv": any_n,
+            "standalone_home_uv": st_home,
+            "standalone_landing_city_uv": st_land,
+            "standalone_recommend_uv": st_rec,
+            "standalone_compare_uv": st_cmp,
+            "standalone_favorite_uv": st_fav,
+            "standalone_simulator_uv": st_sim,
+            "standalone_checklist_uv": st_chk,
+            "standalone_any_decision_uv": st_any,
             "compare_rate_pct": pct(cmp_n, d_n),
             "favorite_rate_pct": pct(fav_n, d_n),
             "simulator_rate_pct": pct(sim_n, d_n),
@@ -244,6 +264,10 @@ def load_first_party_funnel(days=7):
             "landing_cities": [
                 {"city_id": cid, "source_medium": sm, "uv": len(vs)}
                 for (cid, sm), vs in sorted(landings.items(), key=lambda kv: -len(kv[1]))[:8]
+            ],
+            "standalone_compare_cities": [
+                {"city_id": cid, "compare_uv": len(vs)}
+                for cid, vs in sorted(compare_cities.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:8]
             ],
         }
 
@@ -274,6 +298,7 @@ def load_first_party_funnel(days=7):
                 "web_sources": {},
                 "web_source_mediums": {},
                 "web_landing_cities": [],
+                "web_standalone_compare_cities": [],
             })
             continue
         w = summarize(buckets["web"])
@@ -288,11 +313,12 @@ def load_first_party_funnel(days=7):
             "web_uv": w["uv"],
             "mp_uv": m["uv"],
             "mp_telemetry_coverage": "pending_next_mp_release",
-            "web_funnel": {k: v for k, v in w.items() if k not in ("uv", "sources", "source_mediums", "landing_cities")},
-            "mp_funnel": {k: v for k, v in m.items() if k not in ("uv", "sources", "source_mediums", "landing_cities")},
+            "web_funnel": {k: v for k, v in w.items() if k not in ("uv", "sources", "source_mediums", "landing_cities", "standalone_compare_cities")},
+            "mp_funnel": {k: v for k, v in m.items() if k not in ("uv", "sources", "source_mediums", "landing_cities", "standalone_compare_cities")},
             "web_sources": w["sources"],
             "web_source_mediums": w["source_mediums"],
             "web_landing_cities": w["landing_cities"],
+            "web_standalone_compare_cities": w["standalone_compare_cities"],
         })
     return out
 

@@ -47,9 +47,15 @@
                 source = utmSrc.slice(0, 48);
             } else {
                 var ref = String(document.referrer || '').trim();
-                if (ref && ref.indexOf('yiju.zhibeimao.com') === -1) {
-                    var host = ref.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
-                    if (host) source = host.slice(0, 48);
+                if (ref) {
+                    var guideMatch = ref.match(/yiju\.zhibeimao\.com\/guides\/([a-z0-9_-]+)(?:\.html)?/i);
+                    if (guideMatch && guideMatch[1]) {
+                        source = 'guide';
+                        if (!medium) medium = guideMatch[1].slice(0, 48);
+                    } else if (ref.indexOf('yiju.zhibeimao.com') === -1) {
+                        var host = ref.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+                        if (host) source = host.slice(0, 48);
+                    }
                 }
             }
         } catch (_) {}

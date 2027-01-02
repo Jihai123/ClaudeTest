@@ -1176,7 +1176,7 @@ const FUNNEL_EVENTS = new Set([
   'home_view', 'landing_city', 'detail_view', 'compare_add', 'compare_view',
   'favorite_add', 'simulator_use', 'checklist_click', 'recommend_view'
 ]);
-const FUNNEL_BOT_RE = /(bot|spider|crawler|headless|yijureleasecheck|yiju-daily-health|curl|python|wget|go-http|axios|scrapy|visionheight|geedo|webindexer|keenable|zgrab|censys|monitor|uptime|probe)/i;
+const FUNNEL_BOT_RE = /(bot|spider|crawler|headless|antigravity|yijureleasecheck|yiju-daily-health|curl|python|wget|go-http|axios|scrapy|visionheight|geedo|webindexer|keenable|zgrab|censys|monitor|uptime|probe)/i;
 // 埋点于 2026-12-30 19:20 (Asia/Shanghai) 上线，12-30 仅为部分日；官网首个完整自然日为 2026-12-31
 const WEB_FUNNEL_LAUNCH_DAY = '2026-12-30';
 const WEB_FUNNEL_FIRST_COMPLETE_DAY = '2026-12-31';
@@ -1361,13 +1361,31 @@ function buildClientFunnel(rows) {
   let checklistUv = 0;
   let anyDecisionUv = 0;
 
+  let standaloneHomeUv = 0;
+  let standaloneLandingCityUv = 0;
+  let standaloneRecommendUv = 0;
+  let standaloneCompareUv = 0;
+  let standaloneFavoriteUv = 0;
+  let standaloneSimulatorUv = 0;
+  let standaloneChecklistUv = 0;
+  let standaloneAnyDecisionUv = 0;
+
   for (const [, evs] of byVisitor.entries()) {
-    if (!evs.has('detail_view')) continue;
-    detailUv += 1;
     const didCompare = evs.has('compare_add') || evs.has('compare_view');
     const didFav = evs.has('favorite_add');
     const didSim = evs.has('simulator_use');
     const didCheck = evs.has('checklist_click');
+    if (evs.has('home_view')) standaloneHomeUv += 1;
+    if (evs.has('landing_city')) standaloneLandingCityUv += 1;
+    if (evs.has('recommend_view')) standaloneRecommendUv += 1;
+    if (didCompare) standaloneCompareUv += 1;
+    if (didFav) standaloneFavoriteUv += 1;
+    if (didSim) standaloneSimulatorUv += 1;
+    if (didCheck) standaloneChecklistUv += 1;
+    if (didCompare || didFav || didSim || didCheck) standaloneAnyDecisionUv += 1;
+
+    if (!evs.has('detail_view')) continue;
+    detailUv += 1;
     if (didCompare) compareUv += 1;
     if (didFav) favoriteUv += 1;
     if (didSim) simulatorUv += 1;
@@ -1391,6 +1409,16 @@ function buildClientFunnel(rows) {
     })
     .filter(x => x.detail_uv > 0)
     .sort((a, b) => b.detail_uv - a.detail_uv)
+    .slice(0, 10);
+
+  const standaloneCompareCities = [...byCity.entries()]
+    .map(([cityId, sets]) => ({
+      city_id: cityId,
+      compare_uv: sets.compare.size,
+      detail_uv: sets.detail.size
+    }))
+    .filter(x => x.compare_uv > 0)
+    .sort((a, b) => b.compare_uv - a.compare_uv || a.city_id - b.city_id)
     .slice(0, 10);
 
   const sources = Object.fromEntries(
@@ -1422,6 +1450,14 @@ function buildClientFunnel(rows) {
       simulator_uv: simulatorUv,
       checklist_uv: checklistUv,
       any_decision_uv: anyDecisionUv,
+      standalone_home_uv: standaloneHomeUv,
+      standalone_landing_city_uv: standaloneLandingCityUv,
+      standalone_recommend_uv: standaloneRecommendUv,
+      standalone_compare_uv: standaloneCompareUv,
+      standalone_favorite_uv: standaloneFavoriteUv,
+      standalone_simulator_uv: standaloneSimulatorUv,
+      standalone_checklist_uv: standaloneChecklistUv,
+      standalone_any_decision_uv: standaloneAnyDecisionUv,
       compare_rate_pct: pct(compareUv, detailUv),
       favorite_rate_pct: pct(favoriteUv, detailUv),
       simulator_rate_pct: pct(simulatorUv, detailUv),
@@ -1429,6 +1465,7 @@ function buildClientFunnel(rows) {
       any_decision_rate_pct: pct(anyDecisionUv, detailUv)
     },
     top_cities: topCities,
+    standalone_compare_cities: standaloneCompareCities,
     sources,
     source_mediums: sourceMediums,
     landing_cities: landingCities
@@ -1486,6 +1523,8 @@ router.get('/v3/funnel-stats', requireLocalOrAdmin, async (req, res) => {
           mp_funnel: null,
           web_top_cities: [],
           mp_top_cities: [],
+          web_standalone_compare_cities: [],
+          mp_standalone_compare_cities: [],
           web_sources: {},
           web_source_mediums: {},
           web_landing_cities: []
@@ -1509,6 +1548,8 @@ router.get('/v3/funnel-stats', requireLocalOrAdmin, async (req, res) => {
         mp_funnel: mpStats.funnel,
         web_top_cities: webStats.top_cities,
         mp_top_cities: mpStats.top_cities,
+        web_standalone_compare_cities: webStats.standalone_compare_cities,
+        mp_standalone_compare_cities: mpStats.standalone_compare_cities,
         web_sources: webStats.sources,
         web_source_mediums: webStats.source_mediums,
         web_landing_cities: webStats.landing_cities

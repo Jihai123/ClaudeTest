@@ -230,3 +230,96 @@ test('public/index.html cross-site ?city= handoff calls /api/cities/v3/catalog w
     'must not omit /api prefix when fetching /api/cities/v3/catalog'
   );
 });
+
+test('ignores Antigravity agent UA and reports standalone_compare_uv & standalone_compare_cities when detail_uv is 0', async () => {
+  const agRes = await postEvent(
+    { client: 'web', event_type: 'home_view', city_id: 0, visitor_id: 'ag_probe_visitor_01', source: 'jobtest', medium: 'city_parity' },
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.7977.167 Safari/537.36 Antigravity/2.40.0'
+  );
+  assert.equal(agRes.status, 200);
+  assert.equal(agRes.json.recorded, false);
+  assert.equal(agRes.json.ignored, 'bot_or_test');
+
+  // Insert standalone compare-only visitors on a past complete day with detail_uv=0
+  await db.run(
+    `INSERT OR IGNORE INTO city_funnel_events (day, client, visitor_hash, event_type, city_id, source, medium)
+     VALUES
+       ('2026-12-31', 'web', 'standalone_cmp_hash_01', 'compare_view', 1447, 'guide', 'fangchenggang-vs-beihai'),
+       ('2026-12-31', 'web', 'standalone_cmp_hash_02', 'compare_view', 1447, 'direct', ''),
+       ('2026-12-31', 'web', 'standalone_cmp_hash_03', 'compare_view', 980, 'guide', 'rushan-vs-weihai')`
+  );
+
+  const res = await fetch(origin + '/api/cities/v3/funnel-stats?days=10');
+  assert.equal(res.status, 200);
+  const stats = await res.json();
+  const dec31 = stats.daily.find(d => d.day === '2026-12-31');
+  assert.ok(dec31, '2026-12-31 row must exist');
+  assert.equal(dec31.web_uv, 3);
+  assert.equal(dec31.web_funnel.detail_uv, 0);
+  assert.equal(dec31.web_funnel.compare_uv, 0);
+  assert.equal(dec31.web_funnel.compare_rate_pct, null);
+  assert.equal(dec31.web_funnel.standalone_compare_uv, 3);
+  assert.equal(dec31.web_funnel.standalone_any_decision_uv, 3);
+  assert.deepEqual(dec31.web_standalone_compare_cities, [
+    { city_id: 1447, compare_uv: 2, detail_uv: 0 },
+    { city_id: 980, compare_uv: 1, detail_uv: 0 }
+  ]);
+  assert.equal(dec31.web_source_mediums['guide / fangchenggang-vs-beihai'], 1);
+  assert.equal(dec31.web_source_mediums['guide / rushan-vs-weihai'], 1);
+});
+
+test('public/js/yiju-funnel.js attributes internal /guides/<slug>.html referrer as guide/<slug> and respects ?yiju_notrack=1', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const vm = require('node:vm');
+  const code = fs.readFileSync(path.join(__dirname, '../public/js/yiju-funnel.js'), 'utf8');
+
+  function runFunnel({ pathname, search, referrer }) {
+    const sent = [];
+    const store = new Map();
+    const sandbox = {
+      window: {},
+      location: { pathname, search },
+      document: { referrer },
+      navigator: {
+        webdriver: false,
+        sendBeacon(url, blob) {
+          sent.push({ url, payload: JSON.parse(blob.parts.join('')) });
+          return true;
+        }
+      },
+      Blob: function Blob(parts) { this.parts = parts; },
+      localStorage: {
+        getItem: (k) => store.get(k) || null,
+        setItem: (k, v) => store.set(k, String(v))
+      },
+      URLSearchParams,
+      Set,
+      Number,
+      String,
+      Date,
+      Math
+    };
+    sandbox.window = sandbox;
+    vm.runInNewContext(code, sandbox);
+    return sent;
+  }
+
+  const fromGuide = runFunnel({
+    pathname: '/city-compare.html',
+    search: '?ids=1447,1106,1280',
+    referrer: 'https://yiju.zhibeimao.com/guides/fangchenggang-vs-beihai.html'
+  });
+  assert.equal(fromGuide.length, 1);
+  assert.equal(fromGuide[0].payload.event_type, 'compare_view');
+  assert.equal(fromGuide[0].payload.city_id, 1447);
+  assert.equal(fromGuide[0].payload.source, 'guide');
+  assert.equal(fromGuide[0].payload.medium, 'fangchenggang-vs-beihai');
+
+  const noTrack = runFunnel({
+    pathname: '/city-compare.html',
+    search: '?ids=1447,1106,1280&yiju_notrack=1',
+    referrer: 'https://yiju.zhibeimao.com/guides/fangchenggang-vs-beihai.html'
+  });
+  assert.equal(noTrack.length, 0, '?yiju_notrack=1 must suppress all funnel beacons');
+});
